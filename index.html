@@ -1,0 +1,2900 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TW-Alpha">
+<meta name="theme-color" content="#0b0f17">
+<title>TW-Alpha 台股領航終端</title>
+<link id="faviconLink" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230d1320'/%3E%3Cpath d='M18 72 L36 52 L50 60 L78 26' stroke='%23ef4444' stroke-width='8' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Ccircle cx='78' cy='26' r='6' fill='%23f59e0b'/%3E%3Ctext x='50' y='90' text-anchor='middle' fill='%23e2e8f0' font-size='16' font-weight='700' font-family='sans-serif'%3ETW-α%3C/text%3E%3C/svg%3E">
+<link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="">
+<style>
+:root {
+  --bg: #0b0f17;
+  --bg-elev: #111827;
+  --card: #151c2c;
+  --card-hover: #1b2438;
+  --border: #232f46;
+  --border-subtle: #1c263a;
+  --text: #f1f5f9;
+  --text-sec: #94a3b8;
+  --text-mut: #64748b;
+  --accent: #38bdf8;
+  --accent-dim: rgba(56,189,248,0.14);
+  --amber: #f59e0b;
+  --amber-dim: rgba(245,158,11,0.15);
+  --purple: #a78bfa;
+  --cyan: #22d3ee;
+  /* Taiwan convention default: red up, green down */
+  --up: #ef4444;
+  --up-bg: rgba(239,68,68,0.14);
+  --down: #22c55e;
+  --down-bg: rgba(34,197,94,0.14);
+  --flat: #94a3b8;
+  --flat-bg: rgba(148,163,184,0.14);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+  --nav-h: 64px;
+  --hdr-h: 62px;
+}
+body.us-colors {
+  --up: #22c55e;
+  --up-bg: rgba(34,197,94,0.14);
+  --down: #ef4444;
+  --down-bg: rgba(239,68,68,0.14);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  overscroll-behavior-y: contain;
+}
+.num { font-variant-numeric: tabular-nums; font-family: "SF Mono", "Menlo", "Roboto Mono", ui-monospace, monospace; }
+.up { color: var(--up); }
+.down { color: var(--down); }
+.flat { color: var(--flat); }
+.muted { color: var(--text-sec); }
+.dim { color: var(--text-mut); }
+
+/* Header */
+.app-header {
+  position: sticky; top: 0; z-index: 40;
+  background: rgba(11,15,23,0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: calc(10px + var(--safe-top)) 14px 10px;
+}
+.hdr-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  max-width: 960px; margin: 0 auto;
+}
+.brand-wrap { min-width: 0; }
+.brand-title {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 17px; font-weight: 800; letter-spacing: -0.02em;
+}
+.brand-dot {
+  width: 22px; height: 22px; border-radius: 6px;
+  background: linear-gradient(135deg, #ef4444 0%, #f59e0b 100%);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 900; color: #fff; flex-shrink: 0;
+}
+.status-line {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  margin-top: 2px; font-size: 11px; color: var(--text-sec);
+}
+.status-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 1px 7px; border-radius: 999px; font-weight: 600; font-size: 10.5px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+}
+.status-pill.live { color: #4ade80; border-color: rgba(74,222,128,0.35); background: rgba(74,222,128,0.1); }
+.status-pill.warn { color: #fbbf24; border-color: rgba(251,191,36,0.35); background: rgba(251,191,36,0.1); }
+.status-pill.demo { color: #cbd5e1; border-color: #334155; background: rgba(148,163,184,0.1); }
+
+.btn-refresh {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 7px 11px; border-radius: 10px;
+  background: var(--accent-dim); color: var(--accent);
+  border: 1px solid rgba(56,189,248,0.35);
+  font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+  transition: transform 0.1s, opacity 0.2s;
+}
+.btn-refresh:active { transform: scale(0.95); }
+.btn-refresh:disabled { opacity: 0.65; cursor: default; }
+.spin-ico { display: inline-block; font-style: normal; }
+.btn-refresh.loading .spin-ico { animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Toast */
+.toast {
+  position: fixed; top: calc(12px + var(--safe-top)); left: 50%; transform: translateX(-50%) translateY(-120%);
+  z-index: 200; background: #1e293b; color: #f8fafc;
+  border: 1px solid #475569; border-radius: 12px;
+  padding: 9px 14px; font-size: 12.5px; font-weight: 600;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.55);
+  max-width: 92vw; text-align: center;
+  transition: transform 0.28s cubic-bezier(0.22,1,0.36,1), opacity 0.25s;
+  opacity: 0; pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+.toast.ok { border-color: rgba(74,222,128,0.5); }
+.toast.err { border-color: rgba(248,113,113,0.55); }
+
+/* Container */
+.main-wrap {
+  max-width: 960px; margin: 0 auto;
+  padding: 12px 12px calc(var(--nav-h) + 22px + var(--safe-bot));
+}
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* Stats Bar */
+.stats-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 14px; padding: 11px 13px; margin-bottom: 10px;
+}
+.stats-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+  text-align: center;
+}
+.stat-lbl { font-size: 10.5px; color: var(--text-sec); }
+.stat-val { font-size: 16px; font-weight: 800; margin-top: 1px; }
+.breadth-bar {
+  display: flex; height: 6px; border-radius: 999px; overflow: hidden;
+  background: #1e293b; margin-top: 9px; gap: 2px;
+}
+.breadth-seg { height: 100%; transition: width 0.3s; }
+
+/* Search & Chips */
+.search-box {
+  position: relative; margin-bottom: 9px;
+}
+.search-input {
+  width: 100%; background: var(--bg-elev); color: var(--text);
+  border: 1px solid var(--border); border-radius: 11px;
+  padding: 9px 36px 9px 34px; font-size: 13.5px; outline: none;
+}
+.search-input:focus { border-color: var(--accent); }
+.search-ico {
+  position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+  color: var(--text-mut); pointer-events: none; font-size: 14px;
+}
+.search-clear {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  background: #273248; color: #cbd5e1; border: none; border-radius: 999px;
+  width: 22px; height: 22px; font-size: 12px; cursor: pointer; display: none;
+}
+.chip-row {
+  display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.chip-row::-webkit-scrollbar { display: none; }
+.chip {
+  flex: 0 0 auto; padding: 6px 11px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--bg-elev);
+  color: var(--text-sec); font-size: 12px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: all 0.15s;
+}
+.chip.active {
+  background: var(--accent-dim); color: var(--accent);
+  border-color: rgba(56,189,248,0.5);
+}
+.chip.vcp-hot.active {
+  background: rgba(239,68,68,0.18); color: #fca5a5;
+  border-color: rgba(239,68,68,0.55);
+}
+.chip.vcp-watch.active {
+  background: var(--amber-dim); color: #fcd34d;
+  border-color: rgba(245,158,11,0.55);
+}
+.chip.sm { padding: 4px 9px; font-size: 11px; }
+
+.note-bar {
+  font-size: 11px; color: var(--text-sec);
+  background: rgba(30,41,59,0.55); border: 1px dashed #334155;
+  border-radius: 9px; padding: 6px 10px; margin-bottom: 9px;
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+}
+.note-link {
+  background: none; border: none; color: var(--accent);
+  font-size: 11px; font-weight: 700; cursor: pointer; padding: 0; white-space: nowrap;
+}
+
+/* Stock List Cards */
+.stock-list { display: flex; flex-direction: column; gap: 8px; }
+.stock-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 13px; padding: 11px 12px; cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.stock-card:active { background: var(--card-hover); transform: scale(0.995); }
+.sc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.sc-left { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.star-btn {
+  background: none; border: none; padding: 2px; font-size: 16px; line-height: 1;
+  color: #475569; cursor: pointer; margin-top: 1px; flex-shrink: 0;
+}
+.star-btn.on { color: #fbbf24; }
+.sc-rank {
+  font-size: 11px; font-weight: 800; color: var(--text-mut);
+  background: var(--bg-elev); border: 1px solid var(--border);
+  border-radius: 6px; padding: 2px 6px; flex-shrink: 0; margin-top: 2px;
+}
+.sc-rank.top3 { color: #fbbf24; border-color: rgba(251,191,36,0.45); background: rgba(251,191,36,0.1); }
+.sc-id-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sc-code { font-weight: 800; font-size: 13.5px; color: var(--text); }
+.sc-name { font-weight: 700; font-size: 14.5px; color: var(--text); }
+.sc-sec {
+  font-size: 10px; padding: 1px 6px; border-radius: 5px;
+  background: #1e293b; color: #94a3b8; font-weight: 600;
+}
+.src-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.src-dot.real { background: #4ade80; }
+.src-dot.demo { background: #64748b; }
+.sc-right { text-align: right; flex-shrink: 0; }
+.sc-price { font-size: 16px; font-weight: 800; line-height: 1.2; }
+.sc-chg { font-size: 12px; font-weight: 700; margin-top: 2px; }
+.sc-bot {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  margin-top: 8px; flex-wrap: wrap;
+}
+.vcp-tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 700;
+}
+.vcp-tag.breakout { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+.vcp-tag.watch { background: rgba(245,158,11,0.16); color: #fcd34d; border: 1px solid rgba(245,158,11,0.4); }
+.vcp-tag.none { background: rgba(100,116,139,0.14); color: #94a3b8; border: 1px solid rgba(100,116,139,0.25); }
+.seq-txt { font-size: 10.5px; color: var(--cyan); font-weight: 600; margin-left: 4px; }
+.sc-vol { font-size: 11px; color: var(--text-sec); }
+
+/* ETF Union extras */
+.etf-heat-wrap {
+  height: 5px; background: #1e293b; border-radius: 999px; overflow: hidden; margin-top: 7px;
+}
+.etf-heat-bar { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #38bdf8, #ef4444); }
+.etf-heat-bar.sell { background: linear-gradient(90deg, #22c55e, #15803d); }
+.etf-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.etf-pill {
+  font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px;
+  border: 1px solid rgba(56,189,248,0.3); background: rgba(56,189,248,0.1); color: #bae6fd;
+}
+.etf-pill.sell {
+  border-color: rgba(34,197,94,0.35); background: rgba(34,197,94,0.1); color: #86efac;
+}
+
+/* Settings */
+.cfg-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 14px; padding: 14px; margin-bottom: 12px;
+}
+.cfg-title {
+  font-size: 14px; font-weight: 800; margin: 0 0 10px;
+  display: flex; align-items: center; gap: 6px; color: var(--text);
+}
+.cfg-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 0; border-bottom: 1px solid var(--border-subtle); gap: 10px;
+  font-size: 12.5px;
+}
+.cfg-row:last-child { border-bottom: none; }
+.cfg-input {
+  width: 100%; background: var(--bg-elev); color: var(--text);
+  border: 1px solid var(--border); border-radius: 9px;
+  padding: 9px 10px; font-size: 13px; margin-top: 6px; outline: none;
+}
+.cfg-input:focus { border-color: var(--accent); }
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.btn {
+  padding: 8px 13px; border-radius: 9px; border: 1px solid var(--border);
+  background: var(--bg-elev); color: var(--text);
+  font-size: 12.5px; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+}
+.btn.primary { background: var(--accent); color: #082f49; border-color: var(--accent); }
+.btn.danger { background: rgba(239,68,68,0.15); color: #fca5a5; border-color: rgba(239,68,68,0.4); }
+.btn:active { transform: scale(0.97); }
+.seg-ctrl {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  background: var(--bg-elev); padding: 4px; border-radius: 10px; border: 1px solid var(--border);
+}
+.seg-btn {
+  padding: 7px; border: none; border-radius: 7px; background: transparent;
+  color: var(--text-sec); font-size: 12.5px; font-weight: 700; cursor: pointer;
+}
+.seg-btn.active { background: #26334d; color: var(--text); }
+.slider-wrap { margin: 10px 0; }
+.slider-hdr { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.switch {
+  position: relative; display: inline-block; width: 42px; height: 24px; flex-shrink: 0;
+}
+.switch input { opacity: 0; width: 0; height: 0; }
+.switch-sl {
+  position: absolute; inset: 0; background: #334155; border-radius: 999px; cursor: pointer; transition: 0.2s;
+}
+.switch-sl:before {
+  content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px;
+  background: #fff; border-radius: 50%; transition: 0.2s;
+}
+.switch input:checked + .switch-sl { background: var(--accent); }
+.switch input:checked + .switch-sl:before { transform: translateX(18px); }
+.api-result {
+  margin-top: 9px; font-size: 11.5px; background: var(--bg-elev);
+  border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px;
+  line-height: 1.55; color: #cbd5e1; display: none;
+}
+
+/* Bottom Nav */
+.bottom-nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+  height: calc(var(--nav-h) + var(--safe-bot));
+  padding-bottom: var(--safe-bot);
+  background: rgba(13,18,30,0.95);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border);
+  display: grid; grid-template-columns: repeat(3, 1fr);
+}
+.nav-btn {
+  background: none; border: none; color: var(--text-mut);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.nav-btn svg { width: 22px; height: 22px; }
+.nav-btn.active { color: var(--accent); }
+
+/* Modal */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(3,6,14,0.8);
+  display: none; align-items: flex-end; justify-content: center;
+}
+.modal-backdrop.open { display: flex; }
+.modal-sheet {
+  width: 100%; max-width: 900px; height: 94vh; height: 94dvh;
+  background: var(--bg); border-top: 1px solid var(--border);
+  border-radius: 18px 18px 0 0;
+  display: flex; flex-direction: column; overflow: hidden;
+  padding-bottom: var(--safe-bot);
+}
+@media (min-width: 720px) {
+  .modal-backdrop { align-items: center; padding: 18px; }
+  .modal-sheet { border: 1px solid var(--border); border-radius: 18px; height: 90vh; }
+}
+.modal-hdr {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+  padding: 13px 14px 10px; border-bottom: 1px solid var(--border);
+  background: var(--bg-elev); flex-shrink: 0;
+}
+.modal-close {
+  width: 32px; height: 32px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--card); color: var(--text); font-size: 16px; font-weight: 700; cursor: pointer;
+}
+.modal-price-strip {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+  padding: 9px 14px; background: #0e1422; border-bottom: 1px solid var(--border-subtle); flex-shrink: 0;
+}
+.modal-tabs {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  background: var(--bg-elev); border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.mtab {
+  padding: 10px 4px; background: none; border: none; border-bottom: 2px solid transparent;
+  color: var(--text-sec); font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.mtab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.modal-body {
+  flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 13px 28px;
+}
+.mpanel { display: none; }
+.mpanel.active { display: block; }
+
+/* Chart */
+.chart-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+.crosshair-readout {
+  font-size: 11px; color: #cbd5e1; background: var(--bg-elev);
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 5px 8px; margin-bottom: 6px; min-height: 28px;
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+.canvas-wrap {
+  position: relative; width: 100%; height: 320px;
+  background: #0d1320; border: 1px solid var(--border); border-radius: 12px;
+  overflow: hidden; touch-action: pan-y;
+}
+.canvas-wrap.sm { height: 220px; }
+canvas { display: block; width: 100%; height: 100%; }
+.overlay-grid {
+  display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px;
+}
+.ov-chip {
+  padding: 4px 8px; border-radius: 7px; font-size: 10.5px; font-weight: 700;
+  border: 1px solid var(--border); background: var(--bg-elev); color: var(--text-mut);
+  cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+}
+.ov-chip .sw { width: 8px; height: 3px; border-radius: 2px; display: inline-block; }
+.ov-chip.on { color: var(--text); border-color: #475569; background: #1e293b; }
+
+/* VCP Diagnostic */
+.vcp-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 13px; padding: 12px; margin-top: 12px;
+}
+.vcp-banner {
+  border-radius: 10px; padding: 9px 11px; margin-bottom: 10px;
+  font-size: 12.5px; font-weight: 700;
+}
+.vcp-banner.breakout { background: rgba(239,68,68,0.16); border: 1px solid rgba(239,68,68,0.45); color: #fecaca; }
+.vcp-banner.watch { background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.45); color: #fde68a; }
+.vcp-banner.none { background: rgba(100,116,139,0.15); border: 1px solid #334155; color: #cbd5e1; }
+.chk-list { display: flex; flex-direction: column; gap: 5px; }
+.chk-item {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  font-size: 12px; padding: 5px 8px; border-radius: 7px; background: var(--bg-elev);
+}
+.chk-lbl { display: flex; align-items: center; gap: 6px; color: #e2e8f0; }
+.chk-val { font-size: 11px; color: var(--text-sec); text-align: right; }
+
+.risk-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px;
+}
+.risk-box {
+  background: var(--bg-elev); border: 1px solid var(--border-subtle);
+  border-radius: 9px; padding: 8px 10px;
+}
+.risk-lbl { font-size: 10.5px; color: var(--text-sec); }
+.risk-val { font-size: 15px; font-weight: 800; margin-top: 2px; }
+
+/* Tables */
+.tbl-wrap {
+  overflow-x: auto; border: 1px solid var(--border); border-radius: 11px; margin-top: 10px;
+}
+table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+th, td { padding: 8px 8px; text-align: right; border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { background: var(--bg-elev); color: var(--text-sec); font-weight: 700; position: sticky; top: 0; }
+tr:last-child td { border-bottom: none; }
+.empty-state {
+  text-align: center; padding: 36px 16px; color: var(--text-sec);
+  background: var(--card); border: 1px dashed var(--border); border-radius: 14px;
+}
+.small-note { font-size: 11px; color: var(--text-mut); margin-top: 6px; line-height: 1.5; }
+.sub-h { font-size: 12.5px; font-weight: 800; color: #cbd5e1; margin: 12px 0 6px; }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<header class="app-header">
+  <div class="hdr-row">
+    <div class="brand-wrap">
+      <div class="brand-title">
+        <span class="brand-dot">α</span>
+        <span>TW-Alpha 台股領航終端</span>
+      </div>
+      <div class="status-line">
+        <span id="statusPill" class="status-pill demo">⚪ 預覽範例模式</span>
+        <span id="statusMeta" class="num">初始化中...</span>
+      </div>
+    </div>
+    <button id="btnRefresh" class="btn-refresh" type="button">
+      <span class="spin-ico">↻</span>
+      <span>手動更新</span>
+    </button>
+  </div>
+</header>
+
+<main class="main-wrap">
+  <!-- TAB 1: 0050 -->
+  <section id="tab-0050" class="tab-panel active">
+    <div class="stats-card">
+      <div class="stats-grid">
+        <div><div class="stat-lbl">上漲</div><div id="cntUp" class="stat-val num up">0</div></div>
+        <div><div class="stat-lbl">平盤</div><div id="cntFlat" class="stat-val num flat">0</div></div>
+        <div><div class="stat-lbl">下跌</div><div id="cntDown" class="stat-val num down">0</div></div>
+        <div><div class="stat-lbl">VCP 突破/蓄勢</div><div id="cntVcp" class="stat-val num" style="color:var(--amber)">0/0</div></div>
+      </div>
+      <div class="breadth-bar">
+        <div id="barUp" class="breadth-seg" style="background:var(--up);width:33%"></div>
+        <div id="barFlat" class="breadth-seg" style="background:#64748b;width:10%"></div>
+        <div id="barDown" class="breadth-seg" style="background:var(--down);width:57%"></div>
+      </div>
+    </div>
+
+    <div class="search-box">
+      <span class="search-ico">⌕</span>
+      <input id="search0050" class="search-input" type="text" placeholder="搜尋 0050 代號、名稱或產業（例：2330、台積電、AI）">
+      <button id="clearSearch0050" class="search-clear" type="button">×</button>
+    </div>
+
+    <div id="vcpFilter0050" class="chip-row">
+      <button class="chip active" data-vcp="all">全部 (<span id="lbl0050All">50</span>)</button>
+      <button class="chip vcp-hot" data-vcp="breakout">🔥 僅看 VCP 突破</button>
+      <button class="chip vcp-watch" data-vcp="active">🎯 突破＋蓄勢</button>
+      <button class="chip" data-vcp="watch_only">★ 自選股</button>
+    </div>
+
+    <div id="sortRow0050" class="chip-row">
+      <button class="chip sm active" data-sort="chg_desc">漲跌幅 ↓</button>
+      <button class="chip sm" data-sort="chg_asc">漲跌幅 ↑</button>
+      <button class="chip sm" data-sort="vol_desc">成交量 ↓</button>
+      <button class="chip sm" data-sort="star">★ 自選優先</button>
+    </div>
+
+    <div id="partialNote" class="note-bar" style="display:none;">
+      <span id="partialNoteTxt"></span>
+      <button id="btnToggleImportedOnly" class="note-link" type="button">僅看日結檔</button>
+    </div>
+
+    <div id="list0050" class="stock-list"></div>
+  </section>
+
+  <!-- TAB 2: Active ETFs Union -->
+  <section id="tab-etf" class="tab-panel">
+    <div class="stats-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <div style="font-size:12.5px;font-weight:800;">台灣主動型 ETF 買股聯集（9 檔）</div>
+        <span id="etfViewBadge" class="chip sm active" style="pointer-events:none;">全部聯集</span>
+      </div>
+      <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);">
+        <div><div class="stat-lbl">涵蓋標的數</div><div id="etfCntStocks" class="stat-val num">0</div></div>
+        <div><div class="stat-lbl">合計淨買超(張)</div><div id="etfNetTotal" class="stat-val num up">+0</div></div>
+        <div><div class="stat-lbl">VCP 共振股</div><div id="etfCntVcp" class="stat-val num" style="color:var(--amber)">0</div></div>
+      </div>
+    </div>
+
+    <div id="etfPicker" class="chip-row"></div>
+
+    <div id="vcpFilterEtf" class="chip-row">
+      <button class="chip active" data-vcp="all">全部標的</button>
+      <button class="chip vcp-hot" data-vcp="breakout">🔥 掃貨＋VCP 突破</button>
+      <button class="chip vcp-watch" data-vcp="active">🎯 突破＋蓄勢</button>
+    </div>
+
+    <div id="sortRowEtf" class="chip-row">
+      <button class="chip sm active" data-sort="net_desc">淨買超 ↓</button>
+      <button class="chip sm" data-sort="cnt_desc">買進 ETF 檔數 ↓</button>
+      <button class="chip sm" data-sort="chg_desc">漲跌幅 ↓</button>
+    </div>
+
+    <div id="listEtf" class="stock-list"></div>
+  </section>
+
+  <!-- TAB 3: Settings & Schedule -->
+  <section id="tab-settings" class="tab-panel">
+    <div class="cfg-card">
+      <h3 class="cfg-title">📡 目前資料來源狀態</h3>
+      <div class="cfg-row"><span class="muted">載入模式</span><strong id="cfgModeTxt">預覽範例模式</strong></div>
+      <div class="cfg-row"><span class="muted">資料日期</span><span id="cfgDateTxt" class="num">-</span></div>
+      <div class="cfg-row"><span class="muted">更新時間</span><span id="cfgUpdTxt" class="num">-</span></div>
+      <div class="cfg-row"><span class="muted">來源說明</span><span id="cfgSrcTxt" style="text-align:right;max-width:65%;">-</span></div>
+      <div class="cfg-row"><span class="muted">股票 / 主動 ETF 數</span><span id="cfgCntTxt" class="num">50 / 9</span></div>
+    </div>
+
+    <div class="cfg-card">
+      <h3 class="cfg-title">🗂 每日 17:00 日結檔（data.json）</h3>
+      <label class="muted" style="font-size:12px;">data.json 讀取網址（部署於 GitHub Pages 時維持預設 <code>./data.json</code>）</label>
+      <input id="inpJsonUrl" class="cfg-input num" type="text" placeholder="./data.json">
+      <div class="btn-row">
+        <button id="btnSaveJsonUrl" class="btn primary" type="button">儲存網址並重讀</button>
+        <button id="btnImportJson" class="btn" type="button">📂 匯入本機 data.json</button>
+        <button id="btnResetDemo" class="btn danger" type="button">重置範例</button>
+      </div>
+      <input id="fileImportJson" type="file" accept=".json,application/json" style="display:none;">
+      <div class="small-note">匯入的 JSON 會於當前階段立即套用，智邦（1,840）與台積電（2,125）等基準皆會即時顯示；若想長期保存每日 17:00 最新資料，上傳至 GitHub Pages 後即會自動讀取同目錄的 <code>data.json</code>。</div>
+    </div>
+
+    <div class="cfg-card">
+      <h3 class="cfg-title">🌐 TWSE OpenAPI 報價備援與連線測試</h3>
+      <div class="cfg-row">
+        <div>
+          <div style="font-weight:700;">找不到 data.json 時啟用 TWSE 備援</div>
+          <div class="small-note" style="margin:2px 0 0;">僅於手動更新且 data.json 失敗時嘗試抓證交所全市場收盤價</div>
+        </div>
+        <label class="switch">
+          <input id="chkTwseFallback" type="checkbox">
+          <span class="switch-sl"></span>
+        </label>
+      </div>
+      <label class="muted" style="font-size:12px;display:block;margin-top:8px;">CORS 代理方式（純前端直連證交所通常會被瀏覽器擋住）</label>
+      <select id="selProxy" class="cfg-input">
+        <option value="corsproxy">corsproxy.io 代理（建議）</option>
+        <option value="allorigins">api.allorigins.win 備援代理</option>
+        <option value="direct">直連（無代理）</option>
+      </select>
+      <label class="muted" style="font-size:12px;display:block;margin-top:10px;">FinMind API Token（選填，僅用於個股彈窗內單筆手動抓取 365 日 K 線）</label>
+      <input id="inpFinmindToken" class="cfg-input num" type="password" placeholder="貼上免費 FinMind Token（選填）">
+      <div class="btn-row">
+        <button id="btnSaveApiCfg" class="btn primary" type="button">儲存 API 設定</button>
+        <button id="btnTestApi" class="btn" type="button">🧪 測試連線</button>
+      </div>
+      <div id="apiTestResult" class="api-result"></div>
+    </div>
+
+    <div class="cfg-card">
+      <h3 class="cfg-title">🎨 漲跌配色慣例</h3>
+      <div class="seg-ctrl">
+        <button id="colorTw" class="seg-btn active" type="button">🇹🇼 台股紅漲綠跌</button>
+        <button id="colorUs" class="seg-btn" type="button">🇺🇸 美股綠漲紅跌</button>
+      </div>
+    </div>
+
+    <div class="cfg-card">
+      <h3 class="cfg-title">📐 嚴格版 VCP 參數微調（SEPA 標準）</h3>
+      <div class="slider-wrap">
+        <div class="slider-hdr"><span>末段收縮波幅上限</span><strong id="lblMaxFinal" class="num">8.0%</strong></div>
+        <input id="rngMaxFinal" type="range" min="4" max="15" step="0.5" value="8">
+      </div>
+      <div class="slider-wrap">
+        <div class="slider-hdr"><span>每次回檔衰減比例上限（前次 × N）</span><strong id="lblDecay" class="num">0.75</strong></div>
+        <input id="rngDecay" type="range" min="0.50" max="0.90" step="0.05" value="0.75">
+      </div>
+      <div class="slider-wrap">
+        <div class="slider-hdr"><span>突破日量比門檻（相對 50 日均量）</span><strong id="lblVolMult" class="num">1.3x</strong></div>
+        <input id="rngVolMult" type="range" min="1.0" max="2.5" step="0.1" value="1.3">
+      </div>
+      <div class="slider-wrap">
+        <div class="slider-hdr"><span>最短底部整理天數</span><strong id="lblMinDays" class="num">15 日</strong></div>
+        <input id="rngMinDays" type="range" min="10" max="40" step="1" value="15">
+      </div>
+      <div class="slider-wrap">
+        <div class="slider-hdr"><span>預設停損上限比例</span><strong id="lblStopPct" class="num">7.0%</strong></div>
+        <input id="rngStopPct" type="range" min="4" max="10" step="0.5" value="7">
+      </div>
+      <div class="btn-row">
+        <button id="btnResetVcp" class="btn" type="button">還原預設嚴格參數</button>
+      </div>
+    </div>
+
+    <div class="cfg-card">
+      <h3 class="cfg-title">📱 iPhone 主畫面與每日 17:00 排程</h3>
+      <div class="small-note" style="margin:0;">
+        • 建議部署位置：<code>https://kenisgenius811-art.github.io/tw-stock-tracker/</code><br>
+        • 以 iPhone <strong>Safari</strong> 開啟網址 → 底部「分享」→「加入主畫面」，即成為獨立全螢幕 App。<br>
+        • 搭配 GitHub Actions（週一至週五 17:00 CST）自動覆寫 <code>data.json</code>，開啟 App 或點右上角「手動更新」即可秒讀當日日結數據。
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-tab="tab-0050" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 6-6"/></svg>
+    <span>0050 成分股</span>
+  </button>
+  <button class="nav-btn" data-tab="tab-etf" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17h7M17.5 14v7"/></svg>
+    <span>主動 ETF 聯集</span>
+  </button>
+  <button class="nav-btn" data-tab="tab-settings" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <span>設定與排程</span>
+  </button>
+</nav>
+
+<!-- Shared Detail Modal -->
+<div id="detailModal" class="modal-backdrop">
+  <div class="modal-sheet">
+    <div class="modal-hdr">
+      <div style="min-width:0;">
+        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+          <span id="mCode" class="sc-code num" style="font-size:15px;color:var(--accent);">2330</span>
+          <span id="mName" class="sc-name" style="font-size:18px;">台積電</span>
+          <span id="mSec" class="sc-sec">半導體</span>
+          <span id="mSrc" class="status-pill demo">範例</span>
+        </div>
+        <div id="mSubEtf" class="small-note" style="margin-top:3px;display:none;"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+        <button id="mStar" class="star-btn" style="font-size:21px;" type="button">★</button>
+        <button id="mClose" class="modal-close" type="button">✕</button>
+      </div>
+    </div>
+    <div class="modal-price-strip">
+      <div style="display:flex;align-items:baseline;gap:9px;">
+        <span id="mPrice" class="num" style="font-size:22px;font-weight:900;">2,125.00</span>
+        <span id="mChg" class="num" style="font-size:13.5px;font-weight:800;">-16.89 (-0.79%)</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span id="mVol" class="num muted" style="font-size:11.5px;">量 43,120 張</span>
+        <span id="mVcpBadge" class="vcp-tag none">無 VCP</span>
+      </div>
+    </div>
+    <div class="modal-tabs">
+      <button class="mtab active" data-mtab="tech" type="button">📈 技術 / VCP</button>
+      <button class="mtab" data-mtab="inst" type="button">🏦 法人 / ETF</button>
+      <button class="mtab" data-mtab="fin" type="button">📑 季報</button>
+      <button class="mtab" data-mtab="rev" type="button">📊 月營收</button>
+    </div>
+    <div class="modal-body">
+      <!-- Tech / VCP -->
+      <div id="mp-tech" class="mpanel active">
+        <div class="chart-toolbar">
+          <div id="rangeBtns" style="display:flex;gap:5px;">
+            <button class="chip sm" data-range="60" type="button">60日</button>
+            <button class="chip sm active" data-range="120" type="button">120日</button>
+            <button class="chip sm" data-range="260" type="button">260日</button>
+          </div>
+          <button id="btnFetchFinmindOne" class="chip sm" style="color:var(--accent);border-color:rgba(56,189,248,0.4);" type="button">⟳ FinMind 365日</button>
+        </div>
+
+        <div id="crosshairInfo" class="crosshair-readout num">滑動或移動游標檢視空心蠟燭 K 線明細（陽線空心／陰線實心）</div>
+
+        <div class="canvas-wrap">
+          <canvas id="klineCanvas"></canvas>
+        </div>
+
+        <div class="sub-h" style="margin-top:9px;margin-bottom:4px;">均線切換 (MA)</div>
+        <div id="maToggles" class="overlay-grid"></div>
+
+        <div class="sub-h" style="margin-top:8px;margin-bottom:4px;">趨勢線與 VCP 圖層</div>
+        <div id="ovToggles" class="overlay-grid"></div>
+
+        <div id="vcpDiagCard" class="vcp-card"></div>
+      </div>
+
+      <!-- Institutional / Active ETF -->
+      <div id="mp-inst" class="mpanel">
+        <div id="mActiveEtfBox" style="display:none;margin-bottom:12px;">
+          <div class="sub-h" style="margin-top:0;">今日主動型 ETF 買賣明細</div>
+          <div id="mActiveEtfList" class="cfg-card" style="padding:10px 12px;margin:0;"></div>
+        </div>
+        <div class="sub-h" style="margin-top:0;">近 20 日三大法人買賣超（單位：張）</div>
+        <div class="canvas-wrap sm"><canvas id="instCanvas"></canvas></div>
+        <div class="tbl-wrap"><table id="instTable"></table></div>
+      </div>
+
+      <!-- Financials -->
+      <div id="mp-fin" class="mpanel">
+        <div class="sub-h" style="margin-top:0;">近 6 季 EPS (元) 與毛利率 (%) 趨勢</div>
+        <div class="canvas-wrap sm"><canvas id="finCanvas"></canvas></div>
+        <div class="tbl-wrap"><table id="finTable"></table></div>
+        <div class="small-note">註：金融股財報科目與一般產業不同，毛利率欄位通常不適用（顯示為 —）。</div>
+      </div>
+
+      <!-- Monthly Revenue -->
+      <div id="mp-rev" class="mpanel">
+        <div class="sub-h" style="margin-top:0;">近 12 個月營收 (億元) 與 YoY (%)</div>
+        <div class="canvas-wrap sm"><canvas id="revCanvas"></canvas></div>
+        <div class="tbl-wrap"><table id="revTable"></table></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  // ====== Safe Storage ======
+  function safeGet(k, def) {
+    try {
+      var v = window.localStorage.getItem(k);
+      return v === null ? def : JSON.parse(v);
+    } catch (e) { return def; }
+  }
+  function safeSet(k, v) {
+    try { window.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+  }
+
+  // ====== Generate Custom Apple Touch Icon on iOS ======
+  try {
+    var ic = document.createElement("canvas");
+    ic.width = 180; ic.height = 180;
+    var ix = ic.getContext("2d");
+    var gr = ix.createLinearGradient(0, 0, 180, 180);
+    gr.addColorStop(0, "#0d1424"); gr.addColorStop(1, "#172036");
+    ix.fillStyle = gr; ix.fillRect(0, 0, 180, 180);
+    // candlesticks
+    ix.strokeStyle = "#22c55e"; ix.fillStyle = "#22c55e"; ix.lineWidth = 4;
+    ix.beginPath(); ix.moveTo(42, 118); ix.lineTo(42, 72); ix.stroke();
+    ix.fillRect(32, 84, 20, 22);
+    ix.strokeStyle = "#ef4444"; ix.lineWidth = 4;
+    ix.beginPath(); ix.moveTo(86, 108); ix.lineTo(86, 52); ix.stroke();
+    ix.fillStyle = "#0f172a"; ix.fillRect(76, 66, 20, 28); ix.strokeRect(76, 66, 20, 28);
+    ix.strokeStyle = "#ef4444";
+    ix.beginPath(); ix.moveTo(132, 86); ix.lineTo(132, 26); ix.stroke();
+    ix.fillRect(122, 38, 20, 34); ix.strokeRect(122, 38, 20, 34);
+    // trend line
+    ix.strokeStyle = "#38bdf8"; ix.lineWidth = 5; ix.lineCap = "round";
+    ix.beginPath(); ix.moveTo(28, 126); ix.lineTo(78, 92); ix.lineTo(148, 34); ix.stroke();
+    ix.fillStyle = "#f1f5f9"; ix.font = "bold 28px -apple-system, sans-serif";
+    ix.textAlign = "center"; ix.fillText("TW-Alpha", 90, 158);
+    var ati = document.getElementById("appleTouchIcon");
+    if (ati) ati.href = ic.toDataURL("image/png");
+  } catch (e) {}
+
+  // ====== Constants & Master Lists ======
+  var DEFAULT_VCP = { maxFinal: 8.0, decayRatio: 0.75, volMult: 1.3, minDays: 15, stopPct: 7.0 };
+
+  var MA_DEFS = [
+    { n: 5, color: "#f59e0b", on: true },
+    { n: 10, color: "#38bdf8", on: false },
+    { n: 20, color: "#e879f9", on: true },
+    { n: 50, color: "#a3e635", on: true },
+    { n: 60, color: "#2dd4bf", on: false },
+    { n: 120, color: "#a78bfa", on: false },
+    { n: 150, color: "#fb923c", on: true },
+    { n: 200, color: "#f43f5e", on: true }
+  ];
+
+  var OV_DEFS = [
+    { key: "vcpCurve", label: "VCP 收斂線", color: "#22d3ee", on: true },
+    { key: "bb", label: "布林通道", color: "#818cf8", on: false },
+    { key: "linreg", label: "線性回歸線", color: "#fbbf24", on: false },
+    { key: "pivot", label: "樞紐／停損", color: "#ef4444", on: true }
+  ];
+
+  // Full 50 constituents of 0050 (benchmark prices matching late-2026 baseline; TSMC=2125, Accton=1840)
+  // [code, name, sector, price, chgPct, vol, pattern, qRev, gm, om, eps, mRev, yoy]
+  var BASE_0050 = [
+    ["2330","台積電","半導體",2125.0,-0.79,43120,"trend_no_vcp",8850,57.8,47.2,16.8,3050,28.5],
+    ["2345","智邦","網通AI",1840.0,4.37,11470,"vcp_breakout",420,21.5,13.8,9.4,152,42.0],
+    ["2383","台光電","PCB材料",895.0,4.28,15540,"vcp_breakout",215,29.4,20.6,11.2,76,36.5],
+    ["2308","台達電","電源散熱",468.0,4.42,23125,"vcp_breakout",1180,33.2,13.5,4.8,410,19.5],
+    ["3017","奇鋐","AI散熱",812.0,0.19,3792,"vcp_watch",230,24.8,16.2,7.9,82,31.2],
+    ["6669","緯穎","AI伺服器",3180.0,0.21,1344,"vcp_watch",1280,11.2,8.6,38.5,445,45.0],
+    ["2317","鴻海","電子代工",238.5,-0.66,69440,"trend_no_vcp",19200,6.4,3.1,3.9,6800,15.4],
+    ["2454","聯發科","IC設計",1560.0,-0.48,7952,"trend_no_vcp",1480,48.6,21.4,19.2,510,16.8],
+    ["2382","廣達","AI伺服器",342.0,1.48,24500,"trend_no_vcp",4250,8.4,4.9,4.5,1480,38.0],
+    ["3711","日月光投控","封測",192.5,-0.52,15800,"range",1620,16.8,7.2,2.4,560,11.2],
+    ["2303","聯電","晶圓代工",49.8,-0.80,41000,"range",610,32.5,22.1,1.15,205,4.5],
+    ["2412","中華電","電信",128.5,0.39,9200,"range",580,37.0,21.2,1.22,195,2.8],
+    ["2881","富邦金","金融",96.8,1.25,26500,"trend_no_vcp",920,0,38.5,2.85,310,14.0],
+    ["2882","國泰金","金融",71.4,0.85,28000,"trend_no_vcp",860,0,35.2,2.15,290,12.5],
+    ["2891","中信金","金融",42.6,0.47,39000,"range",520,0,41.0,1.12,175,10.2],
+    ["3231","緯創","AI伺服器",134.5,2.28,34000,"range",2850,8.1,3.8,1.85,980,22.0],
+    ["2357","華碩","電腦品牌",648.0,0.46,4100,"vcp_watch",1680,16.5,6.2,14.8,575,18.5],
+    ["2379","瑞昱","IC設計",585.0,-0.34,3600,"range",315,50.2,14.5,8.2,108,12.0],
+    ["3034","聯詠","IC設計",542.0,-1.10,3200,"range",285,40.5,22.0,9.1,96,5.4],
+    ["2327","國巨","被動元件",615.0,0.65,2900,"range",325,35.2,19.8,11.4,110,9.8],
+    ["3008","大立光","光學鏡頭",2680.0,-0.92,620,"range",185,51.4,39.2,48.0,64,14.2],
+    ["2603","長榮","航運",224.0,1.82,18500,"range",1320,36.5,32.0,18.5,450,21.0],
+    ["1216","統一","食品",84.5,0.00,11200,"range",1650,32.8,6.1,1.15,560,7.2],
+    ["2395","研華","工業電腦",378.0,0.80,2100,"range",168,40.8,16.5,2.95,58,8.6],
+    ["3661","世芯-KY","ASIC設計",3420.0,1.18,1950,"vcp_watch",142,22.4,15.8,22.5,49,27.5],
+    ["2886","兆豐金","金融",44.2,0.23,18200,"range",225,0,46.0,0.68,78,6.5],
+    ["2884","玉山金","金融",31.8,0.63,24500,"range",198,0,42.5,0.48,68,9.4],
+    ["2885","元大金","金融",36.5,1.11,22100,"trend_no_vcp",312,0,40.2,0.72,106,15.2],
+    ["2892","第一金","金融",29.4,0.34,15400,"range",182,0,43.0,0.45,62,5.8],
+    ["2880","華南金","金融",27.6,0.00,12800,"range",165,0,41.8,0.43,56,4.9],
+    ["5880","合庫金","金融",25.9,-0.38,14200,"range",158,0,39.5,0.36,54,3.2],
+    ["2890","永豐金","金融",25.2,0.80,19600,"range",172,0,41.0,0.49,59,11.1],
+    ["2883","凱基金","金融",18.4,1.66,38500,"range",210,0,34.5,0.52,72,12.8],
+    ["2887","台新金","金融",18.9,-0.53,27400,"range",195,0,36.2,0.41,67,6.4],
+    ["2801","彰銀","金融",18.6,0.00,11800,"range",115,0,38.0,0.32,39,3.8],
+    ["2002","中鋼","鋼鐵",21.4,-1.38,28900,"range",890,5.2,1.1,0.08,302,-6.5],
+    ["2609","陽明","航運",74.8,2.19,31200,"range",580,29.5,24.8,4.25,198,18.2],
+    ["2615","萬海","航運",91.2,2.70,22400,"range",460,28.1,23.2,3.85,156,24.5],
+    ["2207","和泰車","汽車",612.0,-0.65,680,"range",690,17.2,5.8,10.2,232,2.1],
+    ["2912","統一超","通路",278.5,0.54,2400,"range",860,34.0,4.5,3.15,289,6.4],
+    ["3045","台灣大","電信",112.0,0.45,7600,"range",492,19.8,11.2,1.28,166,4.2],
+    ["4904","遠傳","電信",89.6,0.22,6100,"range",265,33.5,16.8,0.92,89,5.5],
+    ["2301","光寶科","電源AI",118.5,1.72,14800,"range",372,22.4,10.8,1.52,126,9.5],
+    ["5871","中租-KY","租賃",132.0,-1.49,8900,"range",255,62.0,28.5,3.68,86,-4.2],
+    ["1301","台塑","塑化",42.5,-1.85,19800,"range",505,6.8,0.4,0.12,168,-8.4],
+    ["1303","南亞","塑化電子",41.8,-1.18,16500,"range",645,10.2,2.1,0.38,216,-3.2],
+    ["1326","台化","塑化",36.9,-1.60,15200,"range",840,5.5,0.2,0.09,282,-7.1],
+    ["1101","台泥","水泥綠能",32.4,-0.92,18400,"range",395,18.2,7.5,0.42,134,4.8],
+    ["2353","宏碁","PC品牌",41.2,0.73,17600,"range",710,10.8,2.4,0.68,242,7.6],
+    ["4938","和碩","電子代工",98.4,-0.40,11900,"range",2950,4.2,1.5,1.75,1010,3.4]
+  ];
+
+  var DEFAULT_ACTIVE_ETFS = {
+    "00980A": { name: "主動野村臺灣優選", trades: { "2345": 420, "2330": 310, "2383": 380, "2308": 290, "3017": 180 } },
+    "00981A": { name: "主動統一台股增長", trades: { "2383": 510, "2345": 360, "2330": 280, "6669": 125, "3017": 260 } },
+    "00982A": { name: "主動群益台灣強棒", trades: { "2345": 290, "6669": 140, "2383": 320, "2308": 210, "2382": 450 } },
+    "00984A": { name: "主動安聯台灣高息", trades: { "2330": 220, "2454": 150, "2881": 620, "2891": 850, "2317": 540 } },
+    "00985A": { name: "主動野村台灣50",   trades: { "2330": 350, "2317": 480, "2454": 190, "2308": 240, "2382": 310 } },
+    "00986A": { name: "主動台新龍頭成長", trades: { "2330": 260, "2345": 310, "2308": 330, "3017": 210, "3661": 95 } },
+    "00987A": { name: "主動台新優勢成長", trades: { "2345": 245, "2383": 290, "3017": 340, "6669": 110, "2357": 185 } },
+    "00990A": { name: "主動元大AI新經濟", trades: { "2330": 410, "2382": 520, "6669": 165, "2345": 380, "2317": 410 } },
+    "00992A": { name: "主動群益科技創新", trades: { "2383": 460, "2345": 335, "3017": 290, "2454": 160, "3661": 115 } }
+  };
+
+  // ====== App State ======
+  var state = {
+    mode: "demo", // demo | json | local_json | twse
+    dataDate: "2026-12-21",
+    updatedAt: "尚未載入日結檔",
+    sourceLabel: "內建預覽範例基準（含台積電 2,125 / 智邦 1,840）",
+    stocksMap: {},          // code -> stock summary + optional raw ohlc/inst/fin/rev
+    stockList50: [],        // ordered array of 50 codes
+    activeEtfs: {},
+    activeEtfUnion: [],
+    lazyCache: {},          // code -> computed { ohlc, inst, fin, rev, vcp }
+    // UI state
+    activeTab: "tab-0050",
+    vcp0050: "all",
+    sort0050: "chg_desc",
+    search0050: "",
+    onlyImported: false,
+    selectedEtf: "ALL",
+    vcpEtf: "all",
+    sortEtf: "net_desc",
+    // Persisted prefs
+    watchlist: safeGet("twa_watch", ["2330","2345","2383"]),
+    jsonUrl: safeGet("twa_json_url", "./data.json"),
+    colorScheme: safeGet("twa_color", "tw"),
+    twseFallback: safeGet("twa_twse_fb", false),
+    proxyMode: safeGet("twa_proxy", "corsproxy"),
+    finmindToken: safeGet("twa_fm_token", ""),
+    vcpParams: Object.assign({}, DEFAULT_VCP, safeGet("twa_vcp_params", {})),
+    // Modal state
+    modalCode: null,
+    modalTab: "tech",
+    chartRange: 120,
+    maOn: {},
+    ovOn: {},
+    investWan: 50,
+    crossIdx: -1
+  };
+  MA_DEFS.forEach(function(m) { state.maOn[m.n] = m.on; });
+  OV_DEFS.forEach(function(o) { state.ovOn[o.key] = o.on; });
+  if (state.colorScheme === "us") document.body.classList.add("us-colors");
+
+  // ====== Deterministic PRNG & Lazy Generator ======
+  function hashSeed(str) {
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+  function makeRng(seed) {
+    var s = seed || 123456789;
+    return function() {
+      s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+  function genDates(endStr, count) {
+    var d = new Date((endStr || "2026-12-21") + "T12:00:00");
+    if (isNaN(d.getTime())) d = new Date("2026-12-21T12:00:00");
+    var out = [];
+    while (out.length < count) {
+      var wd = d.getDay();
+      if (wd !== 0 && wd !== 6) {
+        var mm = String(d.getMonth() + 1).padStart(2, "0");
+        var dd = String(d.getDate()).padStart(2, "0");
+        out.push(d.getFullYear() + "-" + mm + "-" + dd);
+      }
+      d.setDate(d.getDate() - 1);
+    }
+    out.reverse();
+    return out;
+  }
+
+  function genOhlcSeries(stock) {
+    var rng = makeRng(hashSeed(stock.code + "_v2"));
+    var dates = genDates(state.dataDate || "2026-12-21", 260);
+    var n = dates.length;
+    var endP = Number(stock.price || 100);
+    var baseVol = Number(stock.volume || 8000);
+    var pat = stock._pattern || "range";
+    var closes = new Array(n);
+    var vols = new Array(n);
+    var i, t, u;
+
+    if (pat === "vcp_breakout") {
+      var pivot = endP / 1.038;
+      var sp = pivot * 0.62;
+      for (i = 0; i < 176; i++) {
+        t = i / 175;
+        closes[i] = sp * (1 + (pivot / sp - 1) * t) * (1 + Math.sin(i * 0.18) * 0.025 + (rng() - 0.5) * 0.024);
+        vols[i] = Math.round(baseVol * (0.55 + rng() * 0.35));
+      }
+      for (i = 176; i < 213; i++) {
+        u = (i - 176) / 36;
+        closes[i] = pivot * (1 - 0.185 * Math.sin(Math.PI * u) + (rng() - 0.5) * 0.01);
+        vols[i] = Math.round(baseVol * (0.68 - 0.2 * u) * (0.85 + rng() * 0.3));
+      }
+      for (i = 213; i < 239; i++) {
+        u = (i - 213) / 25;
+        closes[i] = pivot * (1 - 0.092 * Math.sin(Math.PI * u) + (rng() - 0.5) * 0.008);
+        vols[i] = Math.round(baseVol * (0.48 - 0.12 * u) * (0.85 + rng() * 0.25));
+      }
+      for (i = 239; i < 259; i++) {
+        u = (i - 239) / 19;
+        closes[i] = pivot * (0.995 - 0.036 * Math.sin(Math.PI * u) + (rng() - 0.5) * 0.004);
+        vols[i] = Math.round(baseVol * 0.28 * (0.8 + rng() * 0.3));
+      }
+      closes[259] = endP;
+      vols[259] = baseVol;
+    } else if (pat === "vcp_watch") {
+      var pivW = endP / 0.985;
+      var spW = pivW * 0.65;
+      for (i = 0; i < 180; i++) {
+        t = i / 179;
+        closes[i] = spW * (1 + (pivW / spW - 1) * t) * (1 + Math.sin(i * 0.16) * 0.025 + (rng() - 0.5) * 0.024);
+        vols[i] = Math.round(baseVol * (1.8 + rng() * 0.8));
+      }
+      for (i = 180; i < 216; i++) {
+        u = (i - 180) / 35;
+        closes[i] = pivW * (1 - 0.19 * Math.sin(Math.PI * u) + (rng() - 0.5) * 0.01);
+        vols[i] = Math.round(baseVol * (2.0 - 0.6 * u) * (0.85 + rng() * 0.3));
+      }
+      for (i = 216; i < 242; i++) {
+        u = (i - 216) / 25;
+        closes[i] = pivW * (1 - 0.095 * Math.sin(Math.PI * u) + (rng() - 0.5) * 0.008);
+        vols[i] = Math.round(baseVol * (1.4 - 0.35 * u) * (0.85 + rng() * 0.25));
+      }
+      for (i = 242; i < 259; i++) {
+        u = (i - 242) / 17;
+        closes[i] = pivW * (0.99 - 0.038 * Math.sin(Math.PI * u) + (rng() - 0.5) * 0.004);
+        vols[i] = Math.round(baseVol * 0.9 * (0.8 + rng() * 0.25));
+      }
+      closes[259] = endP;
+      vols[259] = baseVol;
+    } else if (pat === "trend_no_vcp") {
+      var spT = endP * 0.68;
+      for (i = 0; i < n - 1; i++) {
+        t = i / (n - 1);
+        var w = Math.sin(i * 0.11) * 0.045 + Math.cos(i * 0.05) * 0.02;
+        closes[i] = spT * (1 + (endP / spT - 1) * t) * (1 + w + (rng() - 0.5) * 0.02);
+        vols[i] = Math.round(baseVol * (0.75 + rng() * 0.5));
+      }
+      closes[259] = endP;
+      vols[259] = baseVol;
+    } else {
+      var spR = endP * 0.94;
+      for (i = 0; i < n - 1; i++) {
+        closes[i] = spR * (1 + Math.sin(i * 0.09) * 0.06 + (rng() - 0.5) * 0.025);
+        vols[i] = Math.round(baseVol * (0.7 + rng() * 0.65));
+      }
+      closes[259] = endP;
+      vols[259] = baseVol;
+    }
+
+    var ohlc = [];
+    for (i = 0; i < n; i++) {
+      var c = Math.round(closes[i] * 100) / 100;
+      var pc = i > 0 ? Math.round(closes[i - 1] * 100) / 100 : Math.round(c * 0.995 * 100) / 100;
+      if (i === n - 1 && stock.changePct !== undefined) {
+        pc = endP / (1 + stock.changePct / 100);
+        c = endP;
+      }
+      var o = Math.round(pc * (1 + (rng() - 0.5) * 0.014) * 100) / 100;
+      if (i === n - 1 && pat === "vcp_breakout") o = Math.round(pc * 1.005 * 100) / 100;
+      var h = Math.round(Math.max(o, c) * (1 + 0.003 + rng() * 0.012) * 100) / 100;
+      var l = Math.round(Math.min(o, c) * (1 - 0.003 - rng() * 0.012) * 100) / 100;
+      ohlc.push({ date: dates[i], open: o, high: h, low: l, close: c, volume: vols[i] });
+    }
+    return ohlc;
+  }
+
+  function genInstSeries(stock) {
+    var rng = makeRng(hashSeed(stock.code + "_inst"));
+    var dates = genDates(state.dataDate || "2026-12-21", 20);
+    var bv = Number(stock.volume || 8000);
+    var bull = stock._pattern !== "range";
+    var out = [];
+    for (var i = dates.length - 1; i >= 0; i--) {
+      var f = Math.round((rng() * 0.22 - (bull ? 0.05 : 0.11)) * bv * 10) / 10;
+      var t = Math.round((rng() * 0.09 - (bull ? 0.02 : 0.04)) * bv * 10) / 10;
+      var dl = Math.round((rng() * 0.045 - 0.02) * bv * 10) / 10;
+      out.push({ date: dates[i], foreign: f, trust: t, dealer: dl, total: Math.round((f + t + dl) * 10) / 10 });
+    }
+    return out;
+  }
+
+  function genFinSeries(stock) {
+    var rng = makeRng(hashSeed(stock.code + "_fin"));
+    var qs = ["2026Q3","2026Q2","2026Q1","2025Q4","2025Q3","2025Q2"];
+    var base = stock._finBase || [300, 20, 12, 3.0];
+    return qs.map(function(q, idx) {
+      var fac = 1 - idx * 0.035 + (rng() - 0.5) * 0.03;
+      return {
+        quarter: q,
+        revenue: Math.round(base[0] * fac * 100) / 100,
+        grossMargin: base[1] === 0 ? null : Math.round((base[1] + (rng() - 0.5) * 2.2) * 100) / 100,
+        opMargin: Math.round((base[2] + (rng() - 0.5) * 1.8) * 100) / 100,
+        eps: Math.round(base[3] * fac * 100) / 100
+      };
+    });
+  }
+
+  function genRevSeries(stock) {
+    var rng = makeRng(hashSeed(stock.code + "_rev"));
+    var ms = ["2026-11","2026-10","2026-09","2026-08","2026-07","2026-06","2026-05","2026-04","2026-03","2026-02","2026-01","2025-12"];
+    var base = stock._revBase || [100, 12];
+    return ms.map(function(m, idx) {
+      var val = Math.round(base[0] * (1 - idx * 0.016 + (rng() - 0.5) * 0.08) * 100) / 100;
+      return {
+        month: m,
+        revenue: val,
+        yoy: Math.round((base[1] + (rng() - 0.5) * 12) * 100) / 100,
+        mom: Math.round((rng() * 14 - 5) * 100) / 100
+      };
+    });
+  }
+
+  // ====== Technical Indicators & Strict VCP (Mark Minervini / SEPA) ======
+  function calcSMA(arr, period) {
+    var out = new Array(arr.length);
+    var sum = 0;
+    for (var i = 0; i < arr.length; i++) {
+      sum += arr[i];
+      if (i >= period) sum -= arr[i - period];
+      out[i] = i >= period - 1 ? sum / period : null;
+    }
+    return out;
+  }
+
+  function calcBB(closes, period, mult) {
+    var upper = new Array(closes.length), mid = new Array(closes.length), lower = new Array(closes.length);
+    for (var i = 0; i < closes.length; i++) {
+      if (i < period - 1) { upper[i] = mid[i] = lower[i] = null; continue; }
+      var s = 0, j;
+      for (j = i - period + 1; j <= i; j++) s += closes[j];
+      var m = s / period;
+      var v = 0;
+      for (j = i - period + 1; j <= i; j++) v += (closes[j] - m) * (closes[j] - m);
+      var sd = Math.sqrt(v / period);
+      mid[i] = m; upper[i] = m + mult * sd; lower[i] = m - mult * sd;
+    }
+    return { upper: upper, mid: mid, lower: lower };
+  }
+
+  function calcLinReg(closes, startIdx, endIdx) {
+    var n = endIdx - startIdx + 1;
+    if (n < 5) return null;
+    var sx = 0, sy = 0, sxy = 0, sxx = 0;
+    for (var i = 0; i < n; i++) {
+      var y = closes[startIdx + i];
+      sx += i; sy += y; sxy += i * y; sxx += i * i;
+    }
+    var denom = n * sxx - sx * sx;
+    if (denom === 0) return null;
+    var slope = (n * sxy - sx * sy) / denom;
+    var intercept = (sy - slope * sx) / n;
+    return { startIdx: startIdx, endIdx: endIdx, y0: intercept, y1: intercept + slope * (n - 1), slope: slope };
+  }
+
+  function findSwings(ohlc, pctTh) {
+    if (ohlc.length < 10) return [];
+    var swings = [], mode = null;
+    var lhIdx = 0, lh = ohlc[0].high;
+    var llIdx = 0, ll = ohlc[0].low;
+    for (var i = 1; i < ohlc.length; i++) {
+      var h = ohlc[i].high, l = ohlc[i].low;
+      if (mode === null) {
+        if (h > lh) { lhIdx = i; lh = h; }
+        if (l < ll) { llIdx = i; ll = l; }
+        if ((lh - ll) / Math.max(ll, 1e-9) >= pctTh) {
+          if (lhIdx > llIdx) { swings.push({ idx: llIdx, type: "L", price: ll }); mode = "up"; }
+          else { swings.push({ idx: lhIdx, type: "H", price: lh }); mode = "down"; }
+        }
+      } else if (mode === "up") {
+        if (h >= lh) { lhIdx = i; lh = h; }
+        else if ((lh - l) / lh >= pctTh) {
+          swings.push({ idx: lhIdx, type: "H", price: lh });
+          llIdx = i; ll = l; mode = "down";
+        }
+      } else {
+        if (l <= ll) { llIdx = i; ll = l; }
+        else if ((h - ll) / ll >= pctTh) {
+          swings.push({ idx: llIdx, type: "L", price: ll });
+          lhIdx = i; lh = h; mode = "up";
+        }
+      }
+    }
+    if (mode === "up") swings.push({ idx: lhIdx, type: "H", price: lh });
+    else if (mode === "down") swings.push({ idx: llIdx, type: "L", price: ll });
+    return swings;
+  }
+
+  function analyzeStrictVCP(ohlc, params) {
+    params = params || state.vcpParams;
+    var n = ohlc.length;
+    if (!n || n < 60) {
+      return {
+        status: "none", label: "資料不足", stage2: false, s2Checks: [],
+        waves: [], contractions: [], pivot: null, stopLoss: null,
+        volRatio: 1, dryUp: false, daysSpan: 0, failReasons: ["歷史 K 線不足 60 根"]
+      };
+    }
+    var closes = ohlc.map(function(b) { return b.close; });
+    var highs = ohlc.map(function(b) { return b.high; });
+    var lows = ohlc.map(function(b) { return b.low; });
+    var vols = ohlc.map(function(b) { return b.volume; });
+
+    var ma50 = calcSMA(closes, 50);
+    var ma150 = calcSMA(closes, 150);
+    var ma200 = calcSMA(closes, 200);
+    var vma50 = calcSMA(vols, 50);
+
+    var lastC = closes[n - 1];
+    var c50 = ma50[n - 1], c150 = ma150[n - 1], c200 = ma200[n - 1];
+    var c200Prev = n > 220 ? ma200[n - 21] : (n >= 200 ? ma200[199] : null);
+    var hi52 = Math.max.apply(null, highs.slice(Math.max(0, n - 252)));
+    var lo52 = Math.min.apply(null, lows.slice(Math.max(0, n - 252)));
+
+    var s2Checks = [
+      { label: "股價 > MA150 且 > MA200", ok: !!(c150 && c200 && lastC > c150 && lastC > c200), val: c150 && c200 ? (lastC.toFixed(1) + " / " + c150.toFixed(1) + " / " + c200.toFixed(1)) : "不足200日" },
+      { label: "MA150 > MA200", ok: !!(c150 && c200 && c150 > c200), val: c150 && c200 ? (c150.toFixed(1) + " vs " + c200.toFixed(1)) : "不足200日" },
+      { label: "MA200 近 20 日上揚", ok: !!(c200 && c200Prev && c200 > c200Prev), val: c200 && c200Prev ? (((c200 - c200Prev) / c200Prev * 100 >= 0 ? "+" : "") + ((c200 - c200Prev) / c200Prev * 100).toFixed(2) + "%") : "—" },
+      { label: "股價 > MA50", ok: !!(c50 && lastC > c50), val: c50 ? (lastC.toFixed(1) + " vs " + c50.toFixed(1)) : "—" },
+      { label: "52週位階（高點-25%內且低點+30%上）", ok: (lastC >= hi52 * 0.75 && lastC >= lo52 * 1.30), val: "距高 " + ((lastC / hi52 - 1) * 100).toFixed(1) + "% / 距低 +" + ((lastC / lo52 - 1) * 100).toFixed(1) + "%" }
+    ];
+    var stage2 = s2Checks.every(function(c) { return c.ok; });
+
+    // Swing detection inside last 130 bars
+    var baseStart = Math.max(0, n - 130);
+    var sub = ohlc.slice(baseStart);
+    var swings = findSwings(sub, 0.025);
+    var rawWaves = [];
+    for (var i = 0; i < swings.length - 1; i++) {
+      var a = swings[i], b = swings[i + 1];
+      if (a.type === "H" && b.type === "L") {
+        var depth = (a.price - b.price) / a.price * 100;
+        if (depth >= 2.0) {
+          rawWaves.push({
+            hIdx: baseStart + a.idx, hPrice: a.price,
+            lIdx: baseStart + b.idx, lPrice: b.price,
+            depth: Math.round(depth * 10) / 10
+          });
+        }
+      }
+    }
+
+    // Longest contracting sequence ending reasonably close to today
+    var bestSeq = [];
+    for (var s = 0; s < rawWaves.length; s++) {
+      var seq = [rawWaves[s]];
+      for (var k = s + 1; k < rawWaves.length; k++) {
+        var prev = seq[seq.length - 1];
+        var cur = rawWaves[k];
+        if (cur.depth <= prev.depth * params.decayRatio && cur.lPrice >= prev.lPrice * 0.985) {
+          seq.push(cur);
+        }
+      }
+      if (seq.length >= 2) {
+        if (seq.length > bestSeq.length || (seq.length === bestSeq.length && seq[seq.length - 1].lIdx > bestSeq[bestSeq.length - 1].lIdx)) {
+          bestSeq = seq;
+        }
+      }
+    }
+    var validSeq = (bestSeq.length >= 2 && (n - 1 - bestSeq[bestSeq.length - 1].lIdx) <= 30) ? bestSeq : [];
+
+    var daysSpan = validSeq.length ? (n - 1 - validSeq[0].hIdx) : 0;
+    var finalDepth = validSeq.length ? validSeq[validSeq.length - 1].depth : null;
+    var pivot = validSeq.length >= 2 ? Math.max(validSeq[validSeq.length - 1].hPrice, validSeq[validSeq.length - 2].hPrice) : null;
+    var lastTrough = validSeq.length ? validSeq[validSeq.length - 1].lPrice : null;
+
+    var avgVol50 = vma50[n - 1];
+    if (!avgVol50) {
+      var vs = 0, vc = Math.min(n, 20);
+      for (i = n - vc; i < n; i++) vs += vols[i];
+      avgVol50 = vs / vc;
+    }
+    var recSum = 0, recCnt = Math.min(4, Math.max(1, n - 1));
+    for (i = n - 1 - recCnt; i < n - 1; i++) recSum += vols[i];
+    var recentVol = recSum / recCnt;
+    var volRatio = avgVol50 > 0 ? vols[n - 1] / avgVol50 : 1;
+    var dryUp = avgVol50 > 0 ? (recentVol < avgVol50 * 0.95) : false;
+    var tight = finalDepth !== null && finalDepth <= params.maxFinal;
+    var spanOk = daysSpan >= params.minDays;
+    var higherLows = validSeq.length >= 2 && validSeq.every(function(w, idx) { return idx === 0 || w.lPrice >= validSeq[idx - 1].lPrice * 0.985; });
+
+    var failReasons = [];
+    if (!stage2) failReasons.push("未完全符合 Stage 2 長期上升趨勢（MA50/150/200 或 52 週位階）");
+    if (validSeq.length < 2) failReasons.push("近 130 日未偵測到 ≥2 段逐次收斂且底部墊高的真實波浪（T1→T2...）");
+    else {
+      if (!spanOk) failReasons.push("整理期僅 " + daysSpan + " 日（低於門檻 " + params.minDays + " 日）");
+      if (!tight) failReasons.push("末段收縮幅度 " + finalDepth + "%（超過緊縮上限 " + params.maxFinal + "%）");
+      if (!higherLows) failReasons.push("拉回低點未能維持墊高（Higher Lows）");
+    }
+
+    var status = "none", label = "無 VCP 型態", summary = "";
+    var stopLoss = null;
+    if (pivot) {
+      var fixedStop = pivot * (1 - params.stopPct / 100);
+      stopLoss = lastTrough ? Math.max(lastTrough * 0.992, fixedStop) : fixedStop;
+    }
+
+    if (stage2 && validSeq.length >= 2 && tight && spanOk && higherLows) {
+      if (lastC >= pivot && volRatio >= params.volMult) {
+        status = "breakout";
+        label = "🔥 VCP 突破";
+        summary = "符合 Stage 2 + " + validSeq.length + " 段遞減收縮，收盤帶量 (" + volRatio.toFixed(2) + "x) 突破樞紐價 " + pivot.toFixed(2) + "。";
+      } else if (lastC >= pivot * 0.93 && dryUp) {
+        status = "watch";
+        label = "🎯 VCP 蓄勢";
+        if (lastC >= pivot) {
+          summary = "已貼近／微幅越過樞紐價 " + pivot.toFixed(2) + "，但當日量能僅 " + volRatio.toFixed(2) + "x（門檻 " + params.volMult.toFixed(1) + "x），等待放量表態。";
+        } else {
+          var dist = ((pivot / lastC - 1) * 100).toFixed(1);
+          summary = "符合 Stage 2 與右側極致量縮，目前距離樞紐價 " + pivot.toFixed(2) + " 尚差 " + dist + "%，列入突破觀察。";
+        }
+      } else {
+        failReasons.push(lastC < pivot ? "距樞紐價過遠或右側量能尚未明顯萎縮" : "已越過樞紐價但突破量能不足 (" + volRatio.toFixed(2) + "x < " + params.volMult.toFixed(1) + "x)");
+      }
+    }
+    if (status === "none") {
+      summary = failReasons.length ? failReasons[0] : "目前走勢不具備標準 VCP 波幅收縮特徵。";
+    }
+
+    var contractions = validSeq.map(function(w) { return "-" + w.depth.toFixed(1) + "%"; });
+    return {
+      status: status, label: label, summary: summary,
+      stage2: stage2, s2Checks: s2Checks,
+      waves: validSeq, contractions: contractions,
+      pivot: pivot ? Math.round(pivot * 100) / 100 : null,
+      stopLoss: stopLoss ? Math.round(stopLoss * 100) / 100 : null,
+      lastTrough: lastTrough ? Math.round(lastTrough * 100) / 100 : null,
+      volRatio: Math.round(volRatio * 100) / 100,
+      dryUp: dryUp, daysSpan: daysSpan, finalDepth: finalDepth,
+      higherLows: higherLows, spanOk: spanOk, tight: tight,
+      failReasons: failReasons,
+      vcpChecks: [
+        { label: "真實收縮波段數 (≥2段)", ok: validSeq.length >= 2, val: validSeq.length + " 段 " + (contractions.length ? "(" + contractions.join(" → ") + ")" : "") },
+        { label: "整理期間壓縮 (≥" + params.minDays + "日)", ok: spanOk, val: daysSpan + " 日" },
+        { label: "底部逐步墊高 (Higher Lows)", ok: higherLows, val: validSeq.length >= 2 ? (higherLows ? "成立" : "未墊高") : "—" },
+        { label: "末段波幅緊縮 (≤" + params.maxFinal + "%)", ok: tight, val: finalDepth !== null ? (finalDepth.toFixed(1) + "%") : "—" },
+        { label: "右側整理量縮 (低於50日均量)", ok: dryUp, val: dryUp ? "量縮窒息" : "量能偏熱" },
+        { label: "突破日量能確認 (≥" + params.volMult.toFixed(1) + "x)", ok: volRatio >= params.volMult, val: volRatio.toFixed(2) + "x" }
+      ]
+    };
+  }
+
+  // ====== Data Loading & Merging ======
+  function buildDemoState() {
+    var map = {};
+    var list50 = [];
+    BASE_0050.forEach(function(r) {
+      var code = r[0], price = r[3], pct = r[4], pat = r[6];
+      var prev = price / (1 + pct / 100);
+      var chg = Math.round((price - prev) * 100) / 100;
+      var vcp;
+      if (pat === "vcp_breakout") {
+        vcp = { status: "breakout", label: "🔥 VCP 突破", stage2: true, contractions: ["-18.5%","-9.2%","-3.6%"], pivot: Math.round(price / 1.038 * 100) / 100, stopLoss: Math.round(price / 1.038 * 0.96 * 100) / 100, volRatio: 1.85 };
+      } else if (pat === "vcp_watch") {
+        vcp = { status: "watch", label: "🎯 VCP 蓄勢", stage2: true, contractions: ["-19.0%","-9.5%","-3.8%"], pivot: Math.round(price / 0.985 * 100) / 100, stopLoss: Math.round(price / 0.985 * 0.955 * 100) / 100, volRatio: 0.48 };
+      } else {
+        vcp = { status: "none", label: "無 VCP 型態", stage2: pat === "trend_no_vcp", contractions: [], pivot: null, stopLoss: null, volRatio: 1.05 };
+      }
+      map[code] = {
+        code: code, name: r[1], sector: r[2],
+        price: price, close: price, change: chg, changePct: pct, volume: r[5],
+        vcp: vcp, _pattern: pat, _finBase: [r[7], r[8], r[9], r[10]], _revBase: [r[11], r[12]],
+        _src: "demo"
+      };
+      list50.push(code);
+    });
+    state.stocksMap = map;
+    state.stockList50 = list50;
+    state.activeEtfs = JSON.parse(JSON.stringify(DEFAULT_ACTIVE_ETFS));
+    rebuildUnion();
+    state.lazyCache = {};
+    state.mode = "demo";
+    state.dataDate = "2026-12-21";
+    state.updatedAt = "範例基準（非即時）";
+    state.sourceLabel = "內建預覽範例基準（含台積電 2,125 / 智邦 1,840）";
+  }
+
+  function rebuildUnion() {
+    var umap = {};
+    var etfCodes = Object.keys(state.activeEtfs);
+    etfCodes.forEach(function(ec) {
+      var info = state.activeEtfs[ec] || {};
+      var trades = info.trades || {};
+      Object.keys(trades).forEach(function(sc) {
+        var lots = Number(trades[sc]) || 0;
+        var st = state.stocksMap[sc];
+        if (!umap[sc]) {
+          umap[sc] = {
+            code: sc,
+            name: st ? st.name : sc,
+            price: st ? st.price : 0,
+            changePct: st ? st.changePct : 0,
+            totalNetLots: 0,
+            buyers: []
+          };
+        }
+        umap[sc].totalNetLots += lots;
+        umap[sc].buyers.push({ etf: ec, lots: lots });
+      });
+    });
+    var arr = Object.keys(umap).map(function(k) { return umap[k]; });
+    arr.forEach(function(x) {
+      x.buyers.sort(function(a, b) { return b.lots - a.lots; });
+    });
+    arr.sort(function(a, b) { return b.totalNetLots - a.totalNetLots; });
+    state.activeEtfUnion = arr;
+  }
+
+  function applyJsonPayload(payload, modeTag) {
+    if (!payload || typeof payload !== "object") throw new Error("JSON 格式無效");
+    // Ensure base 50 exist so 0050 tab always displays all 50
+    buildDemoState();
+    var incomingStocks = payload.stocks || {};
+    var countLoaded = 0;
+    var applyOne = function(s, keyHint) {
+      if (!s || typeof s !== "object") return;
+      var code = String(s.code || keyHint || "").trim();
+      if (!code) return;
+      var existing = state.stocksMap[code] || {};
+      var price = Number(s.close !== undefined ? s.close : s.price !== undefined ? s.price : existing.price || 0);
+      var chg = s.change !== undefined ? Number(s.change) : (existing.change || 0);
+      var chgPct = s.changePct !== undefined ? Number(s.changePct) : (existing.changePct || 0);
+      var vol = Number(s.volume !== undefined ? s.volume : (s.trading_volume !== undefined ? s.trading_volume : (existing.volume || 0)));
+      state.stocksMap[code] = Object.assign({}, existing, {
+        code: code,
+        name: s.name || existing.name || code,
+        sector: s.sector || existing.sector || "台股",
+        price: price, close: price, change: chg, changePct: chgPct, volume: vol,
+        vcp: s.vcp || existing.vcp || { status: "none", label: "無 VCP 型態", stage2: false, contractions: [], pivot: null, stopLoss: null, volRatio: 1 },
+        _rawOhlc: Array.isArray(s.ohlc) ? s.ohlc : null,
+        _rawInst: Array.isArray(s.institutional) ? s.institutional : null,
+        _rawFin: Array.isArray(s.financials) ? s.financials : null,
+        _rawRev: Array.isArray(s.monthlyRevenue) ? s.monthlyRevenue : null,
+        _src: modeTag === "local_json" ? "local_json" : "json"
+      });
+      countLoaded++;
+    };
+    if (Array.isArray(incomingStocks)) {
+      incomingStocks.forEach(function(item) { applyOne(item); });
+    } else {
+      Object.keys(incomingStocks).forEach(function(k) { applyOne(incomingStocks[k], k); });
+    }
+    if (payload.active_etfs && typeof payload.active_etfs === "object" && Object.keys(payload.active_etfs).length) {
+      state.activeEtfs = payload.active_etfs;
+    }
+    if (Array.isArray(payload.active_etf_union) && payload.active_etf_union.length) {
+      state.activeEtfUnion = payload.active_etf_union.map(function(u) {
+        var st = state.stocksMap[u.code];
+        return Object.assign({}, u, {
+          name: u.name || (st ? st.name : u.code),
+          price: st ? st.price : u.price,
+          changePct: st ? st.changePct : u.changePct
+        });
+      });
+      state.activeEtfUnion.sort(function(a, b) { return b.totalNetLots - a.totalNetLots; });
+    } else {
+      rebuildUnion();
+    }
+    state.lazyCache = {};
+    state.mode = modeTag;
+    state.dataDate = payload.date || payload.data_date || state.dataDate;
+    state.updatedAt = payload.updated_at || new Date().toLocaleString("zh-TW", { hour12: false });
+    state.sourceLabel = payload.source || (modeTag === "local_json" ? "本機匯入 data.json" : "盤後日結 data.json");
+    return countLoaded;
+  }
+
+  function fetchWithTimeout(url, timeoutMs) {
+    return new Promise(function(resolve, reject) {
+      var done = false;
+      var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      var timer = setTimeout(function() {
+        if (done) return;
+        done = true;
+        if (ctrl) ctrl.abort();
+        reject(new Error("連線逾時 (" + Math.round(timeoutMs / 1000) + "s)"));
+      }, timeoutMs);
+      var opts = { cache: "no-store" };
+      if (ctrl) opts.signal = ctrl.signal;
+      fetch(url, opts).then(function(resp) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        if (!resp.ok) reject(new Error("HTTP " + resp.status));
+        else resolve(resp);
+      }).catch(function(err) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        reject(err);
+      });
+    });
+  }
+
+  function wrapProxy(targetUrl) {
+    if (state.proxyMode === "corsproxy") return "https://corsproxy.io/?" + encodeURIComponent(targetUrl);
+    if (state.proxyMode === "allorigins") return "https://api.allorigins.win/raw?url=" + encodeURIComponent(targetUrl);
+    return targetUrl;
+  }
+
+  function tryLoadDataJson(timeoutMs, silent) {
+    var base = (state.jsonUrl || "./data.json").trim();
+    var sep = base.indexOf("?") >= 0 ? "&" : "?";
+    var url = base + sep + "t=" + Date.now();
+    return fetchWithTimeout(url, timeoutMs).then(function(resp) {
+      return resp.json();
+    }).then(function(json) {
+      var cnt = applyJsonPayload(json, "json");
+      updateHeaderStatus();
+      renderAll();
+      if (!silent) showToast("已載入日結資料（" + cnt + " 檔 · " + state.dataDate + "）", "ok");
+      return true;
+    });
+  }
+
+  function tryTwseFallback() {
+    var raw = "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL";
+    return fetchWithTimeout(wrapProxy(raw), 5500).then(function(resp) {
+      return resp.json();
+    }).then(function(rows) {
+      if (!Array.isArray(rows) || !rows.length) throw new Error("TWSE 回傳格式異常");
+      var hit = 0;
+      rows.forEach(function(r) {
+        var code = String(r.Code || "").trim();
+        if (!state.stocksMap[code]) return;
+        var close = parseFloat(String(r.ClosingPrice || "").replace(/,/g, ""));
+        var chg = parseFloat(String(r.Change || "").replace(/,/g, ""));
+        var tv = parseFloat(String(r.TradeVolume || "0").replace(/,/g, ""));
+        if (isNaN(close) || close <= 0) return;
+        var prev = isNaN(chg) ? close : (close - chg);
+        var pct = prev > 0 ? Math.round(((close - prev) / prev) * 10000) / 100 : 0;
+        var st = state.stocksMap[code];
+        st.price = close; st.close = close;
+        st.change = isNaN(chg) ? 0 : Math.round(chg * 100) / 100;
+        st.changePct = pct;
+        st.volume = Math.round(tv / 1000);
+        st._src = "twse";
+        delete state.lazyCache[code];
+        hit++;
+      });
+      if (!hit) throw new Error("找不到對應成分股報價");
+      state.mode = "twse";
+      state.updatedAt = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+      state.sourceLabel = "TWSE OpenAPI STOCK_DAY_ALL（更新 " + hit + " 檔收盤價）";
+      rebuildUnion();
+      updateHeaderStatus();
+      renderAll();
+      showToast("已從 TWSE 更新 " + hit + " 檔真實收盤價", "ok");
+      return true;
+    });
+  }
+
+  function getStockDetailData(code) {
+    if (state.lazyCache[code]) return state.lazyCache[code];
+    var s = state.stocksMap[code];
+    if (!s) return null;
+    var ohlc = s._rawOhlc && s._rawOhlc.length ? s._rawOhlc : genOhlcSeries(s);
+    var inst = s._rawInst && s._rawInst.length ? s._rawInst : genInstSeries(s);
+    var fin = s._rawFin && s._rawFin.length ? s._rawFin : genFinSeries(s);
+    var rev = s._rawRev && s._rawRev.length ? s._rawRev : genRevSeries(s);
+    var vcp = analyzeStrictVCP(ohlc, state.vcpParams);
+    var detail = { ohlc: ohlc, inst: inst, fin: fin, rev: rev, vcp: vcp };
+    state.lazyCache[code] = detail;
+    return detail;
+  }
+
+  // Optional single-stock FinMind v4 fetch
+  function fetchFinMindSingle(code) {
+    var btn = document.getElementById("btnFetchFinmindOne");
+    btn.disabled = true; btn.textContent = "抓取中...";
+    var startDate = new Date();
+    startDate.setDate(startDate.getDate() - 380);
+    var sd = startDate.toISOString().slice(0, 10);
+    var tok = state.finmindToken ? "&token=" + encodeURIComponent(state.finmindToken) : "";
+    var base = "https://api.finmindtrade.com/api/v4/data?dataset=";
+    var uPrice = base + "TaiwanStockPrice&data_id=" + code + "&start_date=" + sd + tok;
+    var uInst = base + "TaiwanStockInstitutionalInvestorsBuySell&data_id=" + code + "&start_date=" + sd.slice(0, 7) + "-01" + tok;
+    var uFin = base + "TaiwanStockFinancialStatements&data_id=" + code + "&start_date=2024-01-01" + tok;
+    var uRev = base + "TaiwanStockMonthRevenue&data_id=" + code + "&start_date=2025-01-01" + tok;
+
+    Promise.all([
+      fetchWithTimeout(uPrice, 6000).then(function(r) { return r.json(); }),
+      fetchWithTimeout(uInst, 6000).then(function(r) { return r.json(); }).catch(function() { return { data: [] }; }),
+      fetchWithTimeout(uFin, 6000).then(function(r) { return r.json(); }).catch(function() { return { data: [] }; }),
+      fetchWithTimeout(uRev, 6000).then(function(r) { return r.json(); }).catch(function() { return { data: [] }; })
+    ]).then(function(res) {
+      var pRows = (res[0] && res[0].data) || [];
+      if (!pRows.length) throw new Error((res[0] && res[0].msg) || "FinMind 無股價回傳");
+      var ohlc = pRows.map(function(x) {
+        return { date: x.date, open: x.open, high: x.max, low: x.min, close: x.close, volume: Math.round((x.Trading_Volume || 0) / 1000) };
+      });
+      var st = state.stocksMap[code];
+      var last = ohlc[ohlc.length - 1], prev = ohlc.length > 1 ? ohlc[ohlc.length - 2] : last;
+      st.price = last.close; st.close = last.close;
+      st.change = Math.round((last.close - prev.close) * 100) / 100;
+      st.changePct = prev.close ? Math.round((st.change / prev.close) * 10000) / 100 : 0;
+      st.volume = last.volume;
+      st._rawOhlc = ohlc;
+      st._src = "finmind";
+
+      // Institutional
+      var iRows = (res[1] && res[1].data) || [];
+      if (iRows.length) {
+        var imap = {};
+        iRows.forEach(function(r) {
+          if (!imap[r.date]) imap[r.date] = { date: r.date, foreign: 0, trust: 0, dealer: 0, total: 0 };
+          var net = ((r.buy || 0) - (r.sell || 0)) / 1000;
+          if (r.name === "Foreign_Investor" || r.name === "Foreign_Dealer_Self") imap[r.date].foreign += net;
+          else if (r.name === "Investment_Trust") imap[r.date].trust += net;
+          else imap[r.date].dealer += net;
+        });
+        var iArr = Object.keys(imap).sort().reverse().slice(0, 20).map(function(d) {
+          var o = imap[d];
+          o.foreign = Math.round(o.foreign * 10) / 10;
+          o.trust = Math.round(o.trust * 10) / 10;
+          o.dealer = Math.round(o.dealer * 10) / 10;
+          o.total = Math.round((o.foreign + o.trust + o.dealer) * 10) / 10;
+          return o;
+        });
+        st._rawInst = iArr;
+      }
+
+      // Financials
+      var fRows = (res[2] && res[2].data) || [];
+      if (fRows.length) {
+        var fmap = {};
+        fRows.forEach(function(r) {
+          if (!fmap[r.date]) fmap[r.date] = {};
+          fmap[r.date][r.type] = r.value;
+        });
+        var fArr = Object.keys(fmap).sort().reverse().slice(0, 6).map(function(d) {
+          var o = fmap[d], rev = o.Revenue || 0;
+          return {
+            quarter: d.slice(0, 7),
+            revenue: rev ? Math.round(rev / 1e8 * 100) / 100 : null,
+            grossMargin: (rev && o.GrossProfit !== undefined) ? Math.round(o.GrossProfit / rev * 10000) / 100 : null,
+            opMargin: (rev && o.OperatingIncome !== undefined) ? Math.round(o.OperatingIncome / rev * 10000) / 100 : null,
+            eps: o.EPS !== undefined ? Math.round(o.EPS * 100) / 100 : null
+          };
+        });
+        if (fArr.length) st._rawFin = fArr;
+      }
+
+      // Monthly Revenue
+      var rRows = (res[3] && res[3].data) || [];
+      if (rRows.length) {
+        rRows.sort(function(a, b) { return a.date < b.date ? -1 : 1; });
+        var revMap = {};
+        rRows.forEach(function(r) { revMap[r.revenue_year + "-" + String(r.revenue_month).padStart(2, "0")] = r.revenue; });
+        var mArr = rRows.slice(-12).reverse().map(function(r) {
+          var ym = r.revenue_year + "-" + String(r.revenue_month).padStart(2, "0");
+          var pYm = (r.revenue_year - 1) + "-" + String(r.revenue_month).padStart(2, "0");
+          var pm = r.revenue_month === 1 ? (r.revenue_year - 1) + "-12" : r.revenue_year + "-" + String(r.revenue_month - 1).padStart(2, "0");
+          var yoy = revMap[pYm] ? Math.round((r.revenue / revMap[pYm] - 1) * 10000) / 100 : null;
+          var mom = revMap[pm] ? Math.round((r.revenue / revMap[pm] - 1) * 10000) / 100 : null;
+          return { month: ym, revenue: Math.round(r.revenue / 1e8 * 100) / 100, yoy: yoy, mom: mom };
+        });
+        st._rawRev = mArr;
+      }
+
+      delete state.lazyCache[code];
+      var det = getStockDetailData(code);
+      st.vcp = {
+        status: det.vcp.status, label: det.vcp.label, stage2: det.vcp.stage2,
+        contractions: det.vcp.contractions, pivot: det.vcp.pivot, stopLoss: det.vcp.stopLoss, volRatio: det.vcp.volRatio
+      };
+      renderAll();
+      if (state.modalCode === code) populateModal(code);
+      showToast("已從 FinMind 更新 " + code + " " + st.name + "（" + ohlc.length + " 日）", "ok");
+    }).catch(function(err) {
+      showToast("FinMind 抓取失敗：" + err.message, "err");
+    }).finally(function() {
+      btn.disabled = false; btn.textContent = "⟳ FinMind 365日";
+    });
+  }
+
+  // ====== Formatting Helpers ======
+  function fmtPrice(p) {
+    if (p === null || p === undefined || isNaN(p)) return "—";
+    var num = Number(p);
+    var dec = num >= 500 ? 1 : (num >= 50 ? 2 : 2);
+    return num.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  }
+  function fmtLots(n) {
+    if (n === null || n === undefined || isNaN(n)) return "0";
+    return Math.round(Number(n)).toLocaleString("en-US");
+  }
+  function fmtSignedLots(n) {
+    var v = Number(n || 0);
+    return (v > 0 ? "+" : "") + Math.round(v).toLocaleString("en-US");
+  }
+  function chgClass(v) {
+    return v > 0 ? "up" : (v < 0 ? "down" : "flat");
+  }
+  function isWatched(code) { return state.watchlist.indexOf(code) >= 0; }
+  function toggleWatch(code) {
+    var i = state.watchlist.indexOf(code);
+    if (i >= 0) state.watchlist.splice(i, 1);
+    else state.watchlist.push(code);
+    safeSet("twa_watch", state.watchlist);
+  }
+  function cssVar(name) {
+    return getComputedStyle(document.body).getPropertyValue(name).trim();
+  }
+
+  var toastTimer = null;
+  function showToast(msg, kind) {
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.className = "toast show " + (kind || "");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() { el.classList.remove("show"); }, 2800);
+  }
+
+  // ====== Rendering ======
+  function updateHeaderStatus() {
+    var pill = document.getElementById("statusPill");
+    var meta = document.getElementById("statusMeta");
+    var mTxt = document.getElementById("cfgModeTxt");
+    if (state.mode === "json") {
+      pill.className = "status-pill live"; pill.textContent = "🟢 盤後日結";
+      meta.textContent = state.updatedAt;
+      mTxt.textContent = "自動讀取 data.json";
+    } else if (state.mode === "local_json") {
+      pill.className = "status-pill live"; pill.textContent = "🟢 本機匯入 JSON";
+      meta.textContent = state.updatedAt;
+      mTxt.textContent = "本機匯入 data.json";
+    } else if (state.mode === "twse") {
+      pill.className = "status-pill live"; pill.textContent = "🟢 TWSE 真實報價";
+      meta.textContent = "更新 " + state.updatedAt;
+      mTxt.textContent = "TWSE OpenAPI 備援";
+    } else {
+      pill.className = "status-pill demo"; pill.textContent = "⚪ 預覽範例模式";
+      meta.textContent = "基準 " + state.dataDate + " · 非即時";
+      mTxt.textContent = "預覽範例模式（找不到 data.json）";
+    }
+    document.getElementById("cfgDateTxt").textContent = state.dataDate || "-";
+    document.getElementById("cfgUpdTxt").textContent = state.updatedAt || "-";
+    document.getElementById("cfgSrcTxt").textContent = state.sourceLabel || "-";
+    var realCnt = state.stockList50.filter(function(c) { return state.stocksMap[c] && state.stocksMap[c]._src !== "demo"; }).length;
+    document.getElementById("cfgCntTxt").textContent = state.stockList50.length + "（實檔 " + realCnt + "） / " + Object.keys(state.activeEtfs).length;
+  }
+
+  function render0050() {
+    var all = state.stockList50.map(function(c) { return state.stocksMap[c]; }).filter(Boolean);
+    document.getElementById("lbl0050All").textContent = all.length;
+
+    var up = 0, flat = 0, down = 0, brk = 0, wat = 0, importedCnt = 0;
+    all.forEach(function(s) {
+      if (s.changePct > 0) up++;
+      else if (s.changePct < 0) down++;
+      else flat++;
+      var vst = (s.vcp && s.vcp.status) || "none";
+      if (vst === "breakout") brk++;
+      else if (vst === "watch") wat++;
+      if (s._src === "json" || s._src === "local_json" || s._src === "twse" || s._src === "finmind") importedCnt++;
+    });
+    document.getElementById("cntUp").textContent = up;
+    document.getElementById("cntFlat").textContent = flat;
+    document.getElementById("cntDown").textContent = down;
+    document.getElementById("cntVcp").textContent = brk + "/" + wat;
+    var tot = Math.max(1, all.length);
+    document.getElementById("barUp").style.width = (up / tot * 100) + "%";
+    document.getElementById("barFlat").style.width = (flat / tot * 100) + "%";
+    document.getElementById("barDown").style.width = (down / tot * 100) + "%";
+
+    var pNote = document.getElementById("partialNote");
+    if (importedCnt > 0 && importedCnt < all.length) {
+      pNote.style.display = "flex";
+      document.getElementById("partialNoteTxt").textContent = "已套用 " + importedCnt + " 檔日結/真實資料（綠點），其餘以基準清單補齊。";
+      document.getElementById("btnToggleImportedOnly").textContent = state.onlyImported ? "顯示全 50 檔" : "僅看已匯入";
+    } else {
+      pNote.style.display = "none";
+    }
+
+    var q = state.search0050.trim().toLowerCase();
+    var filtered = all.filter(function(s) {
+      if (state.onlyImported && s._src === "demo") return false;
+      if (q && s.code.toLowerCase().indexOf(q) < 0 && s.name.toLowerCase().indexOf(q) < 0 && (s.sector || "").toLowerCase().indexOf(q) < 0) return false;
+      var vst = (s.vcp && s.vcp.status) || "none";
+      if (state.vcp0050 === "breakout") return vst === "breakout";
+      if (state.vcp0050 === "active") return vst === "breakout" || vst === "watch";
+      if (state.vcp0050 === "watch_only") return isWatched(s.code);
+      return true;
+    });
+
+    filtered.sort(function(a, b) {
+      if (state.sort0050 === "star") {
+        var wa = isWatched(a.code) ? 1 : 0, wb = isWatched(b.code) ? 1 : 0;
+        if (wa !== wb) return wb - wa;
+        return b.changePct - a.changePct;
+      }
+      if (state.sort0050 === "chg_asc") return a.changePct - b.changePct;
+      if (state.sort0050 === "vol_desc") return (b.volume || 0) - (a.volume || 0);
+      return b.changePct - a.changePct;
+    });
+
+    var container = document.getElementById("list0050");
+    if (!filtered.length) {
+      container.innerHTML = '<div class="empty-state">找不到符合條件的 0050 成分股</div>';
+      return;
+    }
+    var html = "";
+    filtered.forEach(function(s) {
+      var vst = (s.vcp && s.vcp.status) || "none";
+      var vLabel = vst === "breakout" ? "🔥 VCP 突破" : (vst === "watch" ? "🎯 VCP 蓄勢" : "無 VCP 型態");
+      var seq = (s.vcp && s.vcp.contractions && s.vcp.contractions.length) ? s.vcp.contractions.join("→") : "";
+      var cc = chgClass(s.changePct);
+      var sign = s.changePct > 0 ? "+" : "";
+      var dotCls = s._src === "demo" ? "demo" : "real";
+      html += '<div class="stock-card" data-open="' + s.code + '">' +
+        '<div class="sc-top">' +
+          '<div class="sc-left">' +
+            '<button class="star-btn ' + (isWatched(s.code) ? "on" : "") + '" data-star="' + s.code + '" type="button">★</button>' +
+            '<div>' +
+              '<div class="sc-id-row">' +
+                '<span class="src-dot ' + dotCls + '" title="' + (s._src === "demo" ? "範例基準" : "日結/真實資料") + '"></span>' +
+                '<span class="sc-code num">' + s.code + '</span>' +
+                '<span class="sc-name">' + s.name + '</span>' +
+                '<span class="sc-sec">' + (s.sector || "權值") + '</span>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="sc-right">' +
+            '<div class="sc-price num ' + cc + '">' + fmtPrice(s.price) + '</div>' +
+            '<div class="sc-chg num ' + cc + '">' + sign + Number(s.change || 0).toFixed(2) + ' (' + sign + Number(s.changePct || 0).toFixed(2) + '%)</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="sc-bot">' +
+          '<div><span class="vcp-tag ' + vst + '">' + vLabel + '</span>' + (seq ? '<span class="seq-txt num">' + seq + '</span>' : '') + '</div>' +
+          '<span class="sc-vol num">量 ' + fmtLots(s.volume) + ' 張</span>' +
+        '</div>' +
+      '</div>';
+    });
+    container.innerHTML = html;
+  }
+
+  function renderEtfPicker() {
+    var picker = document.getElementById("etfPicker");
+    var codes = Object.keys(state.activeEtfs);
+    var html = '<button class="chip ' + (state.selectedEtf === "ALL" ? "active" : "") + '" data-etf="ALL" type="button">全部聯集 (' + codes.length + '檔)</button>';
+    codes.forEach(function(ec) {
+      var name = (state.activeEtfs[ec] && state.activeEtfs[ec].name) || ec;
+      var shortN = name.replace("主動", "").slice(0, 4);
+      html += '<button class="chip ' + (state.selectedEtf === ec ? "active" : "") + '" data-etf="' + ec + '" type="button">' + ec + ' ' + shortN + '</button>';
+    });
+    picker.innerHTML = html;
+  }
+
+  function renderEtfList() {
+    renderEtfPicker();
+    var items = [];
+    if (state.selectedEtf === "ALL") {
+      document.getElementById("etfViewBadge").textContent = "全部聯集";
+      items = state.activeEtfUnion.map(function(u) {
+        var st = state.stocksMap[u.code] || {};
+        return {
+          code: u.code, name: u.name || st.name || u.code,
+          price: st.price !== undefined ? st.price : u.price,
+          changePct: st.changePct !== undefined ? st.changePct : (u.changePct || 0),
+          totalNetLots: u.totalNetLots,
+          buyers: u.buyers || [],
+          vcp: st.vcp || { status: "none" },
+          _src: st._src || "demo"
+        };
+      });
+    } else {
+      var info = state.activeEtfs[state.selectedEtf] || { name: state.selectedEtf, trades: {} };
+      document.getElementById("etfViewBadge").textContent = state.selectedEtf + " " + (info.name || "");
+      Object.keys(info.trades || {}).forEach(function(sc) {
+        var lots = Number(info.trades[sc]) || 0;
+        var st = state.stocksMap[sc] || {};
+        items.push({
+          code: sc, name: st.name || sc,
+          price: st.price || 0, changePct: st.changePct || 0,
+          totalNetLots: lots,
+          buyers: [{ etf: state.selectedEtf, lots: lots }],
+          vcp: st.vcp || { status: "none" },
+          _src: st._src || "demo"
+        });
+      });
+    }
+
+    var netAll = 0, vcpCnt = 0;
+    items.forEach(function(it) {
+      netAll += it.totalNetLots;
+      if (it.vcp && (it.vcp.status === "breakout" || it.vcp.status === "watch")) vcpCnt++;
+    });
+    document.getElementById("etfCntStocks").textContent = items.length;
+    var netEl = document.getElementById("etfNetTotal");
+    netEl.textContent = fmtSignedLots(netAll);
+    netEl.className = "stat-val num " + chgClass(netAll);
+    document.getElementById("etfCntVcp").textContent = vcpCnt;
+
+    var filtered = items.filter(function(it) {
+      var vst = (it.vcp && it.vcp.status) || "none";
+      if (state.vcpEtf === "breakout") return vst === "breakout";
+      if (state.vcpEtf === "active") return vst === "breakout" || vst === "watch";
+      return true;
+    });
+
+    filtered.sort(function(a, b) {
+      if (state.sortEtf === "cnt_desc") {
+        if (b.buyers.length !== a.buyers.length) return b.buyers.length - a.buyers.length;
+        return b.totalNetLots - a.totalNetLots;
+      }
+      if (state.sortEtf === "chg_desc") return b.changePct - a.changePct;
+      return b.totalNetLots - a.totalNetLots;
+    });
+
+    var maxAbs = 1;
+    filtered.forEach(function(x) { if (Math.abs(x.totalNetLots) > maxAbs) maxAbs = Math.abs(x.totalNetLots); });
+
+    var container = document.getElementById("listEtf");
+    if (!filtered.length) {
+      container.innerHTML = '<div class="empty-state">目前篩選條件下無符合的主動 ETF 聯集標的</div>';
+      return;
+    }
+
+    var html = "";
+    filtered.forEach(function(it, idx) {
+      var vst = (it.vcp && it.vcp.status) || "none";
+      var vLabel = vst === "breakout" ? "🔥 VCP 突破" : (vst === "watch" ? "🎯 VCP 蓄勢" : "無 VCP");
+      var cc = chgClass(it.changePct);
+      var sign = it.changePct > 0 ? "+" : "";
+      var lotCls = it.totalNetLots >= 0 ? "up" : "down";
+      var wPct = Math.max(4, Math.min(100, Math.abs(it.totalNetLots) / maxAbs * 100));
+      var pills = it.buyers.map(function(b) {
+        return '<span class="etf-pill num ' + (b.lots < 0 ? "sell" : "") + '">' + b.etf + ' ' + (b.lots >= 0 ? "+" : "") + Math.round(b.lots) + '</span>';
+      }).join("");
+      html += '<div class="stock-card" data-open="' + it.code + '">' +
+        '<div class="sc-top">' +
+          '<div class="sc-left">' +
+            '<span class="sc-rank num ' + (idx < 3 ? "top3" : "") + '">#' + (idx + 1) + '</span>' +
+            '<div>' +
+              '<div class="sc-id-row">' +
+                '<span class="src-dot ' + (it._src === "demo" ? "demo" : "real") + '"></span>' +
+                '<span class="sc-code num">' + it.code + '</span>' +
+                '<span class="sc-name">' + it.name + '</span>' +
+                '<span class="vcp-tag ' + vst + '">' + vLabel + '</span>' +
+              '</div>' +
+              '<div class="small-note" style="margin-top:2px;">收盤 <span class="num ' + cc + '">' + fmtPrice(it.price) + ' (' + sign + Number(it.changePct).toFixed(2) + '%)</span> · ' + it.buyers.length + ' 檔主動 ETF</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="sc-right">' +
+            '<div class="sc-price num ' + lotCls + '">' + fmtSignedLots(it.totalNetLots) + '</div>' +
+            '<div class="sc-vol">淨買賣超(張)</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="etf-heat-wrap"><div class="etf-heat-bar ' + (it.totalNetLots < 0 ? "sell" : "") + '" style="width:' + wPct + '%"></div></div>' +
+        '<div class="etf-tags">' + pills + '</div>' +
+      '</div>';
+    });
+    container.innerHTML = html;
+  }
+
+  function renderAll() {
+    render0050();
+    renderEtfList();
+  }
+
+  // ====== Canvas Drawing Helpers ======
+  function prepCanvas(canvas) {
+    var rect = canvas.getBoundingClientRect();
+    var w = Math.max(240, Math.round(rect.width));
+    var h = Math.max(160, Math.round(rect.height));
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, w: w, h: h };
+  }
+
+  function drawKlineChart() {
+    var canvas = document.getElementById("klineCanvas");
+    if (!canvas || !state.modalCode) return;
+    var det = getStockDetailData(state.modalCode);
+    if (!det || !det.ohlc.length) return;
+
+    var ohlcAll = det.ohlc;
+    var closesAll = ohlcAll.map(function(b) { return b.close; });
+    var volsAll = ohlcAll.map(function(b) { return b.volume; });
+    var maMapAll = {};
+    MA_DEFS.forEach(function(m) { maMapAll[m.n] = calcSMA(closesAll, m.n); });
+    var bbAll = calcBB(closesAll, 20, 2);
+    var vma5All = calcSMA(volsAll, 5);
+    var vma20All = calcSMA(volsAll, 20);
+
+    var range = Math.min(state.chartRange, ohlcAll.length);
+    var start = ohlcAll.length - range;
+    var bars = ohlcAll.slice(start);
+
+    var cInfo = prepCanvas(canvas);
+    var ctx = cInfo.ctx, W = cInfo.w, H = cInfo.h;
+    var padL = 8, padR = 54, padT = 16, padB = 22;
+    var plotW = W - padL - padR;
+    var priceH = Math.round((H - padT - padB) * 0.70);
+    var volTop = padT + priceH + 14;
+    var volH = H - padB - volTop;
+
+    // background
+    ctx.fillStyle = "#0d1320";
+    ctx.fillRect(0, 0, W, H);
+
+    // Min/Max price
+    var minP = Infinity, maxP = -Infinity, maxV = 1;
+    for (var i = 0; i < bars.length; i++) {
+      var b = bars[i], gi = start + i;
+      if (b.low < minP) minP = b.low;
+      if (b.high > maxP) maxP = b.high;
+      if (b.volume > maxV) maxV = b.volume;
+      if (state.ovOn.bb && bbAll.upper[gi] !== null) {
+        if (bbAll.upper[gi] > maxP) maxP = bbAll.upper[gi];
+        if (bbAll.lower[gi] < minP) minP = bbAll.lower[gi];
+      }
+      MA_DEFS.forEach(function(m) {
+        if (state.maOn[m.n] && maMapAll[m.n][gi] !== null) {
+          var mv = maMapAll[m.n][gi];
+          if (mv > maxP) maxP = mv;
+          if (mv < minP) minP = mv;
+        }
+      });
+    }
+    var vcp = det.vcp;
+    if (state.ovOn.pivot && vcp.pivot) {
+      if (vcp.pivot > maxP) maxP = vcp.pivot;
+      if (vcp.stopLoss && vcp.stopLoss < minP) minP = vcp.stopLoss;
+    }
+    var padP = (maxP - minP) * 0.06 || 1;
+    minP -= padP; maxP += padP;
+
+    var xOf = function(li) { return padL + (li + 0.5) / bars.length * plotW; };
+    var yOf = function(p) { return padT + (1 - (p - minP) / (maxP - minP)) * priceH; };
+    var yVol = function(v) { return volTop + (1 - v / (maxV * 1.12)) * volH; };
+
+    // Grid
+    ctx.strokeStyle = "rgba(148,163,184,0.12)";
+    ctx.lineWidth = 1;
+    ctx.fillStyle = "#64748b";
+    ctx.font = "10px -apple-system, ui-monospace, monospace";
+    ctx.textAlign = "left";
+    for (i = 0; i <= 4; i++) {
+      var gp = minP + (maxP - minP) * (i / 4);
+      var gy = Math.round(yOf(gp)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W - padR, gy); ctx.stroke();
+      ctx.fillText(gp >= 100 ? gp.toFixed(0) : gp.toFixed(1), W - padR + 4, gy + 3);
+    }
+
+    // X-axis labels
+    ctx.textAlign = "center";
+    var stepX = Math.max(1, Math.floor(bars.length / 4));
+    for (i = 0; i < bars.length; i += stepX) {
+      ctx.fillText(bars[i].date.slice(5), xOf(i), H - 6);
+    }
+
+    // Bollinger Band fill
+    if (state.ovOn.bb) {
+      ctx.save();
+      ctx.fillStyle = "rgba(129,140,248,0.10)";
+      ctx.beginPath();
+      var started = false, lastIdxB = -1;
+      for (i = 0; i < bars.length; i++) {
+        var bu = bbAll.upper[start + i];
+        if (bu === null) continue;
+        if (!started) { ctx.moveTo(xOf(i), yOf(bu)); started = true; }
+        else ctx.lineTo(xOf(i), yOf(bu));
+        lastIdxB = i;
+      }
+      for (i = lastIdxB; i >= 0; i--) {
+        var bl = bbAll.lower[start + i];
+        if (bl === null) continue;
+        ctx.lineTo(xOf(i), yOf(bl));
+      }
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(129,140,248,0.65)"; ctx.lineWidth = 1;
+      ["upper","lower"].forEach(function(key) {
+        ctx.beginPath(); var s2 = false;
+        for (i = 0; i < bars.length; i++) {
+          var bv = bbAll[key][start + i];
+          if (bv === null) continue;
+          if (!s2) { ctx.moveTo(xOf(i), yOf(bv)); s2 = true; } else ctx.lineTo(xOf(i), yOf(bv));
+        }
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    // Volume sub-chart label
+    ctx.strokeStyle = "rgba(148,163,184,0.16)";
+    ctx.beginPath(); ctx.moveTo(padL, volTop - 2); ctx.lineTo(W - padR, volTop - 2); ctx.stroke();
+    ctx.fillStyle = "#64748b"; ctx.textAlign = "left";
+    ctx.fillText("量(張) " + Math.round(maxV).toLocaleString(), padL + 2, volTop + 8);
+
+    // Colors
+    var upCol = cssVar("--up") || "#ef4444";
+    var dnCol = cssVar("--down") || "#22c55e";
+    var cw = Math.max(1.8, Math.min(10, plotW / bars.length * 0.68));
+
+    // Candlesticks (Hollow Up / Solid Down) + Volume bars
+    for (i = 0; i < bars.length; i++) {
+      b = bars[i];
+      var x = xOf(i);
+      var isUp = b.close >= b.open;
+      var col = isUp ? upCol : dnCol;
+      var yH = yOf(b.high), yL = yOf(b.low);
+      var yO = yOf(b.open), yC = yOf(b.close);
+      var bodyTop = Math.min(yO, yC);
+      var bodyH = Math.max(1.2, Math.abs(yO - yC));
+
+      // Wick
+      ctx.strokeStyle = col; ctx.lineWidth = 1.1;
+      if (isUp) {
+        // draw wick outside hollow body
+        ctx.beginPath();
+        ctx.moveTo(x, yH); ctx.lineTo(x, bodyTop);
+        ctx.moveTo(x, bodyTop + bodyH); ctx.lineTo(x, yL);
+        ctx.stroke();
+        ctx.fillStyle = "#0d1320";
+        ctx.fillRect(x - cw / 2, bodyTop, cw, bodyH);
+        ctx.strokeRect(x - cw / 2, bodyTop, cw, bodyH);
+      } else {
+        ctx.beginPath(); ctx.moveTo(x, yH); ctx.lineTo(x, yL); ctx.stroke();
+        ctx.fillStyle = col;
+        ctx.fillRect(x - cw / 2, bodyTop, cw, bodyH);
+      }
+
+      // Volume bar (hollow up / solid down)
+      var yvt = yVol(b.volume);
+      var vh = Math.max(1, (volTop + volH) - yvt);
+      if (isUp) {
+        ctx.strokeStyle = col; ctx.lineWidth = 1;
+        ctx.strokeRect(x - cw / 2, yvt, cw, vh);
+      } else {
+        ctx.fillStyle = col;
+        ctx.globalAlpha = 0.72;
+        ctx.fillRect(x - cw / 2, yvt, cw, vh);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // VMA5 & VMA20
+    var drawLineArr = function(arr, color, lw, dash, yFn) {
+      ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw;
+      if (dash) ctx.setLineDash(dash);
+      ctx.beginPath(); var st = false;
+      for (var ii = 0; ii < bars.length; ii++) {
+        var val = arr[start + ii];
+        if (val === null || val === undefined) continue;
+        var px = xOf(ii), py = yFn(val);
+        if (!st) { ctx.moveTo(px, py); st = true; } else ctx.lineTo(px, py);
+      }
+      ctx.stroke(); ctx.restore();
+    };
+    drawLineArr(vma5All, "#fbbf24", 1.1, null, yVol);
+    drawLineArr(vma20All, "#38bdf8", 1.1, null, yVol);
+
+    // MAs
+    MA_DEFS.forEach(function(m) {
+      if (state.maOn[m.n]) drawLineArr(maMapAll[m.n], m.color, 1.35, null, yOf);
+    });
+
+    // Linear Regression Trendline
+    if (state.ovOn.linreg) {
+      var lr = calcLinReg(closesAll, start, ohlcAll.length - 1);
+      if (lr) {
+        ctx.save();
+        ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(xOf(0), yOf(lr.y0)); ctx.lineTo(xOf(bars.length - 1), yOf(lr.y1)); ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Pivot / Stop Loss lines
+    if (state.ovOn.pivot && vcp.pivot) {
+      ctx.save();
+      var yPiv = yOf(vcp.pivot);
+      ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 1.25; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(padL, yPiv); ctx.lineTo(W - padR, yPiv); ctx.stroke();
+      ctx.fillStyle = "#ef4444"; ctx.font = "bold 9.5px -apple-system, sans-serif"; ctx.textAlign = "left";
+      ctx.fillText("樞紐 " + vcp.pivot.toFixed(1), padL + 4, Math.max(padT + 9, yPiv - 3));
+      if (vcp.stopLoss) {
+        var yStp = yOf(vcp.stopLoss);
+        ctx.strokeStyle = "#22d3ee";
+        ctx.beginPath(); ctx.moveTo(padL, yStp); ctx.lineTo(W - padR, yStp); ctx.stroke();
+        ctx.fillStyle = "#22d3ee";
+        ctx.fillText("停損 " + vcp.stopLoss.toFixed(1), padL + 4, Math.min(padT + priceH - 3, yStp + 11));
+      }
+      ctx.restore();
+    }
+
+    // STRICT VCP Waves overlay (ONLY when real waves exist!)
+    if (state.ovOn.vcpCurve && vcp.waves && vcp.waves.length >= 2) {
+      ctx.save();
+      ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 2;
+      ctx.beginPath();
+      var firstDrawn = false;
+      vcp.waves.forEach(function(wv, wi) {
+        var hi = wv.hIdx - start, li = wv.lIdx - start;
+        if (hi < 0 && li < 0) return;
+        var hx = xOf(Math.max(0, hi)), hy = yOf(wv.hPrice);
+        var lx = xOf(Math.max(0, li)), ly = yOf(wv.lPrice);
+        if (!firstDrawn) { ctx.moveTo(hx, hy); firstDrawn = true; }
+        else ctx.lineTo(hx, hy);
+        ctx.lineTo(lx, ly);
+      });
+      ctx.stroke();
+
+      // Label each T1, T2, T3...
+      vcp.waves.forEach(function(wv, wi) {
+        var hi = wv.hIdx - start, li = wv.lIdx - start;
+        if (li < 0 || li >= bars.length) return;
+        var lx = xOf(li), ly = yOf(wv.lPrice);
+        var mx = hi >= 0 ? (xOf(hi) + lx) / 2 : lx;
+        ctx.fillStyle = "#22d3ee";
+        ctx.beginPath(); ctx.arc(lx, ly, 3.2, 0, Math.PI * 2); ctx.fill();
+        if (hi >= 0) {
+          ctx.fillStyle = "#f59e0b";
+          ctx.beginPath(); ctx.arc(xOf(hi), yOf(wv.hPrice), 3, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.font = "bold 10px -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#67e8f9";
+        ctx.fillText("T" + (wi + 1) + "(-" + wv.depth + "%)", mx, Math.min(padT + priceH - 4, ly + 13));
+      });
+      ctx.restore();
+    } else if (state.ovOn.vcpCurve && (!vcp.waves || vcp.waves.length < 2)) {
+      ctx.save();
+      ctx.fillStyle = "rgba(15,23,42,0.82)";
+      ctx.fillRect(padL + 6, padT + 4, 148, 18);
+      ctx.fillStyle = "#94a3b8"; ctx.font = "10px -apple-system, sans-serif"; ctx.textAlign = "left";
+      ctx.fillText("無合格 VCP 波浪收斂曲線", padL + 11, padT + 16);
+      ctx.restore();
+    }
+
+    // Crosshair
+    if (state.crossIdx >= 0 && state.crossIdx < bars.length) {
+      var ci = state.crossIdx;
+      var cx = xOf(ci);
+      var cb = bars[ci];
+      ctx.save();
+      ctx.strokeStyle = "rgba(241,245,249,0.45)";
+      ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, H - padB); ctx.stroke();
+      var cy = yOf(cb.close);
+      ctx.beginPath(); ctx.moveTo(padL, cy); ctx.lineTo(W - padR, cy); ctx.stroke();
+      ctx.restore();
+
+      var prevC = (start + ci > 0) ? ohlcAll[start + ci - 1].close : cb.open;
+      var pct = prevC ? ((cb.close - prevC) / prevC * 100) : 0;
+      var pCls = chgClass(pct);
+      var rd = document.getElementById("crosshairInfo");
+      rd.innerHTML = '<span>' + cb.date + '</span>' +
+        '<span>O:' + cb.open.toFixed(1) + '</span>' +
+        '<span>H:' + cb.high.toFixed(1) + '</span>' +
+        '<span>L:' + cb.low.toFixed(1) + '</span>' +
+        '<span class="' + pCls + '" style="font-weight:800;">C:' + cb.close.toFixed(1) + ' (' + (pct >= 0 ? "+" : "") + pct.toFixed(2) + '%)</span>' +
+        '<span>量:' + Math.round(cb.volume).toLocaleString() + '</span>';
+    }
+  }
+
+  function drawInstChart(inst) {
+    var canvas = document.getElementById("instCanvas");
+    if (!canvas || !inst || !inst.length) return;
+    var rows = inst.slice().reverse();
+    var cInfo = prepCanvas(canvas);
+    var ctx = cInfo.ctx, W = cInfo.w, H = cInfo.h;
+    var padL = 8, padR = 44, padT = 18, padB = 22;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    ctx.fillStyle = "#0d1320"; ctx.fillRect(0, 0, W, H);
+    var maxA = 1;
+    rows.forEach(function(r) {
+      maxA = Math.max(maxA, Math.abs(r.foreign || 0), Math.abs(r.trust || 0), Math.abs(r.dealer || 0));
+    });
+    var zeroY = padT + plotH / 2;
+    ctx.strokeStyle = "rgba(148,163,184,0.35)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padL, zeroY); ctx.lineTo(W - padR, zeroY); ctx.stroke();
+    ctx.fillStyle = "#64748b"; ctx.font = "9.5px -apple-system, ui-monospace, monospace"; ctx.textAlign = "left";
+    ctx.fillText("+" + Math.round(maxA), W - padR + 3, padT + 6);
+    ctx.fillText("-" + Math.round(maxA), W - padR + 3, padT + plotH);
+
+    var slot = plotW / rows.length;
+    var bw = Math.max(1.5, slot * 0.26);
+    rows.forEach(function(r, i) {
+      var bx = padL + i * slot + slot * 0.11;
+      var drawB = function(val, off, col) {
+        var h = (Math.abs(val) / maxA) * (plotH / 2 - 4);
+        ctx.fillStyle = col;
+        if (val >= 0) ctx.fillRect(bx + off, zeroY - h, bw, Math.max(1, h));
+        else ctx.fillRect(bx + off, zeroY, bw, Math.max(1, h));
+      };
+      drawB(r.foreign || 0, 0, "#38bdf8");
+      drawB(r.trust || 0, bw + 0.6, "#ef4444");
+      drawB(r.dealer || 0, (bw + 0.6) * 2, "#a3e635");
+      if (i % Math.max(1, Math.floor(rows.length / 4)) === 0) {
+        ctx.fillStyle = "#64748b"; ctx.textAlign = "center";
+        ctx.fillText((r.date || "").slice(5), bx + bw * 1.5, H - 6);
+      }
+    });
+    // Legend
+    ctx.textAlign = "left"; ctx.font = "10px -apple-system, sans-serif";
+    [["外資","#38bdf8",12],["投信","#ef4444",52],["自營","#a3e635",92]].forEach(function(l) {
+      ctx.fillStyle = l[1]; ctx.fillRect(l[2], 6, 8, 6);
+      ctx.fillStyle = "#cbd5e1"; ctx.fillText(l[0], l[2] + 11, 12);
+    });
+  }
+
+  function drawFinChart(fin) {
+    var canvas = document.getElementById("finCanvas");
+    if (!canvas || !fin || !fin.length) return;
+    var rows = fin.slice().reverse();
+    var cInfo = prepCanvas(canvas);
+    var ctx = cInfo.ctx, W = cInfo.w, H = cInfo.h;
+    var padL = 36, padR = 40, padT = 20, padB = 22;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    ctx.fillStyle = "#0d1320"; ctx.fillRect(0, 0, W, H);
+    var maxEps = 1, maxGm = 10;
+    rows.forEach(function(r) {
+      if (r.eps !== null && r.eps > maxEps) maxEps = r.eps;
+      if (r.grossMargin !== null && r.grossMargin > maxGm) maxGm = r.grossMargin;
+    });
+    maxEps *= 1.15; maxGm = Math.max(20, maxGm * 1.15);
+    var slot = plotW / rows.length;
+    ctx.font = "9.5px -apple-system, ui-monospace, monospace";
+    rows.forEach(function(r, i) {
+      var cx = padL + (i + 0.5) * slot;
+      if (r.eps !== null) {
+        var bh = Math.max(2, (Math.max(0, r.eps) / maxEps) * plotH);
+        ctx.fillStyle = "rgba(56,189,248,0.65)";
+        ctx.fillRect(cx - slot * 0.24, padT + plotH - bh, slot * 0.48, bh);
+        ctx.fillStyle = "#e2e8f0"; ctx.textAlign = "center";
+        ctx.fillText(Number(r.eps).toFixed(1), cx, Math.max(padT + 9, padT + plotH - bh - 3));
+      }
+      ctx.fillStyle = "#64748b"; ctx.textAlign = "center";
+      ctx.fillText(r.quarter, cx, H - 6);
+    });
+    // GM line
+    ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2; ctx.beginPath();
+    var started = false;
+    rows.forEach(function(r, i) {
+      if (r.grossMargin === null || r.grossMargin === undefined) return;
+      var cx = padL + (i + 0.5) * slot;
+      var cy = padT + plotH - (r.grossMargin / maxGm) * plotH;
+      if (!started) { ctx.moveTo(cx, cy); started = true; } else ctx.lineTo(cx, cy);
+    });
+    ctx.stroke();
+    rows.forEach(function(r, i) {
+      if (r.grossMargin === null || r.grossMargin === undefined) return;
+      var cx = padL + (i + 0.5) * slot;
+      var cy = padT + plotH - (r.grossMargin / maxGm) * plotH;
+      ctx.fillStyle = "#f59e0b"; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.textAlign = "left"; ctx.fillStyle = "#38bdf8"; ctx.fillRect(10, 6, 8, 6);
+    ctx.fillStyle = "#cbd5e1"; ctx.fillText("EPS(元)", 21, 12);
+    ctx.fillStyle = "#f59e0b"; ctx.fillRect(74, 6, 8, 6);
+    ctx.fillStyle = "#cbd5e1"; ctx.fillText("毛利率(%)", 85, 12);
+  }
+
+  function drawRevChart(rev) {
+    var canvas = document.getElementById("revCanvas");
+    if (!canvas || !rev || !rev.length) return;
+    var rows = rev.slice().reverse();
+    var cInfo = prepCanvas(canvas);
+    var ctx = cInfo.ctx, W = cInfo.w, H = cInfo.h;
+    var padL = 12, padR = 38, padT = 20, padB = 24;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    ctx.fillStyle = "#0d1320"; ctx.fillRect(0, 0, W, H);
+    var maxR = 1, minY = 0, maxY = 10;
+    rows.forEach(function(r) {
+      if (r.revenue > maxR) maxR = r.revenue;
+      if (r.yoy !== null) {
+        if (r.yoy > maxY) maxY = r.yoy;
+        if (r.yoy < minY) minY = r.yoy;
+      }
+    });
+    maxR *= 1.15;
+    var ySpan = Math.max(10, maxY - minY);
+    var slot = plotW / rows.length;
+    ctx.font = "9px -apple-system, ui-monospace, monospace";
+    rows.forEach(function(r, i) {
+      var cx = padL + (i + 0.5) * slot;
+      var bh = Math.max(2, (r.revenue / maxR) * plotH);
+      ctx.fillStyle = "rgba(167,139,250,0.55)";
+      ctx.fillRect(cx - slot * 0.28, padT + plotH - bh, slot * 0.56, bh);
+      if (i % 2 === 0 || i === rows.length - 1) {
+        ctx.fillStyle = "#64748b"; ctx.textAlign = "center";
+        ctx.fillText(r.month.slice(2), cx, H - 7);
+      }
+    });
+    ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 1.8; ctx.beginPath();
+    var st = false;
+    rows.forEach(function(r, i) {
+      if (r.yoy === null || r.yoy === undefined) return;
+      var cx = padL + (i + 0.5) * slot;
+      var cy = padT + (1 - (r.yoy - minY) / ySpan) * plotH;
+      if (!st) { ctx.moveTo(cx, cy); st = true; } else ctx.lineTo(cx, cy);
+    });
+    ctx.stroke();
+    ctx.textAlign = "left"; ctx.fillStyle = "#a78bfa"; ctx.fillRect(10, 6, 8, 6);
+    ctx.fillStyle = "#cbd5e1"; ctx.fillText("月營收(億)", 21, 12);
+    ctx.fillStyle = "#22d3ee"; ctx.fillRect(86, 6, 8, 6);
+    ctx.fillStyle = "#cbd5e1"; ctx.fillText("YoY(%)", 97, 12);
+    ctx.fillStyle = "#22d3ee"; ctx.fillText(Math.round(maxY) + "%", W - padR + 3, padT + 6);
+    ctx.fillText(Math.round(minY) + "%", W - padR + 3, padT + plotH);
+  }
+
+  // ====== Modal Logic ======
+  function renderToggles() {
+    var maBox = document.getElementById("maToggles");
+    maBox.innerHTML = MA_DEFS.map(function(m) {
+      return '<button class="ov-chip ' + (state.maOn[m.n] ? "on" : "") + '" data-ma="' + m.n + '" type="button"><span class="sw" style="background:' + m.color + '"></span>MA' + m.n + '</button>';
+    }).join("");
+    var ovBox = document.getElementById("ovToggles");
+    ovBox.innerHTML = OV_DEFS.map(function(o) {
+      return '<button class="ov-chip ' + (state.ovOn[o.key] ? "on" : "") + '" data-ov="' + o.key + '" type="button"><span class="sw" style="background:' + o.color + '"></span>' + o.label + '</button>';
+    }).join("");
+  }
+
+  function renderVcpDiag(s, vcp) {
+    var box = document.getElementById("vcpDiagCard");
+    var html = '<div class="vcp-banner ' + vcp.status + '">' + vcp.label + ' — ' + vcp.summary + '</div>';
+    if (vcp.status === "none" && vcp.failReasons && vcp.failReasons.length > 1) {
+      html += '<div class="small-note" style="margin:0 0 8px;color:#fca5a5;">未通過項目：' + vcp.failReasons.join("；") + '</div>';
+    }
+    html += '<div class="sub-h" style="margin-top:4px;">1. Stage 2 長期上升趨勢檢核（SEPA 五大條件）</div><div class="chk-list">';
+    vcp.s2Checks.forEach(function(c) {
+      html += '<div class="chk-item"><span class="chk-lbl">' + (c.ok ? "✅" : "❌") + ' ' + c.label + '</span><span class="chk-val num">' + c.val + '</span></div>';
+    });
+    html += '</div><div class="sub-h">2. VCP 真實波浪收縮條件（ZigZag 波峰／波谷）</div><div class="chk-list">';
+    vcp.vcpChecks.forEach(function(c) {
+      html += '<div class="chk-item"><span class="chk-lbl">' + (c.ok ? "✅" : "❌") + ' ' + c.label + '</span><span class="chk-val num">' + c.val + '</span></div>';
+    });
+    html += '</div>';
+
+    // Risk / Reward calculator
+    var entry = vcp.pivot || s.price;
+    var stop = vcp.stopLoss || Math.round(entry * (1 - state.vcpParams.stopPct / 100) * 100) / 100;
+    var riskPerSh = Math.max(0.01, entry - stop);
+    var riskPct = (riskPerSh / entry * 100);
+    var t2 = entry + riskPerSh * 2;
+    var t3 = entry + riskPerSh * 3;
+    var budget = (Number(state.investWan) || 50) * 10000;
+    var shares = Math.floor(budget / entry);
+    var maxLossNtd = Math.round(shares * riskPerSh);
+    var prof2 = Math.round(shares * riskPerSh * 2);
+    var prof3 = Math.round(shares * riskPerSh * 3);
+
+    html += '<div class="sub-h">3. Mark Minervini 風控試算' + (vcp.pivot ? '（依 VCP 樞紐價）' : '（參考現價試算）') + '</div>' +
+      '<div class="risk-grid">' +
+        '<div class="risk-box"><div class="risk-lbl">入場參考價</div><div class="risk-val num">' + fmtPrice(entry) + '</div></div>' +
+        '<div class="risk-box"><div class="risk-lbl">建議停損價（風險 ' + riskPct.toFixed(1) + '%）</div><div class="risk-val num down">' + fmtPrice(stop) + '</div></div>' +
+        '<div class="risk-box"><div class="risk-lbl">1:2 目標價</div><div class="risk-val num up">' + fmtPrice(t2) + '</div></div>' +
+        '<div class="risk-box"><div class="risk-lbl">1:3 目標價</div><div class="risk-val num up">' + fmtPrice(t3) + '</div></div>' +
+      '</div>' +
+      '<div style="display:flex;align-items:center;gap:8px;margin-top:9px;font-size:12px;">' +
+        '<span class="muted" style="white-space:nowrap;">預計投入(萬元)</span>' +
+        '<input id="inpInvestWan" class="cfg-input num" style="margin:0;padding:5px 8px;width:90px;" type="number" min="1" step="5" value="' + state.investWan + '">' +
+        '<span class="num muted">約 ' + shares.toLocaleString() + ' 股</span>' +
+      '</div>' +
+      '<div class="small-note num" style="margin-top:6px;">最大停損約 <strong class="down">-$' + maxLossNtd.toLocaleString() + '</strong> · 1:2 獲利 <strong class="up">+$' + prof2.toLocaleString() + '</strong> · 1:3 獲利 <strong class="up">+$' + prof3.toLocaleString() + '</strong></div>';
+
+    box.innerHTML = html;
+    var iw = document.getElementById("inpInvestWan");
+    if (iw) {
+      iw.addEventListener("change", function() {
+        state.investWan = Math.max(1, Number(iw.value) || 50);
+        renderVcpDiag(s, vcp);
+      });
+    }
+  }
+
+  function populateModal(code) {
+    var s = state.stocksMap[code];
+    if (!s) return;
+    var det = getStockDetailData(code);
+    state.modalCode = code;
+    state.crossIdx = -1;
+
+    document.getElementById("mCode").textContent = s.code;
+    document.getElementById("mName").textContent = s.name;
+    document.getElementById("mSec").textContent = s.sector || "台股";
+    var srcEl = document.getElementById("mSrc");
+    if (s._src === "json" || s._src === "local_json") { srcEl.className = "status-pill live"; srcEl.textContent = "日結實檔"; }
+    else if (s._src === "finmind") { srcEl.className = "status-pill live"; srcEl.textContent = "FinMind"; }
+    else if (s._src === "twse") { srcEl.className = "status-pill live"; srcEl.textContent = "TWSE 收盤"; }
+    else { srcEl.className = "status-pill demo"; srcEl.textContent = "範例基準"; }
+
+    var mStar = document.getElementById("mStar");
+    mStar.className = "star-btn " + (isWatched(code) ? "on" : "");
+
+    var cc = chgClass(s.changePct);
+    var sign = s.changePct > 0 ? "+" : "";
+    document.getElementById("mPrice").textContent = fmtPrice(s.price);
+    document.getElementById("mPrice").className = "num " + cc;
+    document.getElementById("mChg").textContent = sign + Number(s.change || 0).toFixed(2) + " (" + sign + Number(s.changePct || 0).toFixed(2) + "%)";
+    document.getElementById("mChg").className = "num " + cc;
+    document.getElementById("mVol").textContent = "量 " + fmtLots(s.volume) + " 張";
+
+    var vb = document.getElementById("mVcpBadge");
+    vb.className = "vcp-tag " + det.vcp.status;
+    vb.textContent = det.vcp.label;
+
+    // Active ETF summary inside modal
+    var uMatch = state.activeEtfUnion.find(function(u) { return u.code === code; });
+    var subEtf = document.getElementById("mSubEtf");
+    var mEtfBox = document.getElementById("mActiveEtfBox");
+    if (uMatch) {
+      subEtf.style.display = "block";
+      subEtf.textContent = "主動型 ETF 聯集買賣超：" + fmtSignedLots(uMatch.totalNetLots) + " 張（" + uMatch.buyers.length + " 檔）";
+      mEtfBox.style.display = "block";
+      document.getElementById("mActiveEtfList").innerHTML = uMatch.buyers.map(function(b) {
+        var en = (state.activeEtfs[b.etf] && state.activeEtfs[b.etf].name) || "";
+        return '<div class="cfg-row"><span><strong>' + b.etf + '</strong> <span class="muted">' + en + '</span></span><strong class="num ' + chgClass(b.lots) + '">' + fmtSignedLots(b.lots) + ' 張</strong></div>';
+      }).join("");
+    } else {
+      subEtf.style.display = "none";
+      mEtfBox.style.display = "none";
+    }
+
+    // Update range buttons
+    document.querySelectorAll("#rangeBtns .chip").forEach(function(btn) {
+      btn.classList.toggle("active", Number(btn.dataset.range) === state.chartRange);
+    });
+    renderToggles();
+    renderVcpDiag(s, det.vcp);
+
+    // Tables
+    var itHtml = "<thead><tr><th>日期</th><th>外資</th><th>投信</th><th>自營</th><th>合計</th></tr></thead><tbody>";
+    det.inst.forEach(function(r) {
+      itHtml += "<tr><td class='num'>" + r.date.slice(5) + "</td>" +
+        "<td class='num " + chgClass(r.foreign) + "'>" + (r.foreign > 0 ? "+" : "") + Math.round(r.foreign) + "</td>" +
+        "<td class='num " + chgClass(r.trust) + "'>" + (r.trust > 0 ? "+" : "") + Math.round(r.trust) + "</td>" +
+        "<td class='num " + chgClass(r.dealer) + "'>" + (r.dealer > 0 ? "+" : "") + Math.round(r.dealer) + "</td>" +
+        "<td class='num " + chgClass(r.total) + "' style='font-weight:700;'>" + (r.total > 0 ? "+" : "") + Math.round(r.total) + "</td></tr>";
+    });
+    document.getElementById("instTable").innerHTML = itHtml + "</tbody>";
+
+    var ftHtml = "<thead><tr><th>季度</th><th>營收(億)</th><th>毛利率</th><th>營益率</th><th>EPS(元)</th></tr></thead><tbody>";
+    det.fin.forEach(function(r) {
+      ftHtml += "<tr><td class='num'>" + r.quarter + "</td>" +
+        "<td class='num'>" + (r.revenue !== null ? r.revenue.toLocaleString("en-US", { maximumFractionDigits: 1 }) : "—") + "</td>" +
+        "<td class='num'>" + (r.grossMargin !== null ? r.grossMargin.toFixed(2) + "%" : "—") + "</td>" +
+        "<td class='num'>" + (r.opMargin !== null ? r.opMargin.toFixed(2) + "%" : "—") + "</td>" +
+        "<td class='num' style='font-weight:700;color:var(--accent);'>" + (r.eps !== null ? r.eps.toFixed(2) : "—") + "</td></tr>";
+    });
+    document.getElementById("finTable").innerHTML = ftHtml + "</tbody>";
+
+    var rtHtml = "<thead><tr><th>月份</th><th>月營收(億)</th><th>YoY</th><th>MoM</th></tr></thead><tbody>";
+    det.rev.forEach(function(r) {
+      rtHtml += "<tr><td class='num'>" + r.month + "</td>" +
+        "<td class='num'>" + (r.revenue !== null ? r.revenue.toLocaleString("en-US", { maximumFractionDigits: 2 }) : "—") + "</td>" +
+        "<td class='num " + chgClass(r.yoy || 0) + "' style='font-weight:700;'>" + (r.yoy !== null ? ((r.yoy > 0 ? "+" : "") + r.yoy.toFixed(2) + "%") : "—") + "</td>" +
+        "<td class='num " + chgClass(r.mom || 0) + "'>" + (r.mom !== null ? ((r.mom > 0 ? "+" : "") + r.mom.toFixed(2) + "%") : "—") + "</td></tr>";
+    });
+    document.getElementById("revTable").innerHTML = rtHtml + "</tbody>";
+
+    document.getElementById("detailModal").classList.add("open");
+    // Draw visible tab canvas after layout
+    requestAnimationFrame(function() { drawActiveModalChart(); });
+  }
+
+  function drawActiveModalChart() {
+    if (!state.modalCode) return;
+    var det = getStockDetailData(state.modalCode);
+    if (!det) return;
+    if (state.modalTab === "tech") drawKlineChart();
+    else if (state.modalTab === "inst") drawInstChart(det.inst);
+    else if (state.modalTab === "fin") drawFinChart(det.fin);
+    else if (state.modalTab === "rev") drawRevChart(det.rev);
+  }
+
+  // ====== Event Binding ======
+  // Bottom Nav
+  document.querySelectorAll(".nav-btn").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      var target = btn.dataset.tab;
+      state.activeTab = target;
+      document.querySelectorAll(".nav-btn").forEach(function(b) { b.classList.toggle("active", b === btn); });
+      document.querySelectorAll(".tab-panel").forEach(function(p) { p.classList.toggle("active", p.id === target); });
+      window.scrollTo(0, 0);
+    });
+  });
+
+  // Refresh Button
+  document.getElementById("btnRefresh").addEventListener("click", function() {
+    var btn = this;
+    if (btn.classList.contains("loading")) return;
+    btn.classList.add("loading"); btn.disabled = true;
+    tryLoadDataJson(3000, false).catch(function(err) {
+      if (state.twseFallback) {
+        return tryTwseFallback().catch(function(e2) {
+          showToast("日結檔與 TWSE 備援均無法連線：" + e2.message, "err");
+        });
+      } else {
+        showToast("找不到 data.json（" + err.message + "），請先匯入或部署", "err");
+      }
+    }).finally(function() {
+      btn.classList.remove("loading"); btn.disabled = false;
+    });
+  });
+
+  // Search 0050
+  var sInp = document.getElementById("search0050");
+  var sClr = document.getElementById("clearSearch0050");
+  sInp.addEventListener("input", function() {
+    state.search0050 = sInp.value;
+    sClr.style.display = sInp.value ? "block" : "none";
+    render0050();
+  });
+  sClr.addEventListener("click", function() {
+    sInp.value = ""; state.search0050 = ""; sClr.style.display = "none"; render0050();
+  });
+
+  // Filter / Sort 0050
+  document.getElementById("vcpFilter0050").addEventListener("click", function(e) {
+    var b = e.target.closest("[data-vcp]"); if (!b) return;
+    state.vcp0050 = b.dataset.vcp;
+    document.querySelectorAll("#vcpFilter0050 .chip").forEach(function(c) { c.classList.toggle("active", c === b); });
+    render0050();
+  });
+  document.getElementById("sortRow0050").addEventListener("click", function(e) {
+    var b = e.target.closest("[data-sort]"); if (!b) return;
+    state.sort0050 = b.dataset.sort;
+    document.querySelectorAll("#sortRow0050 .chip").forEach(function(c) { c.classList.toggle("active", c === b); });
+    render0050();
+  });
+  document.getElementById("btnToggleImportedOnly").addEventListener("click", function() {
+    state.onlyImported = !state.onlyImported;
+    render0050();
+  });
+
+  // Filter / Sort ETF
+  document.getElementById("etfPicker").addEventListener("click", function(e) {
+    var b = e.target.closest("[data-etf]"); if (!b) return;
+    state.selectedEtf = b.dataset.etf;
+    renderEtfList();
+  });
+  document.getElementById("vcpFilterEtf").addEventListener("click", function(e) {
+    var b = e.target.closest("[data-vcp]"); if (!b) return;
+    state.vcpEtf = b.dataset.vcp;
+    document.querySelectorAll("#vcpFilterEtf .chip").forEach(function(c) { c.classList.toggle("active", c === b); });
+    renderEtfList();
+  });
+  document.getElementById("sortRowEtf").addEventListener("click", function(e) {
+    var b = e.target.closest("[data-sort]"); if (!b) return;
+    state.sortEtf = b.dataset.sort;
+    document.querySelectorAll("#sortRowEtf .chip").forEach(function(c) { c.classList.toggle("active", c === b); });
+    renderEtfList();
+  });
+
+  // Card clicks (open modal or star)
+  ["list0050","listEtf"].forEach(function(lid) {
+    document.getElementById(lid).addEventListener("click", function(e) {
+      var sb = e.target.closest("[data-star]");
+      if (sb) {
+        e.stopPropagation();
+        toggleWatch(sb.dataset.star);
+        render0050();
+        return;
+      }
+      var card = e.target.closest("[data-open]");
+      if (card) populateModal(card.dataset.open);
+    });
+  });
+
+  // Modal controls
+  document.getElementById("mClose").addEventListener("click", function() {
+    document.getElementById("detailModal").classList.remove("open");
+    state.modalCode = null;
+  });
+  document.getElementById("detailModal").addEventListener("click", function(e) {
+    if (e.target === this) { this.classList.remove("open"); state.modalCode = null; }
+  });
+  document.getElementById("mStar").addEventListener("click", function() {
+    if (!state.modalCode) return;
+    toggleWatch(state.modalCode);
+    this.classList.toggle("on", isWatched(state.modalCode));
+    render0050();
+  });
+  document.querySelectorAll(".mtab").forEach(function(t) {
+    t.addEventListener("click", function() {
+      state.modalTab = t.dataset.mtab;
+      document.querySelectorAll(".mtab").forEach(function(x) { x.classList.toggle("active", x === t); });
+      document.querySelectorAll(".mpanel").forEach(function(p) { p.classList.toggle("active", p.id === "mp-" + state.modalTab); });
+      requestAnimationFrame(drawActiveModalChart);
+    });
+  });
+  document.getElementById("rangeBtns").addEventListener("click", function(e) {
+    var b = e.target.closest("[data-range]"); if (!b) return;
+    state.chartRange = Number(b.dataset.range);
+    state.crossIdx = -1;
+    document.querySelectorAll("#rangeBtns .chip").forEach(function(c) { c.classList.toggle("active", c === b); });
+    drawKlineChart();
+  });
+  document.getElementById("maToggles").addEventListener("click", function(e) {
+    var b = e.target.closest("[data-ma]"); if (!b) return;
+    var n = Number(b.dataset.ma);
+    state.maOn[n] = !state.maOn[n];
+    b.classList.toggle("on", state.maOn[n]);
+    drawKlineChart();
+  });
+  document.getElementById("ovToggles").addEventListener("click", function(e) {
+    var b = e.target.closest("[data-ov]"); if (!b) return;
+    var k = b.dataset.ov;
+    state.ovOn[k] = !state.ovOn[k];
+    b.classList.toggle("on", state.ovOn[k]);
+    drawKlineChart();
+  });
+  document.getElementById("btnFetchFinmindOne").addEventListener("click", function() {
+    if (state.modalCode) fetchFinMindSingle(state.modalCode);
+  });
+
+  // Crosshair pointer interaction
+  var kCanvas = document.getElementById("klineCanvas");
+  function handleCrosshair(clientX) {
+    if (!state.modalCode) return;
+    var det = getStockDetailData(state.modalCode);
+    if (!det || !det.ohlc.length) return;
+    var rect = kCanvas.getBoundingClientRect();
+    var padL = 8, padR = 54;
+    var relX = clientX - rect.left - padL;
+    var plotW = rect.width - padL - padR;
+    if (relX < 0 || relX > plotW) return;
+    var range = Math.min(state.chartRange, det.ohlc.length);
+    var idx = Math.max(0, Math.min(range - 1, Math.floor(relX / plotW * range)));
+    if (idx !== state.crossIdx) {
+      state.crossIdx = idx;
+      drawKlineChart();
+    }
+  }
+  kCanvas.addEventListener("mousemove", function(e) { handleCrosshair(e.clientX); });
+  kCanvas.addEventListener("touchmove", function(e) {
+    if (e.touches && e.touches.length) handleCrosshair(e.touches[0].clientX);
+  }, { passive: true });
+  kCanvas.addEventListener("touchstart", function(e) {
+    if (e.touches && e.touches.length) handleCrosshair(e.touches[0].clientX);
+  }, { passive: true });
+  kCanvas.addEventListener("mouseleave", function() {
+    state.crossIdx = -1;
+    drawKlineChart();
+    document.getElementById("crosshairInfo").textContent = "滑動或移動游標檢視空心蠟燭 K 線明細（陽線空心／陰線實心）";
+  });
+
+  // Settings Bindings
+  document.getElementById("inpJsonUrl").value = state.jsonUrl;
+  document.getElementById("chkTwseFallback").checked = !!state.twseFallback;
+  document.getElementById("selProxy").value = state.proxyMode;
+  document.getElementById("inpFinmindToken").value = state.finmindToken;
+
+  document.getElementById("btnSaveJsonUrl").addEventListener("click", function() {
+    state.jsonUrl = document.getElementById("inpJsonUrl").value.trim() || "./data.json";
+    safeSet("twa_json_url", state.jsonUrl);
+    tryLoadDataJson(3500, false).catch(function(err) {
+      showToast("讀取失敗：" + err.message, "err");
+    });
+  });
+
+  document.getElementById("btnImportJson").addEventListener("click", function() {
+    document.getElementById("fileImportJson").click();
+  });
+  document.getElementById("fileImportJson").addEventListener("change", function(e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(ev) {
+      try {
+        var json = JSON.parse(String(ev.target.result));
+        var cnt = applyJsonPayload(json, "local_json");
+        updateHeaderStatus();
+        renderAll();
+        showToast("已匯入 " + file.name + "（" + cnt + " 檔股票）", "ok");
+      } catch (err) {
+        showToast("JSON 解析失敗：" + err.message, "err");
+      }
+      e.target.value = "";
+    };
+    reader.readAsText(file, "utf-8");
+  });
+
+  document.getElementById("btnResetDemo").addEventListener("click", function() {
+    state.onlyImported = false;
+    buildDemoState();
+    updateHeaderStatus();
+    renderAll();
+    showToast("已還原為內建預覽範例（含台積電 2,125 / 智邦 1,840）", "ok");
+  });
+
+  document.getElementById("btnSaveApiCfg").addEventListener("click", function() {
+    state.twseFallback = document.getElementById("chkTwseFallback").checked;
+    state.proxyMode = document.getElementById("selProxy").value;
+    state.finmindToken = document.getElementById("inpFinmindToken").value.trim();
+    safeSet("twa_twse_fb", state.twseFallback);
+    safeSet("twa_proxy", state.proxyMode);
+    safeSet("twa_fm_token", state.finmindToken);
+    showToast("已儲存 API 設定", "ok");
+  });
+
+  document.getElementById("btnTestApi").addEventListener("click", function() {
+    var out = document.getElementById("apiTestResult");
+    out.style.display = "block"; out.innerHTML = "測試連線中...";
+    var results = [];
+    var t0 = Date.now();
+    var p1 = fetchWithTimeout((state.jsonUrl || "./data.json") + "?t=" + Date.now(), 3000)
+      .then(function(r) { return r.json().then(function(j) { results.push("🟢 data.json：成功 (" + (Date.now() - t0) + "ms · 日期 " + (j.date || "?") + ")"); }); })
+      .catch(function(e) { results.push("⚪ data.json：未取得 (" + e.message + ")"); });
+    var t1 = Date.now();
+    var p2 = fetchWithTimeout(wrapProxy("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL"), 5000)
+      .then(function(r) { return r.json().then(function(a) { results.push("🟢 TWSE OpenAPI：成功 (" + (Date.now() - t1) + "ms · " + (Array.isArray(a) ? a.length : 0) + " 檔)"); }); })
+      .catch(function(e) { results.push("🔴 TWSE OpenAPI：失敗 (" + e.message + ")"); });
+    Promise.all([p1, p2]).then(function() { out.innerHTML = results.join("<br>"); });
+  });
+
+  function applyColorScheme(sc) {
+    state.colorScheme = sc;
+    safeSet("twa_color", sc);
+    document.body.classList.toggle("us-colors", sc === "us");
+    document.getElementById("colorTw").classList.toggle("active", sc === "tw");
+    document.getElementById("colorUs").classList.toggle("active", sc === "us");
+    renderAll();
+    if (state.modalCode) drawActiveModalChart();
+  }
+  document.getElementById("colorTw").classList.toggle("active", state.colorScheme === "tw");
+  document.getElementById("colorUs").classList.toggle("active", state.colorScheme === "us");
+  document.getElementById("colorTw").addEventListener("click", function() { applyColorScheme("tw"); });
+  document.getElementById("colorUs").addEventListener("click", function() { applyColorScheme("us"); });
+
+  // VCP sliders
+  function syncVcpInputs() {
+    var p = state.vcpParams;
+    document.getElementById("rngMaxFinal").value = p.maxFinal;
+    document.getElementById("lblMaxFinal").textContent = Number(p.maxFinal).toFixed(1) + "%";
+    document.getElementById("rngDecay").value = p.decayRatio;
+    document.getElementById("lblDecay").textContent = Number(p.decayRatio).toFixed(2);
+    document.getElementById("rngVolMult").value = p.volMult;
+    document.getElementById("lblVolMult").textContent = Number(p.volMult).toFixed(1) + "x";
+    document.getElementById("rngMinDays").value = p.minDays;
+    document.getElementById("lblMinDays").textContent = p.minDays + " 日";
+    document.getElementById("rngStopPct").value = p.stopPct;
+    document.getElementById("lblStopPct").textContent = Number(p.stopPct).toFixed(1) + "%";
+  }
+  function onVcpParamChange() {
+    state.vcpParams = {
+      maxFinal: Number(document.getElementById("rngMaxFinal").value),
+      decayRatio: Number(document.getElementById("rngDecay").value),
+      volMult: Number(document.getElementById("rngVolMult").value),
+      minDays: Number(document.getElementById("rngMinDays").value),
+      stopPct: Number(document.getElementById("rngStopPct").value)
+    };
+    safeSet("twa_vcp_params", state.vcpParams);
+    syncVcpInputs();
+    // Clear lazy cache so detail view recomputes cleanly; only recompute stocks with raw OHLC or cached entries
+    Object.keys(state.lazyCache).forEach(function(code) {
+      var d = state.lazyCache[code];
+      d.vcp = analyzeStrictVCP(d.ohlc, state.vcpParams);
+      if (state.stocksMap[code]) {
+        state.stocksMap[code].vcp = {
+          status: d.vcp.status, label: d.vcp.label, stage2: d.vcp.stage2,
+          contractions: d.vcp.contractions, pivot: d.vcp.pivot, stopLoss: d.vcp.stopLoss, volRatio: d.vcp.volRatio
+        };
+      }
+    });
+    renderAll();
+    if (state.modalCode) populateModal(state.modalCode);
+  }
+  ["rngMaxFinal","rngDecay","rngVolMult","rngMinDays","rngStopPct"].forEach(function(id) {
+    document.getElementById(id).addEventListener("input", onVcpParamChange);
+  });
+  document.getElementById("btnResetVcp").addEventListener("click", function() {
+    state.vcpParams = Object.assign({}, DEFAULT_VCP);
+    safeSet("twa_vcp_params", state.vcpParams);
+    syncVcpInputs();
+    state.lazyCache = {};
+    showToast("已還原 VCP 預設嚴格參數", "ok");
+  });
+
+  window.addEventListener("resize", function() {
+    if (state.modalCode) drawActiveModalChart();
+  });
+
+  // ====== Boot (Instant <100ms Render + Non-blocking data.json) ======
+  syncVcpInputs();
+  buildDemoState();
+  updateHeaderStatus();
+  renderAll();
+  // Try silent load of ./data.json with strict 1.5s timeout
+  tryLoadDataJson(1500, true).catch(function() {
+    // Stay calmly in demo preview mode with zero lag
+  });
+})();
+</script>
+</body>
+</html>
