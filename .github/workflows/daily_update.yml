@@ -1,12 +1,28 @@
-name: Daily TW Stock Update
+name: Daily TW & US Stock Update
 
 on:
   schedule:
-    - cron: '0 9 * * 1-5'
+    - cron: '30 22 * * 1-5'  # 台灣時間 週二～週六 06:30（美股收盤後更新 us_data.json）
+    - cron: '0 9 * * 1-5'    # 台灣時間 週一～週五 17:00（台股盤後日結）
+    - cron: '0 12 * * 1-5'   # 台灣時間 週一～週五 20:00（主動 ETF 二補＋台美股同步）
   workflow_dispatch:
+    inputs:
+      mode:
+        description: '更新範圍 (all / tw / us)'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - tw
+          - us
 
 permissions:
   contents: write
+
+concurrency:
+  group: daily-tw-stock-update
+  cancel-in-progress: false
 
 jobs:
   update-data:
@@ -21,17 +37,30 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install requests
+        run: pip install requests beautifulsoup4
 
-      - name: Fetch daily market data and compute VCP
+      - name: Fetch market data and compute VCP
         env:
           FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
-        run: python fetch_daily_data.py
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            if [ "${{ github.event.schedule }}" = "30 22 * * 1-5" ]; then
+              python fetch_daily_data.py --mode us
+            elif [ "${{ github.event.schedule }}" = "0 9 * * 1-5" ]; then
+              python fetch_daily_data.py --mode tw
+            else
+              python fetch_daily_data.py --mode all
+            fi
+          else
+            python fetch_daily_data.py --mode "${{ inputs.mode || 'all' }}"
+          fi
 
-      - name: Commit and push updated data.json
+      - name: Commit and push updated data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data.json
-          git diff --staged --quiet || git commit -m "chore: update daily data $(date -u +%Y-%m-%d)"
+          for f in data.json us_data.json etf_snapshots.json; do
+            [ -f "$f" ] && git add "$f"
+          done
+          git diff --staged --quiet || git commit -m "chore: update market data $(date -u +%Y-%m-%d_%H%M)"
           git push
