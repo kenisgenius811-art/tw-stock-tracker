@@ -673,6 +673,59 @@ tr:last-child td { border-bottom: none; }
   .sc-clean-chg { font-size: 12px; }
 }
 
+
+/* v7.6: Dynamic Single-Line Context Metric Strip (shows active filter/sort value & rank) */
+.sc-ctx-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+.sc-ctx-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-sec);
+  font-weight: 700;
+}
+.sc-ctx-rank {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--text-mut);
+  flex-shrink: 0;
+}
+.sc-ctx-rank.top3 {
+  color: #fbbf24;
+  border-color: rgba(251,191,36,0.45);
+  background: rgba(251,191,36,0.12);
+}
+.sc-ctx-lbl {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sc-ctx-val {
+  flex-shrink: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--accent);
+}
+.sc-ctx-val.hot { color: #fca5a5; }
+.sc-ctx-val.warn { color: #fcd34d; }
+.sc-ctx-val.danger { color: #fda4af; }
+.sc-ctx-val.pink { color: #f9a8d4; }
+.sc-ctx-val.cyan { color: #67e8f9; }
+
 </style>
 </head>
 <body>
@@ -876,10 +929,15 @@ tr:last-child td { border-bottom: none; }
           <select id="sel0050Sort" class="filter-select">
             <option value="chg_desc">單日漲跌幅 ↓</option>
             <option value="chg_asc">單日漲跌幅 ↑</option>
+            <option value="turn_desc">成交額 ↓</option>
             <option value="vol_desc">成交量 ↓</option>
+            <option value="vcp_first">VCP 優先</option>
+            <option value="ma5_bias_asc">5MA 乖離 ↑</option>
+            <option value="vol_ratio_desc">20日量比 ↓</option>
             <option value="trust_stk_desc">投信連買天數 ↓</option>
             <option value="forn_stk_desc">外資連買天數 ↓</option>
             <option value="sqz_desc">券資比 ↓</option>
+            <option value="margin_desc">融資餘額 ↓</option>
             <option value="weak_desc">⚠️ 轉弱警戒分數 ↓</option>
             <option value="star">★ 自選優先</option>
           </select>
@@ -928,16 +986,19 @@ tr:last-child td { border-bottom: none; }
           <label class="filter-lbl" for="selTwAllSort">↕ 排序方式</label>
           <select id="selTwAllSort" class="filter-select">
             <option value="vcp_first">VCP 優先</option>
-            <option value="weak_desc">⚠️ 轉弱警戒分數 ↓</option>
-            <option value="trust_stk_desc">投信連買天數 ↓</option>
-            <option value="forn_stk_desc">外資連買天數 ↓</option>
-            <option value="sqz_desc">券資比 ↓</option>
-            <option value="margin_desc">融資餘額 ↓</option>
             <option value="turn_desc">成交額 ↓</option>
             <option value="chg_desc">單日漲跌幅 ↓</option>
             <option value="chg_asc">單日漲跌幅 ↑</option>
             <option value="vol_desc">成交量 ↓</option>
+            <option value="ma5_bias_asc">5MA 乖離 ↑</option>
+            <option value="vol_ratio_desc">20日量比 ↓</option>
+            <option value="trust_stk_desc">投信連買天數 ↓</option>
+            <option value="forn_stk_desc">外資連買天數 ↓</option>
+            <option value="both_stk_desc">土洋合計連買 ↓</option>
+            <option value="sqz_desc">券資比 ↓</option>
+            <option value="margin_desc">融資餘額 ↓</option>
             <option value="rs_desc">RS 相對強度 ↓</option>
+            <option value="weak_desc">⚠️ 轉弱警戒分數 ↓</option>
           </select>
         </div>
       </div>
@@ -2878,6 +2939,191 @@ tr:last-child td { border-bottom: none; }
     '</div>';
   }
 
+
+  function getTwTurnoverYi(s) {
+    if (!s) return 0;
+    if (s.turnoverYi != null && !isNaN(s.turnoverYi)) return Number(s.turnoverYi);
+    var allS = state.twAllMap && state.twAllMap[s.code];
+    if (allS && allS.turnoverYi != null) return Number(allS.turnoverYi);
+    return Math.round(Number(s.price || 0) * Number(s.volume || 0) * 1000 / 1e8 * 100) / 100;
+  }
+
+  function getTwInstToday(s) {
+    var allS = state.twAllMap && state.twAllMap[s.code];
+    var coreS = state.stocksMap && state.stocksMap[s.code];
+    var t = s.trustLots != null ? s.trustLots : (allS && allS.trustLots != null ? allS.trustLots : (coreS && coreS._rawInst && coreS._rawInst[0] ? coreS._rawInst[0].trust : null));
+    var f = s.foreignLots != null ? s.foreignLots : (allS && allS.foreignLots != null ? allS.foreignLots : (coreS && coreS._rawInst && coreS._rawInst[0] ? coreS._rawInst[0].foreign : null));
+    return { trust: t, foreign: f };
+  }
+
+  function mapTwFilterToSort(flt, curSort, hasBothSort) {
+    if (flt === "breakout" || flt === "active" || flt === "stage2") return "vcp_first";
+    if (flt === "ma5_riding") return "ma5_bias_asc";
+    if (flt === "ma_bull") return "chg_desc";
+    if (flt === "vol_brk") return "vol_ratio_desc";
+    if (flt === "trust_stk") return "trust_stk_desc";
+    if (flt === "forn_stk") return "forn_stk_desc";
+    if (flt === "both_stk") return hasBothSort ? "both_stk_desc" : "trust_stk_desc";
+    if (flt === "high_sqz") return "sqz_desc";
+    if (flt === "hot5") return "turn_desc";
+    if (flt.indexOf("weak_") === 0) return "weak_desc";
+    return curSort;
+  }
+
+  function mapUsFilterToSort(flt, curSort) {
+    if (flt === "breakout" || flt === "active" || flt === "stage2") return "vcp_first";
+    if (flt.indexOf("weak_") === 0) return "weak_desc";
+    return curSort;
+  }
+
+  function mapEtfFilterToSort(flt, curSort) {
+    if (flt === "breakout" || flt === "active") return "vcp_first";
+    if (flt.indexOf("weak_") === 0) return "weak_desc";
+    if (flt === "buy_only") return "net_desc";
+    return curSort;
+  }
+
+  function buildCtxBarHtml(rankIdx, lbl, valTxt, valCls) {
+    if (!lbl && !valTxt) return "";
+    return '<div class="sc-ctx-bar">' +
+      '<div class="sc-ctx-left">' +
+        '<span class="sc-ctx-rank num ' + (rankIdx < 3 ? "top3" : "") + '">#' + (rankIdx + 1) + '</span>' +
+        '<span class="sc-ctx-lbl">' + lbl + '</span>' +
+      '</div>' +
+      '<span class="sc-ctx-val num ' + (valCls || "") + '">' + valTxt + '</span>' +
+    '</div>';
+  }
+
+  function renderTwCtxBar(s, rankIdx, flt, sortKey) {
+    var v = s.vcp || {}, sg = s.signals || {}, mg = s.margin || {}, wk = s.weakness || {}, m = s.metrics || {};
+    var inst = getTwInstToday(s), turnYi = getTwTurnoverYi(s);
+    var tStk = Number(s.trustStreak || 0), fStk = Number(s.foreignStreak || 0);
+
+    // 1. Decide primary metric to display based on active sort (and refine with active filter)
+    if (sortKey === "turn_desc" || (flt === "hot5" && sortKey !== "chg_desc" && sortKey !== "chg_asc" && sortKey !== "vol_desc")) {
+      return buildCtxBarHtml(rankIdx, "💰 當日成交額", turnYi.toFixed(2) + " 億", "warn");
+    }
+    if (sortKey === "trust_stk_desc") {
+      var tTxt = tStk > 0 ? ("連買 " + tStk + " 日") : (tStk < 0 ? ("連賣 " + Math.abs(tStk) + " 日") : "0 日");
+      if (inst.trust != null && Math.abs(inst.trust) >= 1) tTxt += " (" + fmtSignedLots(inst.trust) + "張)";
+      return buildCtxBarHtml(rankIdx, "🏦 投信連買", tTxt, tStk >= 2 ? "warn" : "");
+    }
+    if (sortKey === "forn_stk_desc") {
+      var fTxt = fStk > 0 ? ("連買 " + fStk + " 日") : (fStk < 0 ? ("連賣 " + Math.abs(fStk) + " 日") : "0 日");
+      if (inst.foreign != null && Math.abs(inst.foreign) >= 1) fTxt += " (" + fmtSignedLots(inst.foreign) + "張)";
+      return buildCtxBarHtml(rankIdx, "🌐 外資連買", fTxt, fStk >= 2 ? "" : "muted");
+    }
+    if (sortKey === "both_stk_desc" || flt === "both_stk") {
+      return buildCtxBarHtml(rankIdx, "🤝 土洋同步連買", "投" + tStk + "日 · 外" + fStk + "日", "warn");
+    }
+    if (sortKey === "sqz_desc") {
+      var srTxt = (mg && mg.shortRatio != null) ? (Number(mg.shortRatio).toFixed(1) + "% (券" + fmtLots(mg.shortBal) + ")") : "—";
+      return buildCtxBarHtml(rankIdx, "⚡ 券資比", srTxt, (mg && mg.shortRatio >= 15) ? "pink" : "");
+    }
+    if (sortKey === "margin_desc") {
+      var mbTxt = (mg && mg.marginBal != null) ? (fmtLots(mg.marginBal) + " 張" + (mg.marginChg ? " (" + fmtSignedLots(mg.marginChg) + ")" : "")) : "—";
+      return buildCtxBarHtml(rankIdx, "💳 融資餘額", mbTxt, "");
+    }
+    if (sortKey === "ma5_bias_asc") {
+      var bTxt = sg.ma5Bias != null ? (fmtSigned(sg.ma5Bias, "%") + (sg.ma5 ? " (MA5 " + sg.ma5 + ")" : "")) : "—";
+      return buildCtxBarHtml(rankIdx, "🚀 沿 5 日線乖離", bTxt, "cyan");
+    }
+    if (sortKey === "vol_ratio_desc") {
+      var vrTxt = sg.volRatio20 != null ? (Number(sg.volRatio20).toFixed(2) + "x (20日均量)") : "—";
+      return buildCtxBarHtml(rankIdx, "💥 成交量比", vrTxt, "hot");
+    }
+    if (sortKey === "rs_desc") {
+      var rsTxt = m.rsRank != null ? ("RS " + m.rsRank + (m.ret3m != null ? " · 3M " + fmtSigned(m.ret3m, "%") : "")) : "—";
+      return buildCtxBarHtml(rankIdx, "🏆 RS 相對強度", rsTxt, "warn");
+    }
+    if (sortKey === "weak_desc" || flt.indexOf("weak_") === 0) {
+      var wSc = Number(wk.score || 0);
+      var wDet = "";
+      if (flt === "weak_neck" && wk.neckline) wDet = "頸線 " + wk.neckline + " · " + wSc + "分";
+      else if (flt === "weak_fb" && wk.priorHigh) wDet = "前高 " + wk.priorHigh + " · " + wSc + "分";
+      else if (flt === "weak_dump" && wk.dumpVolRatio) wDet = "量比 " + wk.dumpVolRatio + "x · " + wSc + "分";
+      else if (flt === "weak_inst") wDet = "投" + tStk + "日 / 外" + fStk + "日";
+      else wDet = wSc + " 分" + (wk.tags && wk.tags.length ? " (" + wk.tags.slice(0, 2).join("、") + ")" : "");
+      return buildCtxBarHtml(rankIdx, wSc >= 55 ? "🔴 轉空警戒" : "⚠️ 轉弱警戒", wDet, wSc >= 55 ? "danger" : "warn");
+    }
+    if (sortKey === "vcp_first") {
+      var seq = (v.contractions && v.contractions.length) ? v.contractions.join("→") : "";
+      if (v.status === "breakout") return buildCtxBarHtml(rankIdx, "🔥 VCP 突破" + (v.pivot ? " · 樞紐 " + v.pivot : ""), seq || ("量比 " + (v.volRatio || 1) + "x"), "hot");
+      if (v.status === "watch") return buildCtxBarHtml(rankIdx, "🎯 VCP 蓄勢" + (v.pivot ? " · 樞紐 " + v.pivot : ""), seq || "右側量縮", "warn");
+      if (v.stage2) return buildCtxBarHtml(rankIdx, "📈 Stage 2 多頭", "額 " + turnYi.toFixed(2) + " 億", "cyan");
+      if (flt !== "all") return buildCtxBarHtml(rankIdx, "💰 當日成交額", turnYi.toFixed(2) + " 億", "");
+      return "";
+    }
+    // If basic sort (chg_desc / chg_asc / vol_desc / star) AND a non-all filter is active, still display that filter's metric!
+    if (flt === "ma_bull") return buildCtxBarHtml(rankIdx, "📐 均線多頭排列", sg.ma5Bias != null ? ("5MA乖離 " + fmtSigned(sg.ma5Bias, "%")) : "成立", "cyan");
+    if (flt === "ma5_riding") return buildCtxBarHtml(rankIdx, "🚀 沿 5 日線上揚", sg.ma5Bias != null ? ("乖離 " + fmtSigned(sg.ma5Bias, "%")) : "成立", "cyan");
+    if (flt === "vol_brk") return buildCtxBarHtml(rankIdx, "💥 爆量長紅", sg.volRatio20 != null ? ("量比 " + Number(sg.volRatio20).toFixed(2) + "x") : "成立", "hot");
+    if (flt === "trust_stk") return buildCtxBarHtml(rankIdx, "🏦 投信連買", "連買 " + tStk + " 日", "warn");
+    if (flt === "forn_stk") return buildCtxBarHtml(rankIdx, "🌐 外資連買", "連買 " + fStk + " 日", "");
+    if (flt === "high_sqz") return buildCtxBarHtml(rankIdx, "⚡ 高券資比", (mg && mg.shortRatio != null) ? Number(mg.shortRatio).toFixed(1) + "%" : "—", "pink");
+    if (flt === "hot5") return buildCtxBarHtml(rankIdx, "💰 當日成交額", turnYi.toFixed(2) + " 億", "warn");
+    if (flt === "breakout" || flt === "active") {
+      var seq2 = (v.contractions && v.contractions.length) ? v.contractions.join("→") : "";
+      return buildCtxBarHtml(rankIdx, v.status === "breakout" ? "🔥 VCP 突破" : "🎯 VCP 蓄勢", seq2 || "達標", v.status === "breakout" ? "hot" : "warn");
+    }
+    return "";
+  }
+
+  function renderUsCtxBar(s, rankIdx, flt, sortKey) {
+    var v = s.vcp || {}, m = s.metrics || {}, wk = s.weakness || {};
+    if (sortKey === "rs_desc") {
+      return buildCtxBarHtml(rankIdx, "🏆 RS 相對強度", (m.rsRank != null ? "RS " + m.rsRank : "—") + (m.ret3m != null ? " · 3M " + fmtSigned(m.ret3m, "%") : ""), "warn");
+    }
+    if (sortKey === "ret3m_desc") {
+      return buildCtxBarHtml(rankIdx, "📈 3M 報酬動能", fmtSigned(m.ret3m, "%") + (m.ret1m != null ? " (1M " + fmtSigned(m.ret1m, "%") + ")" : ""), chgClass(m.ret3m || 0));
+    }
+    if (sortKey === "hi52_near") {
+      return buildCtxBarHtml(rankIdx, "🎯 距 52 週高點", fmtSigned(m.distHi52, "%") + (m.hi52 ? " (高 " + fmtPrice(m.hi52, true) + ")" : ""), "cyan");
+    }
+    if (sortKey === "dv_desc") {
+      return buildCtxBarHtml(rankIdx, "💰 20日均成交額", m.avgDollarVolM != null ? ("$" + Number(m.avgDollarVolM).toLocaleString("en-US") + "M") : "—", "warn");
+    }
+    if (sortKey === "weak_desc" || flt.indexOf("weak_") === 0) {
+      var wSc = Number(wk.score || 0);
+      var wDet = wSc + " 分" + (wk.tags && wk.tags.length ? " (" + wk.tags.slice(0, 2).join("、") + ")" : "");
+      if (flt === "weak_neck" && wk.neckline) wDet = "頸線 $" + wk.neckline + " · " + wSc + "分";
+      else if (flt === "weak_fb" && wk.priorHigh) wDet = "前高 $" + wk.priorHigh + " · " + wSc + "分";
+      return buildCtxBarHtml(rankIdx, wSc >= 55 ? "🔴 轉空警戒" : "⚠️ 轉弱警戒", wDet, wSc >= 55 ? "danger" : "warn");
+    }
+    if (sortKey === "vcp_first") {
+      var seq = (v.contractions && v.contractions.length) ? v.contractions.join("→") : "";
+      if (v.status === "breakout") return buildCtxBarHtml(rankIdx, "🔥 VCP 突破" + (m.rsRank != null ? " · RS " + m.rsRank : ""), seq || ("樞紐 " + fmtPrice(v.pivot, true)), "hot");
+      if (v.status === "watch") return buildCtxBarHtml(rankIdx, "🎯 VCP 蓄勢" + (m.rsRank != null ? " · RS " + m.rsRank : ""), seq || "右側量縮", "warn");
+      if (v.stage2) return buildCtxBarHtml(rankIdx, "📈 Stage 2 多頭", m.rsRank != null ? ("RS " + m.rsRank) : "成立", "cyan");
+      if (flt !== "all") return buildCtxBarHtml(rankIdx, "🏆 RS 強度", m.rsRank != null ? ("RS " + m.rsRank) : "—", "warn");
+      return "";
+    }
+    return "";
+  }
+
+  function renderEtfCtxBar(it, rankIdx, flt, sortKey) {
+    var v = it.vcp || {}, wk = it.weakness || {};
+    if (sortKey === "weak_desc" || flt.indexOf("weak_") === 0) {
+      var wSc = Number(wk.score || 0);
+      var wDet = wSc + " 分" + (wk.tags && wk.tags.length ? " (" + wk.tags.slice(0, 2).join("、") + ")" : "");
+      return buildCtxBarHtml(rankIdx, wSc >= 55 ? "🔴 轉空警戒" : "⚠️ 轉弱警戒", wDet, wSc >= 55 ? "danger" : "warn");
+    }
+    if (sortKey === "vcp_first" || flt === "breakout" || flt === "active") {
+      var seq = (v.contractions && v.contractions.length) ? v.contractions.join("→") : "";
+      if (v.status === "breakout") return buildCtxBarHtml(rankIdx, "🔥 VCP 突破", seq || "達標", "hot");
+      if (v.status === "watch") return buildCtxBarHtml(rankIdx, "🎯 VCP 蓄勢", seq || "右側量縮", "warn");
+      if (v.stage2) return buildCtxBarHtml(rankIdx, "📈 Stage 2 多頭", "多頭排列", "cyan");
+      return "";
+    }
+    if (sortKey === "yi_desc") {
+      return buildCtxBarHtml(rankIdx, "💰 估算買賣金額", (it.netEstYi > 0 ? "+" : "") + Number(it.netEstYi || 0).toFixed(2) + " 億", it.netEstYi >= 0 ? "hot" : "");
+    }
+    if (sortKey === "cnt_desc") {
+      return buildCtxBarHtml(rankIdx, "📦 參與 ETF 檔數", (it.buyers ? it.buyers.length : 0) + " 檔同步", "warn");
+    }
+    return "";
+  }
+
   // ====== Render Header & Settings Status ======
   function updateHeaderStatus() {
     var pill = document.getElementById("statusPill"), meta = document.getElementById("statusMeta");
@@ -2950,7 +3196,7 @@ tr:last-child td { border-bottom: none; }
       '</optgroup>';
     sel0.value = state.vcp0050;
     sel0.classList.toggle("is-active", state.vcp0050 !== "all");
-    document.getElementById("sel0050Sort").value = state.sort0050;
+    var sel0S = document.getElementById("sel0050Sort"); sel0S.value = state.sort0050; sel0S.classList.toggle("is-active", state.sort0050 !== "chg_desc");
     var up = 0, flat = 0, down = 0, brk = 0, wat = 0;
     all.forEach(function(s) {
       if (s.changePct > 0) up++; else if (s.changePct < 0) down++; else flat++;
@@ -2982,14 +3228,20 @@ tr:last-child td { border-bottom: none; }
       if (state.vcp0050 === "watch_only") return isWatched("tw", s.code);
       return true;
     });
+    var vcpScore0 = function(x) { var v = x.vcp || {}; return v.status === "breakout" ? 3 : (v.status === "watch" ? 2 : (v.stage2 ? 1 : 0)); };
     list.sort(function(a, b) {
-      var mga = a.margin || {}, mgb = b.margin || {};
+      var mga = a.margin || {}, mgb = b.margin || {}, sga = a.signals || {}, sgb = b.signals || {};
       if (state.sort0050 === "star") { var wa = isWatched("tw", a.code) ? 1 : 0, wb = isWatched("tw", b.code) ? 1 : 0; if (wa !== wb) return wb - wa; }
       if (state.sort0050 === "chg_asc") return a.changePct - b.changePct;
+      if (state.sort0050 === "turn_desc") return getTwTurnoverYi(b) - getTwTurnoverYi(a);
       if (state.sort0050 === "vol_desc") return (b.volume || 0) - (a.volume || 0);
+      if (state.sort0050 === "vcp_first") return (vcpScore0(b) - vcpScore0(a)) || (getTwTurnoverYi(b) - getTwTurnoverYi(a));
+      if (state.sort0050 === "ma5_bias_asc") return ((sga.ma5Bias != null ? Math.abs(sga.ma5Bias) : 999) - (sgb.ma5Bias != null ? Math.abs(sgb.ma5Bias) : 999));
+      if (state.sort0050 === "vol_ratio_desc") return ((sgb.volRatio20 != null ? sgb.volRatio20 : -1) - (sga.volRatio20 != null ? sga.volRatio20 : -1));
       if (state.sort0050 === "trust_stk_desc") return ((b.trustStreak || 0) - (a.trustStreak || 0)) || (b.changePct - a.changePct);
       if (state.sort0050 === "forn_stk_desc") return ((b.foreignStreak || 0) - (a.foreignStreak || 0)) || (b.changePct - a.changePct);
       if (state.sort0050 === "sqz_desc") return ((mgb.shortRatio != null ? mgb.shortRatio : -1) - (mga.shortRatio != null ? mga.shortRatio : -1));
+      if (state.sort0050 === "margin_desc") return (mgb.marginBal || -1) - (mga.marginBal || -1);
       if (state.sort0050 === "weak_desc") return (((b.weakness && b.weakness.score) || 0) - ((a.weakness && a.weakness.score) || 0)) || (a.changePct - b.changePct);
       return b.changePct - a.changePct;
     });
@@ -2997,7 +3249,7 @@ tr:last-child td { border-bottom: none; }
     document.getElementById("btnReset0050").classList.toggle("show", state.vcp0050 !== "all" || state.sort0050 !== "chg_desc" || !!q);
     var el = document.getElementById("list0050");
     if (!list.length) { el.innerHTML = '<div class="empty-state">找不到符合條件的 0050 成分股</div>'; return; }
-    el.innerHTML = list.map(function(s) {
+    el.innerHTML = list.map(function(s, idx) {
       var cc = chgClass(s.changePct), sign = s.changePct > 0 ? "+" : "";
       return '<div class="stock-card clean-card" data-open-tw="' + s.code + '">' +
         '<div class="sc-clean-row">' +
@@ -3014,6 +3266,7 @@ tr:last-child td { border-bottom: none; }
             '<div class="sc-clean-chg num ' + cc + '">' + sign + Number(s.change || 0).toFixed(2) + ' (' + sign + Number(s.changePct || 0).toFixed(2) + '%)</div>' +
           '</div>' +
         '</div>' +
+        renderTwCtxBar(s, idx, state.vcp0050, state.sort0050) +
       '</div>';
     }).join("");
   }
@@ -3107,7 +3360,7 @@ tr:last-child td { border-bottom: none; }
 
     var selEf = document.getElementById("selEtfFilter");
     selEf.value = state.vcpEtf; selEf.classList.toggle("is-active", state.vcpEtf !== "all");
-    document.getElementById("selEtfSort").value = state.sortEtf;
+    var selES = document.getElementById("selEtfSort"); selES.value = state.sortEtf; selES.classList.toggle("is-active", state.sortEtf !== "net_desc");
     document.getElementById("cntEtfFiltered").textContent = list.length;
     document.getElementById("btnResetEtf").classList.toggle("show", (!isT86 && state.selectedEtf !== "ALL") || state.vcpEtf !== "all" || state.sortEtf !== "net_desc");
     var el = document.getElementById("listEtf");
@@ -3135,6 +3388,7 @@ tr:last-child td { border-bottom: none; }
             '<div class="sc-clean-chg num muted" style="font-size:12px;">淨買賣(張)' + (it.netEstYi ? ' · ' + (it.netEstYi > 0 ? "+" : "") + it.netEstYi.toFixed(1) + '億' : '') + '</div>' +
           '</div>' +
         '</div>' +
+        renderEtfCtxBar(it, idx, state.vcpEtf, state.sortEtf) +
         '<div class="etf-tags" style="margin-top:6px;">' + pills + '</div>' +
       '</div>';
     }).join("");
@@ -3276,7 +3530,7 @@ tr:last-child td { border-bottom: none; }
       '</optgroup>';
     selUf.value = state.vcpUs;
     selUf.classList.toggle("is-active", state.vcpUs !== "all");
-    document.getElementById("selUsSort").value = state.sortUs;
+    var selUS = document.getElementById("selUsSort"); selUS.value = state.sortUs; selUS.classList.toggle("is-active", state.sortUs !== "vcp_first");
 
     var sumBox = document.getElementById("usSectorSummary");
     if (state.usSector !== "ALL" && secStats[state.usSector]) {
@@ -3334,7 +3588,7 @@ tr:last-child td { border-bottom: none; }
     moreBtn.style.display = filtered.length > shown.length ? "block" : "none";
     if (filtered.length > shown.length) moreBtn.textContent = "載入更多（目前顯示 " + shown.length + " / " + filtered.length + " 檔）";
 
-    el.innerHTML = shown.map(function(s) {
+    el.innerHTML = shown.map(function(s, idx) {
       var cc = chgClass(s.changePct), sign = s.changePct > 0 ? "+" : "";
       var zhNm = US_ZH_NAMES[s.code] || "";
       var dispSub = zhNm ? (zhNm + " · " + s.name) : s.name;
@@ -3353,6 +3607,7 @@ tr:last-child td { border-bottom: none; }
             '<div class="sc-clean-chg num ' + cc + '">' + sign + Number(s.change || 0).toFixed(2) + ' (' + sign + Number(s.changePct || 0).toFixed(2) + '%)</div>' +
           '</div>' +
         '</div>' +
+        renderUsCtxBar(s, idx, state.vcpUs, state.sortUs) +
       '</div>';
     }).join("");
   }
@@ -3858,7 +4113,7 @@ tr:last-child td { border-bottom: none; }
   var s0 = document.getElementById("search0050"), c0 = document.getElementById("clearSearch0050");
   s0.addEventListener("input", function() { state.search0050 = s0.value; c0.style.display = s0.value ? "block" : "none"; render0050(); });
   c0.addEventListener("click", function() { s0.value = ""; state.search0050 = ""; c0.style.display = "none"; render0050(); });
-  document.getElementById("sel0050Filter").addEventListener("change", function() { state.vcp0050 = this.value || "all"; render0050(); });
+  document.getElementById("sel0050Filter").addEventListener("change", function() { state.vcp0050 = this.value || "all"; state.sort0050 = mapTwFilterToSort(state.vcp0050, state.sort0050, false); render0050(); });
   document.getElementById("sel0050Sort").addEventListener("change", function() { state.sort0050 = this.value || "chg_desc"; render0050(); });
   document.getElementById("btnReset0050").addEventListener("click", function() {
     state.vcp0050 = "all"; state.sort0050 = "chg_desc"; state.search0050 = "";
@@ -3869,7 +4124,7 @@ tr:last-child td { border-bottom: none; }
   document.getElementById("etfSrcActive").addEventListener("click", function() { state.etfSrcMode = "active"; renderEtfList(); });
   document.getElementById("etfSrcT86").addEventListener("click", function() { state.etfSrcMode = "t86"; renderEtfList(); });
   document.getElementById("selEtfPicker").addEventListener("change", function() { state.selectedEtf = this.value || "ALL"; renderEtfList(); });
-  document.getElementById("selEtfFilter").addEventListener("change", function() { state.vcpEtf = this.value || "all"; renderEtfList(); });
+  document.getElementById("selEtfFilter").addEventListener("change", function() { state.vcpEtf = this.value || "all"; state.sortEtf = mapEtfFilterToSort(state.vcpEtf, state.sortEtf); renderEtfList(); });
   document.getElementById("selEtfSort").addEventListener("change", function() { state.sortEtf = this.value || "net_desc"; renderEtfList(); });
   document.getElementById("btnResetEtf").addEventListener("click", function() {
     state.selectedEtf = "ALL"; state.vcpEtf = "all"; state.sortEtf = "net_desc"; renderEtfList();
@@ -3881,7 +4136,7 @@ tr:last-child td { border-bottom: none; }
   cu.addEventListener("click", function() { su.value = ""; state.searchUs = ""; cu.style.display = "none"; renderUs(); });
   document.getElementById("selUsPool").addEventListener("change", function() { state.usPool = this.value || "ALL"; state.usLimit = 60; renderUs(); });
   document.getElementById("usSectorSelect").addEventListener("change", function() { state.usSector = this.value || "ALL"; state.usLimit = 60; renderUs(); });
-  document.getElementById("selUsFilter").addEventListener("change", function() { state.vcpUs = this.value || "all"; state.usLimit = 60; renderUs(); });
+  document.getElementById("selUsFilter").addEventListener("change", function() { state.vcpUs = this.value || "all"; state.sortUs = mapUsFilterToSort(state.vcpUs, state.sortUs); state.usLimit = 60; renderUs(); });
   document.getElementById("selUsSort").addEventListener("change", function() { state.sortUs = this.value || "vcp_first"; state.usLimit = 60; renderUs(); });
   document.getElementById("btnResetUs").addEventListener("click", function() {
     state.usPool = "ALL"; state.usSector = "ALL"; state.vcpUs = "all"; state.sortUs = "vcp_first";
@@ -5123,7 +5378,7 @@ tr:last-child td { border-bottom: none; }
       '<option value="ALL">全部含 ETF（' + all.length + '）</option>';
     selTm.value = state.twAllMkt;
     selTm.classList.toggle("is-active", state.twAllMkt !== "ALL_STK");
-    document.getElementById("selTwAllSort").value = state.twAllSort;
+    var selTS = document.getElementById("selTwAllSort"); selTS.value = state.twAllSort; selTS.classList.toggle("is-active", state.twAllSort !== "vcp_first");
 
     // Count matches within current market selection for dropdown badges
     var mktPool = all.filter(function(s) {
@@ -5229,11 +5484,14 @@ tr:last-child td { border-bottom: none; }
 
     var vcpScore = function(x) { var v = x.vcp || {}; return v.status === "breakout" ? 4 : (v.status === "watch" ? 3 : (v.stage2 ? 2 : (x.scanned ? 1 : 0))); };
     filtered.sort(function(a, b) {
-      var ma = a.metrics || {}, mb = b.metrics || {}, mga = a.margin || {}, mgb = b.margin || {};
+      var ma = a.metrics || {}, mb = b.metrics || {}, mga = a.margin || {}, mgb = b.margin || {}, sga = a.signals || {}, sgb = b.signals || {};
       if (state.twAllSort === "vcp_first") return (vcpScore(b) - vcpScore(a)) || ((b.turnoverYi || 0) - (a.turnoverYi || 0));
       if (state.twAllSort === "weak_desc") return (((b.weakness && b.weakness.score) || 0) - ((a.weakness && a.weakness.score) || 0)) || ((b.turnoverYi || 0) - (a.turnoverYi || 0));
+      if (state.twAllSort === "ma5_bias_asc") return ((sga.ma5Bias != null ? Math.abs(sga.ma5Bias) : 999) - (sgb.ma5Bias != null ? Math.abs(sgb.ma5Bias) : 999)) || ((b.turnoverYi || 0) - (a.turnoverYi || 0));
+      if (state.twAllSort === "vol_ratio_desc") return ((sgb.volRatio20 != null ? sgb.volRatio20 : -1) - (sga.volRatio20 != null ? sga.volRatio20 : -1)) || ((b.changePct || 0) - (a.changePct || 0));
       if (state.twAllSort === "trust_stk_desc") return ((b.trustStreak || 0) - (a.trustStreak || 0)) || ((b.trustLots || 0) - (a.trustLots || 0));
       if (state.twAllSort === "forn_stk_desc") return ((b.foreignStreak || 0) - (a.foreignStreak || 0)) || ((b.foreignLots || 0) - (a.foreignLots || 0));
+      if (state.twAllSort === "both_stk_desc") return (((b.trustStreak || 0) + (b.foreignStreak || 0)) - ((a.trustStreak || 0) + (a.foreignStreak || 0))) || ((b.turnoverYi || 0) - (a.turnoverYi || 0));
       if (state.twAllSort === "sqz_desc") return ((mgb.shortRatio != null ? mgb.shortRatio : -1) - (mga.shortRatio != null ? mga.shortRatio : -1)) || ((mgb.shortBal || 0) - (mga.shortBal || 0));
       if (state.twAllSort === "margin_desc") return (mgb.marginBal || -1) - (mga.marginBal || -1);
       if (state.twAllSort === "turn_desc") return (b.turnoverYi || 0) - (a.turnoverYi || 0);
@@ -5256,7 +5514,7 @@ tr:last-child td { border-bottom: none; }
     moreBtn.style.display = filtered.length > shown.length ? "block" : "none";
     if (filtered.length > shown.length) moreBtn.textContent = "載入更多（目前顯示 " + shown.length + " / " + filtered.length + " 檔）";
 
-    el.innerHTML = shown.map(function(s) {
+    el.innerHTML = shown.map(function(s, idx) {
       var cc = chgClass(s.changePct), sign = s.changePct > 0 ? "+" : "";
       return '<div class="stock-card clean-card" data-open-tw="' + s.code + '">' +
         '<div class="sc-clean-row">' +
@@ -5273,6 +5531,7 @@ tr:last-child td { border-bottom: none; }
             '<div class="sc-clean-chg num ' + cc + '">' + sign + Number(s.change || 0).toFixed(2) + ' (' + sign + Number(s.changePct || 0).toFixed(2) + '%)</div>' +
           '</div>' +
         '</div>' +
+        renderTwCtxBar(s, idx, state.twAllVcp, state.twAllSort) +
       '</div>';
     }).join("");
   }
@@ -5282,7 +5541,7 @@ tr:last-child td { border-bottom: none; }
   stwa.addEventListener("input", function() { state.searchTwAll = stwa.value; state.twAllLimit = 60; ctwa.style.display = stwa.value ? "block" : "none"; renderTwAll(); });
   ctwa.addEventListener("click", function() { stwa.value = ""; state.searchTwAll = ""; ctwa.style.display = "none"; renderTwAll(); });
   document.getElementById("selTwAllMkt").addEventListener("change", function() { state.twAllMkt = this.value || "ALL_STK"; state.twAllLimit = 60; renderTwAll(); });
-  document.getElementById("selTwAllFilter").addEventListener("change", function() { state.twAllVcp = this.value || "all"; state.twAllLimit = 60; renderTwAll(); });
+  document.getElementById("selTwAllFilter").addEventListener("change", function() { state.twAllVcp = this.value || "all"; state.twAllSort = mapTwFilterToSort(state.twAllVcp, state.twAllSort, true); state.twAllLimit = 60; renderTwAll(); });
   document.getElementById("selTwAllSort").addEventListener("change", function() { state.twAllSort = this.value || "vcp_first"; state.twAllLimit = 60; renderTwAll(); });
   document.getElementById("btnResetTwAll").addEventListener("click", function() {
     state.twAllMkt = "ALL_STK"; state.twAllVcp = "all"; state.twAllSort = "vcp_first";
