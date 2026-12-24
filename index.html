@@ -726,6 +726,58 @@ tr:last-child td { border-bottom: none; }
 .sc-ctx-val.pink { color: #f9a8d4; }
 .sc-ctx-val.cyan { color: #67e8f9; }
 
+
+/* v7.7: Clean Chart Controls (MA-first, On-Demand Analysis Dropdown, MACD & KDJ Sub-charts) */
+.chart-ctrl-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 9px 10px;
+  margin-top: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chart-ctrl-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.chart-ctrl-lbl {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-sec);
+  white-space: nowrap;
+}
+.sub-chip {
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  color: var(--text-sec);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.sub-chip.on {
+  background: var(--accent-dim);
+  color: var(--accent);
+  border-color: rgba(56,189,248,0.55);
+}
+.sub-chip .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #475569;
+}
+.sub-chip.on .dot {
+  background: var(--accent);
+}
+
 </style>
 </head>
 <body>
@@ -1361,14 +1413,14 @@ tr:last-child td { border-bottom: none; }
       </div>
     </div>
     <div class="modal-tabs">
-      <button class="mtab active" data-mtab="tech" type="button">📈 技術 / VCP</button>
+      <button class="mtab active" data-mtab="tech" type="button">📈 技術線圖</button>
       <button class="mtab" data-mtab="usdata" type="button" style="display:none;">📊 數據分析</button>
       <button class="mtab" data-mtab="inst" type="button">🏦 法人 / 資券</button>
       <button class="mtab" data-mtab="fin" type="button">📑 季報</button>
       <button class="mtab" data-mtab="rev" type="button">📊 月營收</button>
     </div>
     <div class="modal-body">
-      <!-- Tech / VCP -->
+      <!-- Tech Chart (Clean MA-first + MACD/KDJ + On-Demand Technical Analysis) -->
       <div id="mp-tech" class="mpanel active">
         <div class="chart-toolbar">
           <div id="rangeBtns" style="display:flex;gap:5px;">
@@ -1376,17 +1428,48 @@ tr:last-child td { border-bottom: none; }
             <button class="chip sm active" data-range="120" type="button">120日</button>
             <button class="chip sm" data-range="260" type="button">260日</button>
           </div>
-          <button id="btnFetchSingle" class="chip sm" style="color:var(--accent);border-color:rgba(56,189,248,0.4);" type="button">⟳ 單筆補抓 K 線</button>
+          <button id="btnFetchSingle" class="chip sm" style="color:var(--accent);border-color:rgba(56,189,248,0.4);" type="button">⟳ 補抓 K 線</button>
         </div>
-        <div id="crosshairInfo" class="crosshair-readout num">滑動或移動游標檢視空心蠟燭 K 線明細（陽線空心／陰線實心）</div>
-        <div class="canvas-wrap"><canvas id="klineCanvas"></canvas></div>
+        <div id="crosshairInfo" class="crosshair-readout num">滑動或移動游標檢視 K 線與技術指標明細（陽線空心／陰線實心）</div>
+        <div id="klineCanvasWrap" class="canvas-wrap"><canvas id="klineCanvas"></canvas></div>
         <div id="noOhlcNote" class="note-bar" style="display:none;margin-top:8px;"></div>
-        <div class="sub-h" style="margin-top:9px;margin-bottom:4px;">均線切換 (MA)</div>
-        <div id="maToggles" class="overlay-grid"></div>
-        <div class="sub-h" style="margin-top:8px;margin-bottom:4px;">趨勢線與 VCP 圖層</div>
-        <div id="ovToggles" class="overlay-grid"></div>
-        <div id="weakDiagCard" class="vcp-card"></div>
-        <div id="vcpDiagCard" class="vcp-card"></div>
+
+        <div class="chart-ctrl-box">
+          <div>
+            <div class="chart-ctrl-lbl" style="margin-bottom:5px;">📊 副圖技術指標（可複選）</div>
+            <div id="subChartToggles" class="overlay-grid" style="margin-top:0;">
+              <button class="sub-chip on" data-sub="vol" type="button"><span class="dot"></span>成交量 VOL</button>
+              <button class="sub-chip" data-sub="macd" type="button"><span class="dot"></span>MACD (12,26,9)</button>
+              <button class="sub-chip" data-sub="kdj" type="button"><span class="dot"></span>KDJ (9,3,3)</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="chart-ctrl-lbl" style="margin-bottom:5px;">〰️ 均線切換 (MA)</div>
+            <div id="maToggles" class="overlay-grid" style="margin-top:0;"></div>
+          </div>
+
+          <div class="filter-field">
+            <label class="chart-ctrl-lbl" for="selChartAnalysis">🔍 技術型態與輔助線分析（預設僅顯示 MA 線）</label>
+            <select id="selChartAnalysis" class="filter-select">
+              <option value="ma_only">📈 純均線模式（僅顯示 MA 線）</option>
+              <option value="vcp">🔥 VCP 突破型態（收斂線＋樞紐停損＋SEPA診斷）</option>
+              <option value="weak">⚠️ 轉弱／頸線分析（前高／頸線＋轉弱體檢）</option>
+              <option value="bb">📊 布林通道 (BB 20, 2σ)</option>
+              <option value="linreg">📐 線性回歸趨勢線</option>
+              <option value="custom">🧩 自訂疊圖圖層（手動勾選）</option>
+            </select>
+          </div>
+
+          <div id="ovTogglesWrap" style="display:none;">
+            <div class="chart-ctrl-lbl" style="margin-bottom:5px;">手動勾選疊圖圖層</div>
+            <div id="ovToggles" class="overlay-grid" style="margin-top:0;"></div>
+          </div>
+        </div>
+
+        <div id="bbDiagCard" class="vcp-card" style="display:none;"></div>
+        <div id="weakDiagCard" class="vcp-card" style="display:none;"></div>
+        <div id="vcpDiagCard" class="vcp-card" style="display:none;"></div>
       </div>
 
       <!-- US Analytics Panel -->
@@ -1583,16 +1666,16 @@ tr:last-child td { border-bottom: none; }
   var DEFAULT_VCP = { maxFinal: 8.0, decayRatio: 0.75, volMult: 1.3, minDays: 15, stopPct: 7.0 };
   var MA_DEFS = [
     { n: 5, color: "#f59e0b", on: true }, { n: 10, color: "#38bdf8", on: false },
-    { n: 20, color: "#e879f9", on: true }, { n: 50, color: "#a3e635", on: true },
-    { n: 60, color: "#2dd4bf", on: false }, { n: 120, color: "#a78bfa", on: false },
-    { n: 150, color: "#fb923c", on: true }, { n: 200, color: "#f43f5e", on: true }
+    { n: 20, color: "#e879f9", on: true }, { n: 50, color: "#a3e635", on: false },
+    { n: 60, color: "#2dd4bf", on: true }, { n: 120, color: "#a78bfa", on: false },
+    { n: 150, color: "#fb923c", on: false }, { n: 200, color: "#f43f5e", on: false }
   ];
   var OV_DEFS = [
-    { key: "vcpCurve", label: "VCP 收斂線", color: "#22d3ee", on: true },
-    { key: "weakLines", label: "前高／頸線", color: "#f43f5e", on: true },
+    { key: "vcpCurve", label: "VCP 收斂線", color: "#22d3ee", on: false },
+    { key: "weakLines", label: "前高／頸線", color: "#f43f5e", on: false },
     { key: "bb", label: "布林通道", color: "#818cf8", on: false },
     { key: "linreg", label: "線性回歸線", color: "#fbbf24", on: false },
-    { key: "pivot", label: "樞紐／停損", color: "#ef4444", on: true }
+    { key: "pivot", label: "樞紐／停損", color: "#ef4444", on: false }
   ];
 
   // Taiwan 0050 master (50 stocks)
@@ -1849,6 +1932,8 @@ tr:last-child td { border-bottom: none; }
     modalCode: null,
     modalTab: "tech",
     chartRange: 120,
+    chartAnalysisMode: "ma_only",
+    subCharts: { vol: true, macd: false, kdj: false },
     maOn: {}, ovOn: {},
     investTwWan: 50,
     investUsUsd: 10000,
@@ -1969,6 +2054,53 @@ tr:last-child td { border-bottom: none; }
     }
     return out;
   }
+
+  function calcEMA(arr, period) {
+    var out = new Array(arr.length), k = 2 / (period + 1), start = -1, i;
+    for (i = 0; i < arr.length; i++) {
+      out[i] = null;
+      if (arr[i] != null && !isNaN(arr[i]) && start < 0) start = i;
+    }
+    if (start < 0 || arr.length - start < period) return out;
+    var sum = 0;
+    for (i = start; i < start + period; i++) sum += arr[i];
+    var prev = sum / period;
+    out[start + period - 1] = prev;
+    for (i = start + period; i < arr.length; i++) {
+      if (arr[i] == null || isNaN(arr[i])) { out[i] = null; continue; }
+      prev = arr[i] * k + prev * (1 - k);
+      out[i] = prev;
+    }
+    return out;
+  }
+  function calcMACD(closes, fast, slow, sig) {
+    fast = fast || 12; slow = slow || 26; sig = sig || 9;
+    var emaF = calcEMA(closes, fast), emaS = calcEMA(closes, slow), n = closes.length, i;
+    var dif = new Array(n), osc = new Array(n);
+    for (i = 0; i < n; i++) dif[i] = (emaF[i] != null && emaS[i] != null) ? (emaF[i] - emaS[i]) : null;
+    var dea = calcEMA(dif, sig);
+    for (i = 0; i < n; i++) osc[i] = (dif[i] != null && dea[i] != null) ? (dif[i] - dea[i]) : null;
+    return { dif: dif, dea: dea, osc: osc };
+  }
+  function calcKDJ(ohlc, n, m1, m2) {
+    n = n || 9; m1 = m1 || 3; m2 = m2 || 3;
+    var len = ohlc.length, K = new Array(len), D = new Array(len), J = new Array(len);
+    var kVal = 50, dVal = 50, i, j;
+    for (i = 0; i < len; i++) {
+      if (i < n - 1) { K[i] = D[i] = J[i] = null; continue; }
+      var lo = Infinity, hi = -Infinity;
+      for (j = i - n + 1; j <= i; j++) {
+        if (ohlc[j].low < lo) lo = ohlc[j].low;
+        if (ohlc[j].high > hi) hi = ohlc[j].high;
+      }
+      var rsv = (hi > lo) ? ((ohlc[i].close - lo) / (hi - lo) * 100) : 50;
+      kVal = ((m1 - 1) * kVal + rsv) / m1;
+      dVal = ((m2 - 1) * dVal + kVal) / m2;
+      K[i] = kVal; D[i] = dVal; J[i] = 3 * kVal - 2 * dVal;
+    }
+    return { K: K, D: D, J: J };
+  }
+
   function calcBB(closes, period, mult) {
     var u = new Array(closes.length), m = new Array(closes.length), l = new Array(closes.length);
     for (var i = 0; i < closes.length; i++) {
@@ -3634,15 +3766,25 @@ tr:last-child td { border-bottom: none; }
 
   function drawKlineChart() {
     var canvas = document.getElementById("klineCanvas");
+    var wrap = document.getElementById("klineCanvasWrap");
     if (!canvas || !state.modalCode) return;
     var det = getDetailData(state.modalMarket, state.modalCode);
+
+    var panels = [];
+    if (state.subCharts.vol) panels.push("vol");
+    if (state.subCharts.macd) panels.push("macd");
+    if (state.subCharts.kdj) panels.push("kdj");
+    var subGap = 16, subH = 74;
+    var targetH = panels.length === 0 ? 270 : (242 + panels.length * (subH + subGap));
+    if (wrap) wrap.style.height = targetH + "px";
+
     var cInfo = prepCanvas(canvas), ctx = cInfo.ctx, W = cInfo.w, H = cInfo.h;
     ctx.fillStyle = "#0d1320"; ctx.fillRect(0, 0, W, H);
     if (!det || !det.ohlc || !det.ohlc.length) {
       ctx.fillStyle = "#94a3b8"; ctx.font = "13px -apple-system, sans-serif"; ctx.textAlign = "center";
       ctx.fillText("此檔未內嵌歷史 K 線，請點上方「" + (state.modalMarket === "us" ? "⟳ Yahoo 補抓 K 線" : "⟳ 補抓 K 線") + "」即時繪製", W / 2, H / 2 - 8);
       ctx.fillStyle = "#64748b"; ctx.font = "11px -apple-system, sans-serif";
-      ctx.fillText("（下方仍提供排程預先算好的完整 VCP 檢核與數據分析）", W / 2, H / 2 + 14);
+      ctx.fillText("（下方仍可透過下拉選單檢視預先算好的型態診斷與數據）", W / 2, H / 2 + 14);
       return;
     }
 
@@ -3650,10 +3792,13 @@ tr:last-child td { border-bottom: none; }
     var closesAll = ohlcAll.map(function(b) { return b.close; }), volsAll = ohlcAll.map(function(b) { return b.volume; });
     var maMapAll = {}; MA_DEFS.forEach(function(m) { maMapAll[m.n] = calcSMA(closesAll, m.n); });
     var bbAll = calcBB(closesAll, 20, 2), vma5All = calcSMA(volsAll, 5), vma20All = calcSMA(volsAll, 20);
-    var range = Math.min(state.chartRange, ohlcAll.length), start = ohlcAll.length - range, bars = ohlcAll.slice(start);
+    var macdAll = state.subCharts.macd ? calcMACD(closesAll, 12, 26, 9) : null;
+    var kdjAll = state.subCharts.kdj ? calcKDJ(ohlcAll, 9, 3, 3) : null;
 
+    var range = Math.min(state.chartRange, ohlcAll.length), start = ohlcAll.length - range, bars = ohlcAll.slice(start);
     var padL = 8, padR = 54, padT = 16, padB = 22, plotW = W - padL - padR;
-    var priceH = Math.round((H - padT - padB) * 0.70), volTop = padT + priceH + 14, volH = H - padB - volTop;
+    var priceH = Math.max(150, H - padT - padB - panels.length * (subH + subGap));
+
     var minP = Infinity, maxP = -Infinity, maxV = 1, i;
     for (i = 0; i < bars.length; i++) {
       var b = bars[i], gi = start + i;
@@ -3670,8 +3815,8 @@ tr:last-child td { border-bottom: none; }
     var padP = (maxP - minP) * 0.06 || 1; minP -= padP; maxP += padP;
     var xOf = function(li) { return padL + (li + 0.5) / bars.length * plotW; };
     var yOf = function(p) { return padT + (1 - (p - minP) / (maxP - minP)) * priceH; };
-    var yVol = function(v) { return volTop + (1 - v / (maxV * 1.12)) * volH; };
 
+    // Price grid & right price ticks
     ctx.strokeStyle = "rgba(148,163,184,0.12)"; ctx.lineWidth = 1; ctx.fillStyle = "#64748b";
     ctx.font = "10px -apple-system, ui-monospace, monospace"; ctx.textAlign = "left";
     for (i = 0; i <= 4; i++) {
@@ -3679,23 +3824,32 @@ tr:last-child td { border-bottom: none; }
       ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W - padR, gy); ctx.stroke();
       ctx.fillText(gp >= 100 ? gp.toFixed(0) : gp.toFixed(1), W - padR + 4, gy + 3);
     }
+    // Bottom date ticks
     ctx.textAlign = "center";
     var stepX = Math.max(1, Math.floor(bars.length / 4));
     for (i = 0; i < bars.length; i += stepX) ctx.fillText(bars[i].date.slice(5), xOf(i), H - 6);
 
+    // Bollinger Band fill & lines
     if (state.ovOn.bb) {
-      ctx.save(); ctx.fillStyle = "rgba(129,140,248,0.10)"; ctx.beginPath();
+      ctx.save(); ctx.fillStyle = "rgba(129,140,248,0.11)"; ctx.beginPath();
       var stB = false, lastB = -1;
       for (i = 0; i < bars.length; i++) { var bu = bbAll.upper[start + i]; if (bu === null) continue; if (!stB) { ctx.moveTo(xOf(i), yOf(bu)); stB = true; } else ctx.lineTo(xOf(i), yOf(bu)); lastB = i; }
       for (i = lastB; i >= 0; i--) { var bl = bbAll.lower[start + i]; if (bl !== null) ctx.lineTo(xOf(i), yOf(bl)); }
       ctx.closePath(); ctx.fill(); ctx.restore();
     }
 
-    ctx.strokeStyle = "rgba(148,163,184,0.16)";
-    ctx.beginPath(); ctx.moveTo(padL, volTop - 2); ctx.lineTo(W - padR, volTop - 2); ctx.stroke();
-    ctx.fillStyle = "#64748b"; ctx.textAlign = "left";
-    ctx.fillText(isUs ? ("Vol " + fmtUsVol(maxV)) : ("量(張) " + Math.round(maxV).toLocaleString()), padL + 2, volTop + 8);
+    var drawArr = function(arr, color, lw, yFn) {
+      ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.beginPath(); var st = false;
+      for (var ii = 0; ii < bars.length; ii++) { var val = arr[start + ii]; if (val == null) continue; if (!st) { ctx.moveTo(xOf(ii), yFn(val)); st = true; } else ctx.lineTo(xOf(ii), yFn(val)); }
+      ctx.stroke(); ctx.restore();
+    };
+    if (state.ovOn.bb) {
+      drawArr(bbAll.upper, "rgba(129,140,248,0.85)", 1.1, yOf);
+      drawArr(bbAll.mid, "rgba(129,140,248,0.5)", 1.0, yOf);
+      drawArr(bbAll.lower, "rgba(129,140,248,0.85)", 1.1, yOf);
+    }
 
+    // Candlesticks (Hollow Up / Solid Down)
     var upCol = cssVar("--up") || "#ef4444", dnCol = cssVar("--down") || "#22c55e";
     var cw = Math.max(1.8, Math.min(10, plotW / bars.length * 0.68));
     for (i = 0; i < bars.length; i++) {
@@ -3709,19 +3863,12 @@ tr:last-child td { border-bottom: none; }
         ctx.beginPath(); ctx.moveTo(x, yH); ctx.lineTo(x, yL); ctx.stroke();
         ctx.fillStyle = col; ctx.fillRect(x - cw / 2, top, cw, bh);
       }
-      var yvt = yVol(b.volume), vh = Math.max(1, (volTop + volH) - yvt);
-      if (isUp) { ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.strokeRect(x - cw / 2, yvt, cw, vh); }
-      else { ctx.fillStyle = col; ctx.globalAlpha = 0.72; ctx.fillRect(x - cw / 2, yvt, cw, vh); ctx.globalAlpha = 1; }
     }
 
-    var drawArr = function(arr, color, lw, yFn) {
-      ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.beginPath(); var st = false;
-      for (var ii = 0; ii < bars.length; ii++) { var val = arr[start + ii]; if (val == null) continue; if (!st) { ctx.moveTo(xOf(ii), yFn(val)); st = true; } else ctx.lineTo(xOf(ii), yFn(val)); }
-      ctx.stroke(); ctx.restore();
-    };
-    drawArr(vma5All, "#fbbf24", 1.1, yVol); drawArr(vma20All, "#38bdf8", 1.1, yVol);
+    // MA Lines
     MA_DEFS.forEach(function(m) { if (state.maOn[m.n]) drawArr(maMapAll[m.n], m.color, 1.35, yOf); });
 
+    // Optional Overlays (only drawn when turned on)
     if (state.ovOn.linreg) {
       var lr = calcLinReg(closesAll, start, ohlcAll.length - 1);
       if (lr) { ctx.save(); ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(xOf(0), yOf(lr.y0)); ctx.lineTo(xOf(bars.length - 1), yOf(lr.y1)); ctx.stroke(); ctx.restore(); }
@@ -3781,12 +3928,124 @@ tr:last-child td { border-bottom: none; }
       ctx.fillText("無合格 VCP 波浪收斂曲線", padL + 11, padT + 16); ctx.restore();
     }
 
+    // Active index for live sub-panel readouts
+    var activeLi = (state.crossIdx >= 0 && state.crossIdx < bars.length) ? state.crossIdx : (bars.length - 1);
+    var activeGi = start + activeLi;
+
+    // Draw Enabled Sub-Panels (VOL / MACD / KDJ)
+    var curTop = padT + priceH + subGap;
+    panels.forEach(function(pk) {
+      ctx.strokeStyle = "rgba(148,163,184,0.18)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padL, curTop - 4); ctx.lineTo(W - padR, curTop - 4); ctx.stroke();
+
+      if (pk === "vol") {
+        var yVol = function(v) { return curTop + 12 + (1 - v / (maxV * 1.12)) * (subH - 12); };
+        var botY = curTop + subH;
+        for (i = 0; i < bars.length; i++) {
+          b = bars[i]; var vx = xOf(i), isU = b.close >= b.open, vcol = isU ? upCol : dnCol;
+          var yvt = yVol(b.volume), vh = Math.max(1, botY - yvt);
+          if (isU) { ctx.strokeStyle = vcol; ctx.lineWidth = 1; ctx.strokeRect(vx - cw / 2, yvt, cw, vh); }
+          else { ctx.fillStyle = vcol; ctx.globalAlpha = 0.72; ctx.fillRect(vx - cw / 2, yvt, cw, vh); ctx.globalAlpha = 1; }
+        }
+        drawArr(vma5All, "#fbbf24", 1.1, yVol); drawArr(vma20All, "#38bdf8", 1.1, yVol);
+        ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "left";
+        var curV = bars[activeLi].volume;
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillText(isUs ? ("VOL " + fmtUsVol(curV)) : ("量(張) " + Math.round(curV).toLocaleString()), padL + 2, curTop + 8);
+        ctx.fillStyle = "#64748b";
+        ctx.fillText(isUs ? fmtUsVol(maxV) : Math.round(maxV).toLocaleString(), W - padR + 4, curTop + 14);
+      } else if (pk === "macd" && macdAll) {
+        var maxM = 0.01;
+        for (i = 0; i < bars.length; i++) {
+          var giM = start + i;
+          if (macdAll.dif[giM] != null) maxM = Math.max(maxM, Math.abs(macdAll.dif[giM]));
+          if (macdAll.dea[giM] != null) maxM = Math.max(maxM, Math.abs(macdAll.dea[giM]));
+          if (macdAll.osc[giM] != null) maxM = Math.max(maxM, Math.abs(macdAll.osc[giM]));
+        }
+        maxM *= 1.18;
+        var plotTopM = curTop + 12, plotHM = subH - 14, midM = plotTopM + plotHM / 2;
+        var yMacd = function(v) { return midM - (v / maxM) * (plotHM / 2 - 2); };
+
+        ctx.strokeStyle = "rgba(148,163,184,0.28)"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(padL, midM); ctx.lineTo(W - padR, midM); ctx.stroke();
+
+        for (i = 0; i < bars.length; i++) {
+          var ov = macdAll.osc[start + i];
+          if (ov == null) continue;
+          var mx = xOf(i), ym = yMacd(ov), mh = Math.max(1, Math.abs(ym - midM));
+          ctx.fillStyle = ov >= 0 ? upCol : dnCol;
+          ctx.globalAlpha = 0.72;
+          ctx.fillRect(mx - cw / 2, ov >= 0 ? ym : midM, cw, mh);
+          ctx.globalAlpha = 1;
+        }
+        drawArr(macdAll.dif, "#f59e0b", 1.3, yMacd);
+        drawArr(macdAll.dea, "#38bdf8", 1.3, yMacd);
+
+        ctx.font = "9.5px ui-monospace, monospace"; ctx.textAlign = "left";
+        ctx.fillStyle = "#64748b";
+        ctx.fillText(maxM.toFixed(1), W - padR + 4, plotTopM + 6);
+        ctx.fillText("0", W - padR + 4, midM + 3);
+        ctx.fillText((-maxM).toFixed(1), W - padR + 4, plotTopM + plotHM);
+
+        var dV = macdAll.dif[activeGi], sV = macdAll.dea[activeGi], oV = macdAll.osc[activeGi];
+        var lx = padL + 2, ly = curTop + 8;
+        ctx.fillStyle = "#94a3b8"; ctx.fillText("MACD", lx, ly); lx += 32;
+        ctx.fillStyle = "#f59e0b"; ctx.fillText("DIF:" + (dV != null ? dV.toFixed(2) : "—"), lx, ly); lx += 62;
+        ctx.fillStyle = "#38bdf8"; ctx.fillText("DEA:" + (sV != null ? sV.toFixed(2) : "—"), lx, ly); lx += 62;
+        ctx.fillStyle = oV != null ? (oV >= 0 ? upCol : dnCol) : "#94a3b8";
+        ctx.fillText("OSC:" + (oV != null ? ((oV > 0 ? "+" : "") + oV.toFixed(2)) : "—"), lx, ly);
+      } else if (pk === "kdj" && kdjAll) {
+        var minK = 0, maxK = 100;
+        for (i = 0; i < bars.length; i++) {
+          var jv = kdjAll.J[start + i];
+          if (jv != null) { if (jv < minK) minK = jv - 4; if (jv > maxK) maxK = jv + 4; }
+        }
+        var plotTopK = curTop + 12, plotHK = subH - 14;
+        var yKdj = function(v) { return plotTopK + (1 - (v - minK) / Math.max(1, maxK - minK)) * plotHK; };
+
+        ctx.save(); ctx.setLineDash([2, 3]); ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(239,68,68,0.35)";
+        ctx.beginPath(); ctx.moveTo(padL, yKdj(80)); ctx.lineTo(W - padR, yKdj(80)); ctx.stroke();
+        ctx.strokeStyle = "rgba(148,163,184,0.18)";
+        ctx.beginPath(); ctx.moveTo(padL, yKdj(50)); ctx.lineTo(W - padR, yKdj(50)); ctx.stroke();
+        ctx.strokeStyle = "rgba(34,197,94,0.35)";
+        ctx.beginPath(); ctx.moveTo(padL, yKdj(20)); ctx.lineTo(W - padR, yKdj(20)); ctx.stroke();
+        ctx.restore();
+
+        drawArr(kdjAll.K, "#f59e0b", 1.3, yKdj);
+        drawArr(kdjAll.D, "#38bdf8", 1.3, yKdj);
+        drawArr(kdjAll.J, "#e879f9", 1.25, yKdj);
+
+        ctx.font = "9.5px ui-monospace, monospace"; ctx.textAlign = "left";
+        ctx.fillStyle = "#64748b";
+        ctx.fillText("80", W - padR + 4, yKdj(80) + 3);
+        ctx.fillText("50", W - padR + 4, yKdj(50) + 3);
+        ctx.fillText("20", W - padR + 4, yKdj(20) + 3);
+
+        var kV = kdjAll.K[activeGi], ddV = kdjAll.D[activeGi], jV = kdjAll.J[activeGi];
+        var kx = padL + 2, ky = curTop + 8;
+        ctx.fillStyle = "#94a3b8"; ctx.fillText("KDJ", kx, ky); kx += 26;
+        ctx.fillStyle = "#f59e0b"; ctx.fillText("K:" + (kV != null ? kV.toFixed(1) : "—"), kx, ky); kx += 48;
+        ctx.fillStyle = "#38bdf8"; ctx.fillText("D:" + (ddV != null ? ddV.toFixed(1) : "—"), kx, ky); kx += 48;
+        ctx.fillStyle = "#e879f9"; ctx.fillText("J:" + (jV != null ? jV.toFixed(1) : "—"), kx, ky);
+      }
+      curTop += subH + subGap;
+    });
+
+    // Synchronized Crosshair across Price + all Sub-Panels
     if (state.crossIdx >= 0 && state.crossIdx < bars.length) {
       var ci = state.crossIdx, cx = xOf(ci), cb = bars[ci];
       ctx.save(); ctx.strokeStyle = "rgba(241,245,249,0.45)"; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
       ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, H - padB); ctx.moveTo(padL, yOf(cb.close)); ctx.lineTo(W - padR, yOf(cb.close)); ctx.stroke(); ctx.restore();
       var prevC = (start + ci > 0) ? ohlcAll[start + ci - 1].close : cb.open, pct = prevC ? ((cb.close - prevC) / prevC * 100) : 0;
-      document.getElementById("crosshairInfo").innerHTML = '<span>' + cb.date + '</span><span>O:' + cb.open.toFixed(1) + '</span><span>H:' + cb.high.toFixed(1) + '</span><span>L:' + cb.low.toFixed(1) + '</span><span class="' + chgClass(pct) + '" style="font-weight:800;">C:' + cb.close.toFixed(1) + ' (' + (pct >= 0 ? "+" : "") + pct.toFixed(2) + '%)</span><span>量:' + (isUs ? fmtUsVol(cb.volume) : Math.round(cb.volume).toLocaleString()) + '</span>';
+      var infoHtml = '<span>' + cb.date + '</span><span>O:' + cb.open.toFixed(1) + '</span><span>H:' + cb.high.toFixed(1) + '</span><span>L:' + cb.low.toFixed(1) + '</span><span class="' + chgClass(pct) + '" style="font-weight:800;">C:' + cb.close.toFixed(1) + ' (' + (pct >= 0 ? "+" : "") + pct.toFixed(2) + '%)</span><span>量:' + (isUs ? fmtUsVol(cb.volume) : Math.round(cb.volume).toLocaleString()) + '</span>';
+      if (macdAll && macdAll.dif[activeGi] != null) {
+        infoHtml += '<span style="color:#f59e0b;">DIF:' + macdAll.dif[activeGi].toFixed(2) + '</span>';
+      }
+      if (kdjAll && kdjAll.K[activeGi] != null) {
+        infoHtml += '<span style="color:#e879f9;">K/D/J:' + kdjAll.K[activeGi].toFixed(0) + '/' + kdjAll.D[activeGi].toFixed(0) + '/' + kdjAll.J[activeGi].toFixed(0) + '</span>';
+      }
+      document.getElementById("crosshairInfo").innerHTML = infoHtml;
     }
   }
 
@@ -3878,6 +4137,64 @@ tr:last-child td { border-bottom: none; }
     document.getElementById("ovToggles").innerHTML = OV_DEFS.map(function(o) {
       return '<button class="ov-chip ' + (state.ovOn[o.key] ? "on" : "") + '" data-ov="' + o.key + '" type="button"><span class="sw" style="background:' + o.color + '"></span>' + o.label + '</button>';
     }).join("");
+    document.querySelectorAll("#subChartToggles [data-sub]").forEach(function(btn) {
+      btn.classList.toggle("on", !!state.subCharts[btn.dataset.sub]);
+    });
+    var selA = document.getElementById("selChartAnalysis");
+    if (selA) {
+      selA.value = state.chartAnalysisMode;
+      selA.classList.toggle("is-active", state.chartAnalysisMode !== "ma_only");
+    }
+    var ovWrap = document.getElementById("ovTogglesWrap");
+    if (ovWrap) ovWrap.style.display = state.chartAnalysisMode === "custom" ? "block" : "none";
+  }
+
+  function renderBbDiag(market, s, ohlc) {
+    var box = document.getElementById("bbDiagCard");
+    if (!box) return;
+    if (!ohlc || ohlc.length < 20) {
+      box.innerHTML = '<div class="small-note">歷史 K 線不足 20 根，無法計算布林通道。</div>';
+      return;
+    }
+    var isUs = market === "us";
+    var closes = ohlc.map(function(b) { return b.close; });
+    var bb = calcBB(closes, 20, 2), i = closes.length - 1;
+    var u = bb.upper[i], m = bb.mid[i], l = bb.lower[i], c = closes[i];
+    var bw = m > 0 ? ((u - l) / m * 100) : 0;
+    var pctB = (u > l) ? ((c - l) / (u - l) * 100) : 50;
+    var posTxt = pctB >= 95 ? "觸及上軌（短線強勢／偏熱）" : (pctB <= 5 ? "觸及下軌（短線超賣／承壓）" : (pctB >= 50 ? "位於中軌之上（多方區間）" : "位於中軌之下（空方區間）"));
+    box.innerHTML =
+      '<div class="sub-h" style="margin-top:0;">📊 布林通道摘要 (20日, ±2σ) — <span style="color:var(--accent);">' + posTxt + '</span></div>' +
+      '<div class="risk-grid">' +
+        '<div class="risk-box"><div class="risk-lbl">上軌 (+2σ)</div><div class="risk-val num up">' + fmtPrice(u, isUs) + '</div></div>' +
+        '<div class="risk-box"><div class="risk-lbl">中軌 (MA20)</div><div class="risk-val num">' + fmtPrice(m, isUs) + '</div></div>' +
+        '<div class="risk-box"><div class="risk-lbl">下軌 (-2σ)</div><div class="risk-val num down">' + fmtPrice(l, isUs) + '</div></div>' +
+        '<div class="risk-box"><div class="risk-lbl">帶寬 / %B 位階</div><div class="risk-val num">' + bw.toFixed(1) + '% / ' + pctB.toFixed(0) + '%</div></div>' +
+      '</div>';
+  }
+
+  function applyChartAnalysisMode(mode) {
+    state.chartAnalysisMode = mode || "ma_only";
+    if (state.chartAnalysisMode !== "custom") {
+      OV_DEFS.forEach(function(o) { state.ovOn[o.key] = false; });
+      if (state.chartAnalysisMode === "vcp") { state.ovOn.vcpCurve = true; state.ovOn.pivot = true; }
+      else if (state.chartAnalysisMode === "weak") { state.ovOn.weakLines = true; }
+      else if (state.chartAnalysisMode === "bb") { state.ovOn.bb = true; }
+      else if (state.chartAnalysisMode === "linreg") { state.ovOn.linreg = true; }
+    }
+    var showVcp = state.chartAnalysisMode === "vcp" || (state.chartAnalysisMode === "custom" && (state.ovOn.vcpCurve || state.ovOn.pivot));
+    var showWeak = state.chartAnalysisMode === "weak" || (state.chartAnalysisMode === "custom" && state.ovOn.weakLines);
+    var showBb = state.chartAnalysisMode === "bb" || (state.chartAnalysisMode === "custom" && state.ovOn.bb);
+
+    var vCard = document.getElementById("vcpDiagCard");
+    var wCard = document.getElementById("weakDiagCard");
+    var bCard = document.getElementById("bbDiagCard");
+    var vBadge = document.getElementById("mVcpBadge");
+    if (vCard) vCard.style.display = showVcp ? "block" : "none";
+    if (wCard) wCard.style.display = showWeak ? "block" : "none";
+    if (bCard) bCard.style.display = showBb ? "block" : "none";
+    if (vBadge) vBadge.style.display = showVcp ? "inline-flex" : "none";
+    renderToggles();
   }
 
 
@@ -4065,9 +4382,10 @@ tr:last-child td { border-bottom: none; }
       }).join("") + "</tbody>";
     }
 
-    renderToggles();
+    renderBbDiag(market, s, det.ohlc);
     renderWeakDiag(market, s, det.weakness);
     renderVcpDiag(market, s, det.vcp);
+    applyChartAnalysisMode(state.chartAnalysisMode);
     document.getElementById("detailModal").classList.add("open");
     requestAnimationFrame(drawActiveModalChart);
   }
@@ -4177,7 +4495,24 @@ tr:last-child td { border-bottom: none; }
   });
   document.getElementById("rangeBtns").addEventListener("click", function(e) { var b = e.target.closest("[data-range]"); if (!b) return; state.chartRange = Number(b.dataset.range); state.crossIdx = -1; document.querySelectorAll("#rangeBtns .chip").forEach(function(c) { c.classList.toggle("active", c === b); }); drawKlineChart(); });
   document.getElementById("maToggles").addEventListener("click", function(e) { var b = e.target.closest("[data-ma]"); if (!b) return; var n = Number(b.dataset.ma); state.maOn[n] = !state.maOn[n]; b.classList.toggle("on", state.maOn[n]); drawKlineChart(); });
-  document.getElementById("ovToggles").addEventListener("click", function(e) { var b = e.target.closest("[data-ov]"); if (!b) return; var k = b.dataset.ov; state.ovOn[k] = !state.ovOn[k]; b.classList.toggle("on", state.ovOn[k]); drawKlineChart(); });
+  document.getElementById("selChartAnalysis").addEventListener("change", function() {
+    applyChartAnalysisMode(this.value || "ma_only");
+    drawKlineChart();
+  });
+  document.getElementById("subChartToggles").addEventListener("click", function(e) {
+    var b = e.target.closest("[data-sub]"); if (!b) return;
+    var k = b.dataset.sub;
+    state.subCharts[k] = !state.subCharts[k];
+    b.classList.toggle("on", state.subCharts[k]);
+    drawKlineChart();
+  });
+  document.getElementById("ovToggles").addEventListener("click", function(e) {
+    var b = e.target.closest("[data-ov]"); if (!b) return;
+    var k = b.dataset.ov;
+    state.ovOn[k] = !state.ovOn[k];
+    applyChartAnalysisMode("custom");
+    drawKlineChart();
+  });
   document.getElementById("btnFetchSingle").addEventListener("click", function() { if (state.modalCode) fetchSingleStockHistory(state.modalMarket, state.modalCode); });
 
   var kCanvas = document.getElementById("klineCanvas");
@@ -4192,7 +4527,7 @@ tr:last-child td { border-bottom: none; }
   kCanvas.addEventListener("mousemove", function(e) { handleCrosshair(e.clientX); });
   kCanvas.addEventListener("touchmove", function(e) { if (e.touches && e.touches.length) handleCrosshair(e.touches[0].clientX); }, { passive: true });
   kCanvas.addEventListener("touchstart", function(e) { if (e.touches && e.touches.length) handleCrosshair(e.touches[0].clientX); }, { passive: true });
-  kCanvas.addEventListener("mouseleave", function() { state.crossIdx = -1; drawKlineChart(); document.getElementById("crosshairInfo").textContent = "滑動或移動游標檢視空心蠟燭 K 線明細（陽線空心／陰線實心）"; });
+  kCanvas.addEventListener("mouseleave", function() { state.crossIdx = -1; drawKlineChart(); document.getElementById("crosshairInfo").textContent = "滑動或移動游標檢視 K 線與技術指標明細（陽線空心／陰線實心）"; });
 
   // Settings
   document.getElementById("inpJsonUrl").value = state.jsonUrl;
