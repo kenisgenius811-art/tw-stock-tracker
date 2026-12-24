@@ -2,9 +2,9 @@ name: Daily TW & US Stock Update
 
 on:
   schedule:
-    - cron: '30 22 * * 1-5'  # 台灣時間 週二～週六 06:30（美股收盤後更新 us_data.json）
-    - cron: '0 9 * * 1-5'    # 台灣時間 週一～週五 17:00（台股盤後日結）
-    - cron: '0 12 * * 1-5'   # 台灣時間 週一～週五 20:00（主動 ETF 二補＋台美股同步）
+    - cron: '30 22 * * 1-5'  # 台灣時間 週二～週六 06:30（美股收盤後更新 us_data.json 與匯率）
+    - cron: '0 9 * * 1-5'    # 台灣時間 週一～週五 17:00（台股盤後日結＋全市場 VCP）
+    - cron: '40 12 * * 1-5'  # 台灣時間 週一～週五 20:40（補齊主動 ETF 持股＋上市櫃融資融券餘額）
   workflow_dispatch:
     inputs:
       mode:
@@ -59,7 +59,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in data.json us_data.json etf_snapshots.json; do
+          for f in data.json tw_all_data.json tw_inst_history.json us_data.json etf_snapshots.json; do
             [ -f "$f" ] && git add "$f"
           done
           git diff --staged --quiet || git commit -m "chore: update market data $(date -u +%Y-%m-%d_%H%M)"
