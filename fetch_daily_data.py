@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-TW-Alpha 台美股領航終端 v7.4 盤後抓取腳本 (fetch_daily_data.py)
+TW-Alpha 台美股領航終端 v7.5 盤後抓取腳本 (fetch_daily_data.py)
 支援執行模式：
   - python fetch_daily_data.py              （預設 --mode all，同時更新台股＋美股）
   - python fetch_daily_data.py --mode tw    （僅更新台股 data.json 與主動 ETF 快照）
@@ -427,7 +427,203 @@ def fetch_tpex_day_all(session: requests.Session) -> Tuple[Dict[str, dict], Opti
             print(f"[INFO] TPEx afterTrading 備援成功 {len(out)} 檔（日期：{market_date}）")
     except Exception as exc:
         print(f"[WARN] TPEx afterTrading 備援失敗：{exc}")
+
+    # 3. Cloudflare 403 終極備援（不走 tpex.org.tw）：FinMind/TWSE-ISIN 上櫃清單 + TWSE MIS (otc_) + Yahoo (.TWO)
+    if not out:
+        print("[INFO] tpex.org.tw 無法連線（可能為 Cloudflare 擋雲端 IP），自動切換 MIS + Yahoo 上櫃備援管道...")
+        catalog = fetch_tpex_catalog(session)
+        if catalog:
+            fb_date = datetime.now(TZ_TW).strftime("%Y-%m-%d")
+            out, market_date = fetch_tpex_via_mis_and_yahoo(session, catalog, fb_date)
+
     return out, market_date
+
+def fetch_tpex_catalog(session: requests.Session) -> Dict[str, Tuple[str, str]]:
+    """
+    不經過 tpex.org.tw，改由 FinMind TaiwanStockInfo 與 TWSE ISIN (strMode=4) 取得全台灣上櫃股票＋上櫃ETF清單。
+    回傳：{code: (name, sector)}
+    """
+    catalog: Dict[str, Tuple[str, str]] = {}
+
+    # 1. FinMind TaiwanStockInfo (免費免 Token，含全部 tpex 代號、名稱與產業別)
+    try:
+        params = {"dataset": "TaiwanStockInfo"}
+        if FINMIND_TOKEN:
+            params["token"] = FINMIND_TOKEN
+        r = session.get(FINMIND_API, params=params, headers=HEADERS, timeout=20)
+        if r.status_code == 200:
+            body = r.json()
+            for row in (body.get("data") or []):
+                if str(row.get("type", "")).strip().lower() != "tpex":
+                    continue
+                code = str(row.get("stock_id", "")).strip()
+                if not (re.fullmatch(r"[1-9]\d{3}", code) or re.fullmatch(r"00\d{2,4}[A-Z]?", code)):
+                    continue
+                name = str(row.get("stock_name") or code).strip()
+                sec = str(row.get("industry_category") or ("台股ETF" if code.startswith("00") else "上櫃")).strip()
+                catalog[code] = (name, sec)
+            if catalog:
+                print(f"[INFO] FinMind TaiwanStockInfo 取得上櫃清單：{len(catalog)} 檔")
+    except Exception as exc:
+        print(f"[WARN] FinMind TaiwanStockInfo 上櫃清單失敗：{exc}")
+
+    # 2. TWSE ISIN 國際證券辨識碼查詢 (strMode=4 全部上櫃有價證券，走 isin.twse.com.tw 不走 tpex.org.tw)
+    if len(catalog) < 500:
+        try:
+            r = session.get("https://isin.twse.com.tw/isin/C_public.jsp?strMode=4", headers=HEADERS, timeout=25)
+            if r.status_code == 200:
+                r.encoding = "big5"
+                html = r.text
+                if HAS_BS4:
+                    soup = BeautifulSoup(html, "html.parser")
+                    for tr in soup.find_all("tr"):
+                        tds = [td.get_text(" ", strip=True) for td in tr.find_all("td")]
+                        if len(tds) < 5:
+                            continue
+                        m = re.match(r"^([0-9A-Z]{4,6})\s+(.+)$", tds[0].replace("\u3000", " ").strip())
+                        if not m:
+                            continue
+                        code, name = m.group(1).strip(), m.group(2).strip()
+                        if not (re.fullmatch(r"[1-9]\d{3}", code) or re.fullmatch(r"00\d{2,4}[A-Z]?", code)):
+                            continue
+                        sec = tds[4].strip() if len(tds) > 4 and tds[4].strip() else ("台股ETF" if code.startswith("00") else "上櫃")
+                        catalog.setdefault(code, (name, sec))
+                else:
+                    for m in re.finditer(r"<td[^>]*>([0-9A-Z]{4,6})[\u3000\s]+([^<]+)</td>", html):
+                        code, name = m.group(1).strip(), m.group(2).strip()
+                        if re.fullmatch(r"[1-9]\d{3}", code) or re.fullmatch(r"00\d{2,4}[A-Z]?", code):
+                            catalog.setdefault(code, (name, "台股ETF" if code.startswith("00") else "上櫃"))
+                print(f"[INFO] TWSE ISIN (strMode=4) 補齊後上櫃清單共：{len(catalog)} 檔")
+        except Exception as exc:
+            print(f"[WARN] TWSE ISIN (strMode=4) 失敗：{exc}")
+
+    return catalog
+
+
+def fetch_tpex_via_mis_and_yahoo(
+    session: requests.Session,
+    catalog: Dict[str, Tuple[str, str]],
+    fallback_date: str,
+) -> Tuple[Dict[str, dict], Optional[str]]:
+    """
+    繞過 tpex.org.tw Cloudflare 封鎖：
+      1) 先以證交所 mis.twse.com.tw 批次抓全部 otc_XXXX.tw 最新收盤價、漲跌、量（約 6 秒）
+      2) 剩餘漏網或無成交價 (z == '-') 之普通股，改用 Yahoo Finance (.TWO) 5 日線並行補齊
+    """
+    out: Dict[str, dict] = {}
+    market_date: Optional[str] = None
+    codes = sorted(catalog.keys())
+    if not codes:
+        return out, market_date
+
+    # 先取得 MIS cookie（部分時段需要）
+    mis_headers = dict(HEADERS)
+    mis_headers["Referer"] = "https://mis.twse.com.tw/stock/fibest.jsp"
+    try:
+        session.get("https://mis.twse.com.tw/stock/index.jsp", headers=mis_headers, timeout=10)
+    except Exception:
+        pass
+
+    batch_size = 55
+    for i in range(0, len(codes), batch_size):
+        chunk = codes[i:i + batch_size]
+        ex_ch = "|".join(f"otc_{c}.tw" for c in chunk)
+        try:
+            r = session.get(
+                "https://mis.twse.com.tw/stock/api/getStockInfo.jsp",
+                params={"ex_ch": ex_ch, "json": "1", "delay": "0"},
+                headers=mis_headers,
+                timeout=15,
+            )
+            if r.status_code != 200:
+                continue
+            payload = r.json()
+            for row in (payload.get("msgArray") or []):
+                code = str(row.get("c") or "").strip()
+                if code not in catalog:
+                    continue
+                prev_c = safe_float(row.get("y"))
+                close = safe_float(row.get("z"))
+                if close is None or close <= 0:
+                    # 盤後若 z 為 '-'，嘗試取最後買/賣價或昨收（平盤無成交）
+                    b_first = str(row.get("b") or "").split("_")[0]
+                    close = safe_float(b_first) or prev_c
+                if close is None or close <= 0:
+                    continue
+                open_p = safe_float(row.get("o")) or close
+                high_p = safe_float(row.get("h")) or max(open_p, close)
+                low_p = safe_float(row.get("l")) or min(open_p, close)
+                vol_lots = int(round(safe_float(row.get("v")) or 0.0))
+                chg = round(close - prev_c, 2) if (prev_c and prev_c > 0) else 0.0
+                chg_pct = round((chg / prev_c) * 100.0, 2) if (prev_c and prev_c > 0) else 0.0
+                d_iso = parse_any_date(str(row.get("d") or "")) or fallback_date
+                if market_date is None and d_iso:
+                    market_date = d_iso
+                cat_name, cat_sec = catalog[code]
+                out[code] = {
+                    "code": code,
+                    "name": str(row.get("n") or cat_name).strip() or cat_name,
+                    "market": "TPEx",
+                    "sector": cat_sec,
+                    "date": d_iso,
+                    "open": round(open_p, 2),
+                    "high": round(high_p, 2),
+                    "low": round(low_p, 2),
+                    "close": round(close, 2),
+                    "change": chg,
+                    "changePct": chg_pct,
+                    "volume": vol_lots,
+                }
+        except Exception as exc:
+            print(f"[WARN] MIS OTC 批次 {i // batch_size + 1} 失敗：{exc}")
+        time.sleep(0.35)
+
+    print(f"[INFO] TWSE MIS (otc_) 備援成功取得上櫃行情：{len(out)}/{len(codes)} 檔")
+
+    # 3. Yahoo Finance (.TWO) 補齊 MIS 漏抓之普通股（避免上櫃出現缺漏）
+    missing = [c for c in codes if c not in out]
+    if missing:
+        print(f"[INFO] 以 Yahoo (.TWO) 並行補齊剩餘 {len(missing)} 檔上櫃行情...")
+
+        def _yh_otc(c: str):
+            bars, _ = fetch_yahoo_chart(session, f"{c}.TWO", rng="5d")
+            return c, bars
+
+        yh_ok = 0
+        with ThreadPoolExecutor(max_workers=8) as ex:
+            futs = [ex.submit(_yh_otc, c) for c in missing]
+            for fut in as_completed(futs):
+                c, bars = fut.result()
+                if not bars:
+                    continue
+                lb = bars[-1]
+                pb = bars[-2] if len(bars) >= 2 else lb
+                close = float(lb["close"])
+                prev_c = float(pb["close"]) if pb["close"] else close
+                chg = round(close - prev_c, 2)
+                chg_pct = round((chg / prev_c) * 100.0, 2) if prev_c > 0 else 0.0
+                if market_date is None or lb["date"] > market_date:
+                    market_date = lb["date"]
+                cat_name, cat_sec = catalog[c]
+                out[c] = {
+                    "code": c,
+                    "name": cat_name,
+                    "market": "TPEx",
+                    "sector": cat_sec,
+                    "date": lb["date"],
+                    "open": lb["open"],
+                    "high": lb["high"],
+                    "low": lb["low"],
+                    "close": round(close, 2),
+                    "change": chg,
+                    "changePct": chg_pct,
+                    "volume": int(lb["volume"]),
+                }
+                yh_ok += 1
+        print(f"[INFO] Yahoo (.TWO) 補齊上櫃行情：{yh_ok}/{len(missing)} 檔（上櫃合計 {len(out)} 檔）")
+
+    return out, market_date
+
 
 
 def fetch_twse_t86(session: requests.Session, date_iso: str) -> Dict[str, dict]:
@@ -1981,7 +2177,7 @@ def build_tw_all_market_file(
             "code": code,
             "name": base_name or q.get("name") or code,
             "market": q.get("market") or "TWSE",
-            "sector": base_sec or ("台股ETF" if is_etf else ("上市" if q.get("market") == "TWSE" else "上櫃")),
+            "sector": base_sec or q.get("sector") or ("台股ETF" if is_etf else ("上市" if q.get("market") == "TWSE" else "上櫃")),
             "isEtf": is_etf,
             "in0050": code in ETF_0050_STOCKS,
             "open": round(float(q.get("open") or close), 2),
@@ -2169,7 +2365,7 @@ def build_tw_all_market_file(
     print(f"[TW-ALL] 當日分時走勢補齊：{len(intra_map)}/{len(intra_jobs)} 檔")
 
     tw_all_payload = {
-        "version": "7.4",
+        "version": "7.5",
         "date": market_date,
         "updated_at": now_tw.strftime("%Y-%m-%d %H:%M:%S"),
         "source": f"TWSE({twse_cnt}) + TPEx({tpex_cnt}) + ETF({etf_cnt}) | VCP掃描 {scanned_cnt}檔",
@@ -2434,7 +2630,7 @@ def run_us_pipeline(session: requests.Session, now_tw: datetime):
     print(f"[US] 當日分時走勢補齊：{len(us_intra_map)}/{len(us_intra_jobs)} 檔")
 
     us_payload = {
-        "version": "7.4",
+        "version": "7.5",
         "date": market_date or now_tw.strftime("%Y-%m-%d"),
         "updated_at": now_tw.strftime("%Y-%m-%d %H:%M:%S"),
         "fx": {"usdTwd": fx_rate, "date": fx_date or now_tw.strftime("%Y-%m-%d")},
@@ -2776,7 +2972,7 @@ def run_tw_pipeline(session: requests.Session, now_tw: datetime):
     print(f"[TW] 核心池當日分時走勢成功：{len(tw_core_intra)}/{len(tw_core_jobs)} 檔")
 
     payload = {
-        "version": "7.4",
+        "version": "7.5",
         "date": market_date,
         "updated_at": now_tw.strftime("%Y-%m-%d %H:%M:%S"),
         "source": source_desc,
