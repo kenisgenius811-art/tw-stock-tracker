@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-TW-Alpha 台美股領航終端 v7.3 盤後抓取腳本 (fetch_daily_data.py)
+TW-Alpha 台美股領航終端 v7.4 盤後抓取腳本 (fetch_daily_data.py)
 支援執行模式：
   - python fetch_daily_data.py              （預設 --mode all，同時更新台股＋美股）
   - python fetch_daily_data.py --mode tw    （僅更新台股 data.json 與主動 ETF 快照）
@@ -332,41 +332,101 @@ def fetch_twse_day_all(session: requests.Session) -> Tuple[Dict[str, dict], Opti
 def fetch_tpex_day_all(session: requests.Session) -> Tuple[Dict[str, dict], Optional[str]]:
     out: Dict[str, dict] = {}
     market_date: Optional[str] = None
+    # 1. Primary: TPEx OpenAPI (with retry)
+    for attempt in range(2):
+        try:
+            r = session.get(TPEX_DAY_ALL_URL, headers=HEADERS, timeout=25)
+            r.raise_for_status()
+            rows = r.json()
+            if not isinstance(rows, list) or not rows:
+                continue
+            s0 = rows[0] if isinstance(rows[0], dict) else {}
+            k_code = _pick_key(s0, ["SecuritiesCompanyCode", "Code", "代號", "股票代號"], ["code"])
+            k_name = _pick_key(s0, ["CompanyName", "Name", "名稱", "公司名稱"], ["name"])
+            k_close = _pick_key(s0, ["Close", "ClosingPrice", "收盤"], ["close"])
+            k_open = _pick_key(s0, ["Open", "OpeningPrice", "開盤"], ["open"])
+            k_high = _pick_key(s0, ["High", "HighestPrice", "最高"], ["high"])
+            k_low = _pick_key(s0, ["Low", "LowestPrice", "最低"], ["low"])
+            k_chg = _pick_key(s0, ["Change", "漲跌"], ["change"])
+            k_vol = _pick_key(s0, ["TradingShares", "TradeVolume", "成交股數"], ["share"]) or _pick_key(s0, [], ["vol"])
+            k_date = _pick_key(s0, ["Date", "資料日期", "日期"])
+            for row in rows:
+                if not isinstance(row, dict) or not k_code or not k_close:
+                    continue
+                code = str(row.get(k_code) or "").strip()
+                if not re.fullmatch(r"[0-9A-Z]{4,6}", code):
+                    continue
+                close = safe_float(row.get(k_close))
+                if close is None or close <= 0:
+                    continue
+                open_p = (safe_float(row.get(k_open)) if k_open else None) or close
+                high_p = (safe_float(row.get(k_high)) if k_high else None) or close
+                low_p = (safe_float(row.get(k_low)) if k_low else None) or close
+                chg = (safe_float(row.get(k_chg)) if k_chg else None)
+                if chg is None:
+                    chg = 0.0
+                vol_shares = (safe_float(row.get(k_vol)) if k_vol else None) or 0.0
+                prev_c = close - chg
+                chg_pct = round((chg / prev_c) * 100.0, 2) if prev_c > 0 else 0.0
+                if market_date is None and k_date and row.get(k_date):
+                    market_date = parse_any_date(str(row.get(k_date)))
+                out[code] = {
+                    "code": code, "name": str((row.get(k_name) if k_name else None) or code).strip(), "market": "TPEx",
+                    "date": market_date or datetime.now(TZ_TW).strftime("%Y-%m-%d"),
+                    "open": round(open_p, 2), "high": round(high_p, 2),
+                    "low": round(low_p, 2), "close": round(close, 2),
+                    "change": round(chg, 2), "changePct": chg_pct,
+                    "volume": int(round(vol_shares / 1000.0)),
+                }
+            if out:
+                print(f"[INFO] TPEx OpenAPI 收盤行情成功 {len(out)} 檔（日期：{market_date}）")
+                return out, market_date
+        except Exception as exc:
+            print(f"[WARN] TPEx OpenAPI 第 {attempt + 1} 次失敗：{exc}")
+            time.sleep(1.0)
+
+    # 2. Fallback: TPEx afterTrading JSON API (works even when OpenAPI is slow/empty)
     try:
-        r = session.get(TPEX_DAY_ALL_URL, headers=HEADERS, timeout=20)
+        r = session.get(
+            "https://www.tpex.org.tw/www/zh-tw/afterTrading/otc",
+            params={"type": "EW", "response": "json"},
+            headers=HEADERS, timeout=25,
+        )
         r.raise_for_status()
-        rows = r.json()
-        if not isinstance(rows, list):
-            return out, market_date
-        for row in rows:
-            code = str(row.get("SecuritiesCompanyCode") or row.get("Code") or "").strip()
-            if not re.fullmatch(r"[0-9A-Z]{4,6}", code):
-                continue
-            close = safe_float(row.get("Close"))
-            if close is None or close <= 0:
-                continue
-            open_p = safe_float(row.get("Open")) or close
-            high_p = safe_float(row.get("High")) or close
-            low_p = safe_float(row.get("Low")) or close
-            chg = safe_float(row.get("Change"))
-            if chg is None:
-                chg = 0.0
-            vol_shares = safe_float(row.get("TradingShares")) or 0.0
-            prev_c = close - chg
-            chg_pct = round((chg / prev_c) * 100.0, 2) if prev_c > 0 else 0.0
-            if market_date is None and row.get("Date"):
-                market_date = parse_any_date(str(row.get("Date")))
-            out[code] = {
-                "code": code, "name": str(row.get("CompanyName") or row.get("Name") or code).strip(), "market": "TPEx",
-                "date": market_date or datetime.now(TZ_TW).strftime("%Y-%m-%d"),
-                "open": round(open_p, 2), "high": round(high_p, 2),
-                "low": round(low_p, 2), "close": round(close, 2),
-                "change": round(chg, 2), "changePct": chg_pct,
-                "volume": int(round(vol_shares / 1000.0)),
-            }
-        print(f"[INFO] TPEx 收盤行情成功 {len(out)} 檔（日期：{market_date}）")
+        payload = r.json()
+        dt_str = parse_any_date(str(payload.get("date") or ""))
+        tables = payload.get("tables") or []
+        for tbl in tables:
+            for row in (tbl.get("data") or []):
+                if not isinstance(row, list) or len(row) < 8:
+                    continue
+                code = str(row[0]).strip()
+                if not re.fullmatch(r"[0-9A-Z]{4,6}", code):
+                    continue
+                close = safe_float(row[2])
+                if close is None or close <= 0:
+                    continue
+                chg = safe_float(row[3]) or 0.0
+                open_p = safe_float(row[4]) or close
+                high_p = safe_float(row[5]) or close
+                low_p = safe_float(row[6]) or close
+                vol_shares = safe_float(row[7]) or 0.0
+                prev_c = close - chg
+                chg_pct = round((chg / prev_c) * 100.0, 2) if prev_c > 0 else 0.0
+                if market_date is None and dt_str:
+                    market_date = dt_str
+                out[code] = {
+                    "code": code, "name": str(row[1]).strip() or code, "market": "TPEx",
+                    "date": market_date or datetime.now(TZ_TW).strftime("%Y-%m-%d"),
+                    "open": round(open_p, 2), "high": round(high_p, 2),
+                    "low": round(low_p, 2), "close": round(close, 2),
+                    "change": round(chg, 2), "changePct": chg_pct,
+                    "volume": int(round(vol_shares / 1000.0)),
+                }
+        if out:
+            print(f"[INFO] TPEx afterTrading 備援成功 {len(out)} 檔（日期：{market_date}）")
     except Exception as exc:
-        print(f"[WARN] TPEx 收盤行情失敗：{exc}")
+        print(f"[WARN] TPEx afterTrading 備援失敗：{exc}")
     return out, market_date
 
 
@@ -1174,6 +1234,56 @@ def fetch_yahoo_ohlc_tw(session: requests.Session, code: str, market_hint: Optio
     return []
 
 
+
+
+def fetch_yahoo_intraday(session: requests.Session, symbol: str, max_pts: int = 20) -> List[float]:
+    """抓取最新一個交易日的 15 分鐘分時收盤點位（供卡片內迷你當日股價走勢圖使用）。"""
+    url = YAHOO_CHART_URL.format(symbol=symbol)
+    try:
+        r = session.get(url, params={"range": "1d", "interval": "15m"}, headers=HEADERS, timeout=10)
+        if r.status_code != 200:
+            return []
+        payload = r.json()
+        res = (payload.get("chart") or {}).get("result") or []
+        if not res:
+            return []
+        quote = ((res[0].get("indicators") or {}).get("quote") or [{}])[0]
+        closes = quote.get("close") or []
+        pts = [round(float(c), 2) for c in closes if c is not None and float(c) > 0]
+        if len(pts) < 2:
+            return []
+        if len(pts) > max_pts:
+            step = (len(pts) - 1) / float(max_pts - 1)
+            pts = [pts[int(round(i * step))] for i in range(max_pts)]
+        return pts
+    except Exception:
+        return []
+
+
+def batch_fetch_intraday(
+    session: requests.Session,
+    items: List[Tuple[str, str]],
+    max_workers: int = 8,
+) -> Dict[str, List[float]]:
+    """並行抓取分時走勢，items 為 [(key, yahoo_symbol), ...]。"""
+    out: Dict[str, List[float]] = {}
+    if not items:
+        return out
+
+    def _job(pair: Tuple[str, str]):
+        k, ysym = pair
+        pts = fetch_yahoo_intraday(session, ysym)
+        return k, pts
+
+    with ThreadPoolExecutor(max_workers=max_workers) as ex:
+        futs = [ex.submit(_job, it) for it in items]
+        for fut in as_completed(futs):
+            k, pts = fut.result()
+            if pts:
+                out[k] = pts
+    return out
+
+
 def parse_finmind_ohlc(rows):
     out = []
     for r in rows:
@@ -1619,7 +1729,7 @@ def compute_weakness_signals(
 
     # 1. 突破前高失敗 / 2B 假突破
     prior_start = max(0, n - 65)
-    prior_end = max(prior_start + 5, n - 8)
+    prior_end = max(prior_start + 5, n - 10)
     prior_high = None
     prior_high_date = None
     if prior_end > prior_start:
@@ -1874,6 +1984,9 @@ def build_tw_all_market_file(
             "sector": base_sec or ("台股ETF" if is_etf else ("上市" if q.get("market") == "TWSE" else "上櫃")),
             "isEtf": is_etf,
             "in0050": code in ETF_0050_STOCKS,
+            "open": round(float(q.get("open") or close), 2),
+            "high": round(float(q.get("high") or close), 2),
+            "low": round(float(q.get("low") or close), 2),
             "price": round(close, 2),
             "close": round(close, 2),
             "change": round(float(q.get("change") or 0.0), 2),
@@ -2035,8 +2148,28 @@ def build_tw_all_market_file(
     for i, (c, _) in enumerate(rs_list):
         out_stocks[c]["metrics"]["rsRank"] = max(1, min(99, int(round((i + 1) / tot_rs * 99))))
 
+    # 補抓熱門／VCP／轉弱／0050 標的之真實當日分時走勢（最多 220 檔，約 10~15 秒）
+    intra_cands = []
+    for c, st in out_stocks.items():
+        if st.get("intraday"):
+            continue
+        if c in stocks_out and stocks_out[c].get("intraday"):
+            st["intraday"] = stocks_out[c]["intraday"]
+            continue
+        v_st = (st.get("vcp") or {}).get("status")
+        w_st = (st.get("weakness") or {}).get("isWeak")
+        prio = 3 if v_st in ("breakout", "watch") else (2 if w_st else (1 if st.get("in0050") else 0))
+        intra_cands.append((prio, float(st.get("turnoverYi") or 0.0), c, st.get("market") or "TWSE"))
+    intra_cands.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    intra_jobs = [(c, f"{c}.TWO" if mkt == "TPEx" else f"{c}.TW") for _, _, c, mkt in intra_cands[:220]]
+    intra_map = batch_fetch_intraday(session, intra_jobs, max_workers=8)
+    for c, pts in intra_map.items():
+        if c in out_stocks:
+            out_stocks[c]["intraday"] = pts
+    print(f"[TW-ALL] 當日分時走勢補齊：{len(intra_map)}/{len(intra_jobs)} 檔")
+
     tw_all_payload = {
-        "version": "7.3",
+        "version": "7.4",
         "date": market_date,
         "updated_at": now_tw.strftime("%Y-%m-%d %H:%M:%S"),
         "source": f"TWSE({twse_cnt}) + TPEx({tpex_cnt}) + ETF({etf_cnt}) | VCP掃描 {scanned_cnt}檔",
@@ -2255,6 +2388,7 @@ def run_us_pipeline(session: requests.Session, now_tw: datetime):
             entry = {
                 "code": sym, "name": info["name"], "sector": info["sector"],
                 "pools": info["pools"], "isEtf": info["isEtf"],
+                "open": round(float(last_b["open"]), 2), "high": round(float(last_b["high"]), 2), "low": round(float(last_b["low"]), 2),
                 "price": price, "close": price, "change": chg, "changePct": chg_pct,
                 "volume": vol, "dataDate": last_b["date"],
                 "vcp": vcp, "metrics": metrics, "weakness": weakness, "hasOhlc": bool(embed_ohlc),
@@ -2283,8 +2417,24 @@ def run_us_pipeline(session: requests.Session, now_tw: datetime):
         if "metrics" in us_stocks_out[sym]:
             us_stocks_out[sym]["metrics"]["rsRank"] = pct
 
+    # 補抓美股核心／SOXX／VCP／轉弱／高成交額前 200 檔當日分時走勢
+    us_intra_cands = []
+    for sym, st in us_stocks_out.items():
+        v_st = (st.get("vcp") or {}).get("status")
+        w_st = (st.get("weakness") or {}).get("isWeak")
+        prio = 4 if st.get("isEtf") else (3 if v_st in ("breakout", "watch") else (2 if ("SOXX" in (st.get("pools") or []) or w_st) else (1 if sym in US_EMBED_CORE_SET else 0)))
+        dv = float((st.get("metrics") or {}).get("avgDollarVolM") or 0.0)
+        us_intra_cands.append((prio, dv, sym))
+    us_intra_cands.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    us_intra_jobs = [(sym, sym) for _, _, sym in us_intra_cands[:200]]
+    us_intra_map = batch_fetch_intraday(session, us_intra_jobs, max_workers=8)
+    for sym, pts in us_intra_map.items():
+        if sym in us_stocks_out:
+            us_stocks_out[sym]["intraday"] = pts
+    print(f"[US] 當日分時走勢補齊：{len(us_intra_map)}/{len(us_intra_jobs)} 檔")
+
     us_payload = {
-        "version": "7.3",
+        "version": "7.4",
         "date": market_date or now_tw.strftime("%Y-%m-%d"),
         "updated_at": now_tw.strftime("%Y-%m-%d %H:%M:%S"),
         "fx": {"usdTwd": fx_rate, "date": fx_date or now_tw.strftime("%Y-%m-%d")},
@@ -2517,10 +2667,13 @@ def run_tw_pipeline(session: requests.Session, now_tw: datetime):
         vcp = analyze_strict_vcp(merged_ohlc, VCP_PARAMS)
         sigs = compute_tw_signals(merged_ohlc)
         mg_item = all_margins.get(code) or (old_s.get("margin") if isinstance(old_s.get("margin"), dict) else None)
+        day_o = q["open"] if q else (merged_ohlc[-1]["open"] if merged_ohlc else price)
+        day_h = q["high"] if q else (merged_ohlc[-1]["high"] if merged_ohlc else price)
+        day_l = q["low"] if q else (merged_ohlc[-1]["low"] if merged_ohlc else price)
         stocks_out[code] = {
             "code": code, "name": name, "sector": sector,
             "market": (q.get("market") if q else old_s.get("market", "TWSE")),
-            "in0050": in_0050, "price": price, "close": price,
+            "in0050": in_0050, "open": day_o, "high": day_h, "low": day_l, "price": price, "close": price,
             "change": chg, "changePct": chg_pct, "volume": vol,
             "vcp": vcp, "signals": sigs, "margin": mg_item,
             "ohlc": merged_ohlc,
@@ -2611,8 +2764,19 @@ def run_tw_pipeline(session: requests.Session, now_tw: datetime):
         src_parts.append(f"Yahoo({yh_hits})")
     source_desc = " + ".join(src_parts) if src_parts else "沿用既有快取（外部 API 暫無回應）"
 
+    # 替 0050 全 50 檔與主動 ETF 前 60 檔抓取真實當日 15m 分時走勢
+    tw_core_intra_codes = list(ETF_0050_STOCKS.keys()) + [u["code"] for u in active_etf_union[:60] if u["code"] in stocks_out and u["code"] not in ETF_0050_STOCKS]
+    tw_core_jobs = [
+        (c, f"{c}.TWO" if (stocks_out[c].get("market") == "TPEx") else f"{c}.TW")
+        for c in tw_core_intra_codes if c in stocks_out
+    ]
+    tw_core_intra = batch_fetch_intraday(session, tw_core_jobs, max_workers=8)
+    for c, pts in tw_core_intra.items():
+        stocks_out[c]["intraday"] = pts
+    print(f"[TW] 核心池當日分時走勢成功：{len(tw_core_intra)}/{len(tw_core_jobs)} 檔")
+
     payload = {
-        "version": "7.3",
+        "version": "7.4",
         "date": market_date,
         "updated_at": now_tw.strftime("%Y-%m-%d %H:%M:%S"),
         "source": source_desc,

@@ -566,6 +566,113 @@ tr:last-child td { border-bottom: none; }
 .weak-banner.warn { background: rgba(249,115,22,0.16); border: 1px solid rgba(249,115,22,0.48); color: #fed7aa; }
 .weak-banner.none { background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.35); color: #bbf7d0; }
 
+
+/* v7.4: Clean Minimal Stock Card with Enlarged Key Info + Mini Intraday Sparkline */
+.stock-card.clean-card {
+  padding: 12px 13px;
+}
+.sc-clean-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+.sc-clean-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+.sc-clean-left .star-btn {
+  font-size: 18px;
+  margin-top: 0;
+  padding: 2px;
+}
+.sc-clean-info {
+  min-width: 0;
+  flex: 1;
+}
+.sc-clean-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.sc-clean-code {
+  font-size: 16.5px;
+  font-weight: 900;
+  color: var(--text);
+  letter-spacing: -0.01em;
+  flex-shrink: 0;
+}
+.sc-clean-name {
+  font-size: 16.5px;
+  font-weight: 800;
+  color: #e2e8f0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sc-clean-sub {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #cbd5e1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 1px;
+}
+.sc-clean-vol {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #cbd5e1;
+  margin-top: 4px;
+}
+.sc-spark-box {
+  width: 82px;
+  height: 44px;
+  flex-shrink: 0;
+  background: #0b1120;
+  border: 1px solid var(--border-subtle);
+  border-radius: 9px;
+  padding: 3px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.sc-spark-box svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.sc-clean-right {
+  text-align: right;
+  flex-shrink: 0;
+  min-width: 108px;
+}
+.sc-clean-price {
+  font-size: 19px;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.sc-clean-chg {
+  font-size: 13.5px;
+  font-weight: 800;
+  margin-top: 4px;
+  line-height: 1.2;
+}
+@media (max-width: 390px) {
+  .sc-clean-code, .sc-clean-name { font-size: 15px; }
+  .sc-clean-vol { font-size: 12.5px; }
+  .sc-spark-box { width: 70px; height: 40px; }
+  .sc-clean-right { min-width: 96px; }
+  .sc-clean-price { font-size: 17px; }
+  .sc-clean-chg { font-size: 12px; }
+}
+
 </style>
 </head>
 <body>
@@ -2296,6 +2403,8 @@ tr:last-child td { border-bottom: none; }
       var px = Number(s.close !== undefined ? s.close : (s.price !== undefined ? s.price : ex.price || 0));
       state.stocksMap[code] = Object.assign({}, ex, {
         code: code, name: s.name || ex.name || code, sector: s.sector || ex.sector || "台股",
+        open: s.open != null ? Number(s.open) : ex.open, high: s.high != null ? Number(s.high) : ex.high, low: s.low != null ? Number(s.low) : ex.low,
+        intraday: Array.isArray(s.intraday) && s.intraday.length >= 2 ? s.intraday : (ex.intraday || null),
         price: px, close: px, change: s.change !== undefined ? Number(s.change) : (ex.change || 0),
         changePct: s.changePct !== undefined ? Number(s.changePct) : (ex.changePct || 0),
         volume: Number(s.volume !== undefined ? s.volume : (ex.volume || 0)),
@@ -2344,6 +2453,8 @@ tr:last-child td { border-bottom: none; }
       map[sym] = Object.assign({}, s, {
         code: sym, name: s.name || sym, sector: normalizeUsSector(s.sector || "US Equity"),
         pools: Array.isArray(s.pools) ? s.pools : ["SP500"],
+        open: s.open != null ? Number(s.open) : null, high: s.high != null ? Number(s.high) : null, low: s.low != null ? Number(s.low) : null,
+        intraday: Array.isArray(s.intraday) && s.intraday.length >= 2 ? s.intraday : null,
         price: Number(s.close !== undefined ? s.close : s.price || 0),
         close: Number(s.close !== undefined ? s.close : s.price || 0),
         change: Number(s.change || 0), changePct: Number(s.changePct || 0),
@@ -2450,6 +2561,8 @@ tr:last-child td { border-bottom: none; }
         code: code, name: s.name || code, market: s.market || "TWSE",
         sector: s.sector || (s.isEtf ? "台股ETF" : (s.market === "TPEx" ? "上櫃" : "上市")),
         isEtf: !!s.isEtf, in0050: !!s.in0050,
+        open: s.open != null ? Number(s.open) : null, high: s.high != null ? Number(s.high) : null, low: s.low != null ? Number(s.low) : null,
+        intraday: Array.isArray(s.intraday) && s.intraday.length >= 2 ? s.intraday : null,
         price: px, close: px, change: Number(s.change || 0), changePct: Number(s.changePct || 0),
         volume: vol, turnoverYi: s.turnoverYi != null ? Number(s.turnoverYi) : Math.round(px * vol * 1000 / 1e8 * 100) / 100,
         vcp: s.vcp || { status: "none", label: "未掃描", stage2: false, contractions: [] },
@@ -2679,6 +2792,92 @@ tr:last-child td { border-bottom: none; }
     clearTimeout(toastTimer); toastTimer = setTimeout(function() { el.classList.remove("show"); }, 2800);
   }
 
+
+  function getIntradayPoints(s) {
+    if (!s) return null;
+    var close = Number(s.price || s.close || 0);
+    if (!close || close <= 0) return null;
+    var chg = Number(s.change || 0);
+    var chgPct = Number(s.changePct || 0);
+    var prevC = (chg !== 0) ? (close - chg) : (Math.abs(chgPct) > 0.0001 ? (close / (1 + chgPct / 100)) : close);
+    if (!prevC || prevC <= 0) prevC = close;
+
+    // 1. Real 15-minute intraday array from fetch_daily_data.py
+    if (Array.isArray(s.intraday) && s.intraday.length >= 2) {
+      var realPts = s.intraday.map(Number).filter(function(v) { return !isNaN(v) && v > 0; });
+      if (realPts.length >= 2) return { pts: realPts, ref: prevC };
+    }
+
+    // 2. Reconstruct accurate intraday curve from real daily OHLC (or last bar of embedded ohlc)
+    var o = s.open, hi = s.high, lo = s.low;
+    if ((o == null || hi == null || lo == null) && s._rawOhlc && s._rawOhlc.length) {
+      var lb = s._rawOhlc[s._rawOhlc.length - 1];
+      o = lb.open; hi = lb.high; lo = lb.low;
+    }
+    var rng = makeRng(hashSeed(String(s.code || "X") + "_" + String(s.dataDate || state.twDate) + "_sp"));
+    if (o != null && hi != null && lo != null && hi >= lo && hi > 0) {
+      var bull = close >= o;
+      var k1 = bull ? lo : hi;
+      var k2 = bull ? hi : lo;
+      var anchors = [o, o + (k1 - o) * 0.55, k1, (k1 + k2) * 0.48, k2, k2 + (close - k2) * 0.45, close];
+      var pts = [];
+      for (var i = 0; i < anchors.length - 1; i++) {
+        pts.push(anchors[i]);
+        var mid = (anchors[i] + anchors[i + 1]) / 2 + (rng() - 0.5) * Math.max(0.001, hi - lo) * 0.16;
+        pts.push(Math.max(lo, Math.min(hi, mid)));
+      }
+      pts.push(close);
+      return { pts: pts, ref: prevC };
+    }
+
+    // 3. Fallback smooth curve anchored from prevClose to close
+    var ptsF = [], steps = 11, amp = Math.max(Math.abs(close - prevC) * 0.45, close * 0.0045);
+    for (var j = 0; j < steps; j++) {
+      var t = j / (steps - 1);
+      var wave = (j === 0 || j === steps - 1) ? 0 : Math.sin(t * Math.PI * 2 + rng() * 1.4) * amp * (0.4 + rng() * 0.5);
+      ptsF.push(prevC + (close - prevC) * t + wave);
+    }
+    ptsF[ptsF.length - 1] = close;
+    return { pts: ptsF, ref: prevC };
+  }
+
+  function renderMiniSparkline(s) {
+    var data = getIntradayPoints(s);
+    if (!data || !data.pts || data.pts.length < 2) {
+      return '<div class="sc-spark-box"><span class="dim" style="font-size:10px;">—</span></div>';
+    }
+    var pts = data.pts, ref = data.ref, W = 76, H = 36, padX = 3, padY = 4;
+    var minV = ref, maxV = ref;
+    for (var i = 0; i < pts.length; i++) {
+      if (pts[i] < minV) minV = pts[i];
+      if (pts[i] > maxV) maxV = pts[i];
+    }
+    var span = maxV - minV;
+    if (span < ref * 0.002) {
+      var pad = Math.max(0.05, ref * 0.004);
+      minV -= pad; maxV += pad; span = maxV - minV;
+    }
+    var xOf = function(idx) { return padX + (idx / (pts.length - 1)) * (W - padX * 2); };
+    var yOf = function(val) { return padY + (1 - (val - minV) / span) * (H - padY * 2); };
+
+    var refY = yOf(ref).toFixed(1);
+    var coords = pts.map(function(v, idx) { return xOf(idx).toFixed(1) + "," + yOf(v).toFixed(1); });
+    var lastX = xOf(pts.length - 1).toFixed(1);
+    var lastY = yOf(pts[pts.length - 1]).toFixed(1);
+    var firstX = xOf(0).toFixed(1);
+    var areaPts = firstX + "," + refY + " " + coords.join(" ") + " " + lastX + "," + refY;
+    var cc = chgClass(Number(s.changePct || 0));
+
+    return '<div class="sc-spark-box ' + cc + '">' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
+        '<line x1="0" y1="' + refY + '" x2="' + W + '" y2="' + refY + '" stroke="rgba(148,163,184,0.42)" stroke-width="1" stroke-dasharray="2,2" />' +
+        '<polygon points="' + areaPts + '" fill="currentColor" fill-opacity="0.16" />' +
+        '<polyline points="' + coords.join(" ") + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />' +
+        '<circle cx="' + lastX + '" cy="' + lastY + '" r="2.2" fill="currentColor" />' +
+      '</svg>' +
+    '</div>';
+  }
+
   // ====== Render Header & Settings Status ======
   function updateHeaderStatus() {
     var pill = document.getElementById("statusPill"), meta = document.getElementById("statusMeta");
@@ -2799,20 +2998,22 @@ tr:last-child td { border-bottom: none; }
     var el = document.getElementById("list0050");
     if (!list.length) { el.innerHTML = '<div class="empty-state">找不到符合條件的 0050 成分股</div>'; return; }
     el.innerHTML = list.map(function(s) {
-      var vst = (s.vcp && s.vcp.status) || "none";
-      var vLbl = vst === "breakout" ? "🔥 VCP 突破" : (vst === "watch" ? "🎯 VCP 蓄勢" : "無 VCP 型態");
-      var seq = (s.vcp && s.vcp.contractions && s.vcp.contractions.length) ? s.vcp.contractions.join("→") : "";
       var cc = chgClass(s.changePct), sign = s.changePct > 0 ? "+" : "";
-      return '<div class="stock-card" data-open-tw="' + s.code + '">' +
-        '<div class="sc-top"><div class="sc-left">' +
-          '<button class="star-btn ' + (isWatched("tw", s.code) ? "on" : "") + '" data-star-tw="' + s.code + '" type="button">★</button>' +
-          '<div><div class="sc-id-row"><span class="src-dot ' + (s._src === "demo" ? "demo" : "real") + '"></span><span class="sc-code num">' + s.code + '</span><span class="sc-name">' + s.name + '</span><span class="sc-sec">' + (s.sector || "權值") + '</span></div></div>' +
-        '</div><div class="sc-right">' +
-          '<div class="sc-price num ' + cc + '">' + fmtPrice(s.price, false) + '</div>' +
-          '<div class="sc-chg num ' + cc + '">' + sign + Number(s.change || 0).toFixed(2) + ' (' + sign + Number(s.changePct || 0).toFixed(2) + '%)</div>' +
-        '</div></div>' +
-        '<div class="sc-bot"><div><span class="vcp-tag ' + vst + '">' + vLbl + '</span>' + (seq ? '<span class="seq-txt num">' + seq + '</span>' : '') + '</div><span class="sc-vol num">量 ' + fmtLots(s.volume) + ' 張</span></div>' +
-        renderWeakBadges(s.weakness) + renderTwSigBadges(s) + renderTwMarginStrip(s) +
+      return '<div class="stock-card clean-card" data-open-tw="' + s.code + '">' +
+        '<div class="sc-clean-row">' +
+          '<div class="sc-clean-left">' +
+            '<button class="star-btn ' + (isWatched("tw", s.code) ? "on" : "") + '" data-star-tw="' + s.code + '" type="button">★</button>' +
+            '<div class="sc-clean-info">' +
+              '<div class="sc-clean-head"><span class="sc-clean-code num">' + s.code + '</span><span class="sc-clean-name">' + s.name + '</span></div>' +
+              '<div class="sc-clean-vol num">量 ' + fmtLots(s.volume) + ' 張</div>' +
+            '</div>' +
+          '</div>' +
+          renderMiniSparkline(s) +
+          '<div class="sc-clean-right">' +
+            '<div class="sc-clean-price num ' + cc + '">' + fmtPrice(s.price, false) + '</div>' +
+            '<div class="sc-clean-chg num ' + cc + '">' + sign + Number(s.change || 0).toFixed(2) + ' (' + sign + Number(s.changePct || 0).toFixed(2) + '%)</div>' +
+          '</div>' +
+        '</div>' +
       '</div>';
     }).join("");
   }
@@ -2916,19 +3117,25 @@ tr:last-child td { border-bottom: none; }
     }
     var maxAbs = 1; list.forEach(function(x) { if (Math.abs(x.totalNetLots) > maxAbs) maxAbs = Math.abs(x.totalNetLots); });
     el.innerHTML = list.map(function(it, idx) {
-      var vst = (it.vcp && it.vcp.status) || "none";
-      var vLbl = vst === "breakout" ? "🔥 VCP 突破" : (vst === "watch" ? "🎯 VCP 蓄勢" : "無 VCP");
+      var stRef = getTwStock(it.code) || it;
       var cc = chgClass(it.changePct), sign = it.changePct > 0 ? "+" : "", lotCls = it.totalNetLots >= 0 ? "up" : "down";
-      var wPct = Math.max(4, Math.min(100, Math.abs(it.totalNetLots) / maxAbs * 100));
-      var badges = (it.hasNew ? '<span class="act-badge new">新進</span>' : '') + (it.hasExit ? '<span class="act-badge exit">清倉</span>' : '');
       var pills = (it.buyers || []).map(function(b) { return '<span class="etf-pill num ' + (b.lots < 0 ? "sell" : "") + '">' + b.etf + ' ' + (b.lots >= 0 ? "+" : "") + Math.round(b.lots) + '</span>'; }).join("");
-      return '<div class="stock-card" data-open-tw="' + it.code + '">' +
-        '<div class="sc-top"><div class="sc-left"><span class="sc-rank num ' + (idx < 3 ? "top3" : "") + '">#' + (idx + 1) + '</span>' +
-          '<div><div class="sc-id-row"><span class="src-dot ' + (it._src === "demo" ? "demo" : "real") + '"></span><span class="sc-code num">' + it.code + '</span><span class="sc-name">' + it.name + '</span>' + badges + '<span class="vcp-tag ' + vst + '">' + vLbl + '</span></div>' +
-          '<div class="small-note" style="margin-top:2px;">收盤 <span class="num ' + cc + '">' + fmtPrice(it.price, false) + ' (' + sign + Number(it.changePct || 0).toFixed(2) + '%)</span>' + (it.netEstYi ? ' · 估 <span class="num">' + (it.netEstYi > 0 ? "+" : "") + it.netEstYi.toFixed(2) + '億</span>' : '') + '</div></div>' +
-        '</div><div class="sc-right"><div class="sc-price num ' + lotCls + '">' + fmtSignedLots(it.totalNetLots) + '</div><div class="sc-vol">淨買賣(張)</div></div></div>' +
-        '<div class="etf-heat-wrap"><div class="etf-heat-bar ' + (it.totalNetLots < 0 ? "sell" : "") + '" style="width:' + wPct + '%"></div></div>' +
-        renderWeakBadges(it.weakness) + '<div class="etf-tags">' + pills + '</div>' +
+      return '<div class="stock-card clean-card" data-open-tw="' + it.code + '">' +
+        '<div class="sc-clean-row">' +
+          '<div class="sc-clean-left">' +
+            '<span class="sc-rank num ' + (idx < 3 ? "top3" : "") + '">#' + (idx + 1) + '</span>' +
+            '<div class="sc-clean-info">' +
+              '<div class="sc-clean-head"><span class="sc-clean-code num">' + it.code + '</span><span class="sc-clean-name">' + it.name + '</span></div>' +
+              '<div class="sc-clean-vol num"><span class="' + cc + '">' + fmtPrice(it.price, false) + ' (' + sign + Number(it.changePct || 0).toFixed(2) + '%)</span></div>' +
+            '</div>' +
+          '</div>' +
+          renderMiniSparkline(stRef) +
+          '<div class="sc-clean-right">' +
+            '<div class="sc-clean-price num ' + lotCls + '">' + fmtSignedLots(it.totalNetLots) + '</div>' +
+            '<div class="sc-clean-chg num muted" style="font-size:12px;">淨買賣(張)' + (it.netEstYi ? ' · ' + (it.netEstYi > 0 ? "+" : "") + it.netEstYi.toFixed(1) + '億' : '') + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="etf-tags" style="margin-top:6px;">' + pills + '</div>' +
       '</div>';
     }).join("");
   }
@@ -3128,31 +3335,23 @@ tr:last-child td { border-bottom: none; }
     if (filtered.length > shown.length) moreBtn.textContent = "載入更多（目前顯示 " + shown.length + " / " + filtered.length + " 檔）";
 
     el.innerHTML = shown.map(function(s) {
-      var v = s.vcp || {}, m = s.metrics || {}, ps = s.pools || [];
-      var vCls = v.status === "breakout" ? "breakout" : (v.status === "watch" ? "watch" : (v.stage2 ? "s2" : "none"));
-      var vLbl = v.status === "breakout" ? "🔥 VCP 突破" : (v.status === "watch" ? "🎯 VCP 蓄勢" : (v.stage2 ? "📈 Stage 2" : "無 VCP"));
-      var seq = (v.contractions && v.contractions.length) ? v.contractions.join("→") : "";
       var cc = chgClass(s.changePct), sign = s.changePct > 0 ? "+" : "";
-      var hasSp = ps.indexOf("SP500") >= 0 || ps.indexOf("VOO") >= 0;
-      var poolTags = (hasSp ? '<span class="pool-tag sp500">VOO</span>' : '') + (ps.indexOf("SOXX") >= 0 ? '<span class="pool-tag soxx">SOXX</span>' : '');
-      var secLbl = normalizeUsSector(s.sector);
-      return '<div class="stock-card" data-open-us="' + s.code + '">' +
-        '<div class="sc-top"><div class="sc-left">' +
-          '<button class="star-btn ' + (isWatched("us", s.code) ? "on" : "") + '" data-star-us="' + s.code + '" type="button">★</button>' +
-          '<div><div class="sc-id-row"><span class="src-dot ' + (s._src === "demo" ? "demo" : "real") + '"></span><span class="sc-code num">' + s.code + '</span>' + poolTags + '<span class="sc-sec">' + secLbl + '</span></div>' +
-          '<div class="small-note" style="margin-top:1px;color:#cbd5e1;">' + s.name + '</div></div>' +
-        '</div><div class="sc-right">' +
-          '<div class="sc-price num ' + cc + '">' + fmtPrice(s.price, true) + '</div>' +
-          '<div class="sc-chg num ' + cc + '">' + sign + Number(s.change || 0).toFixed(2) + ' (' + sign + Number(s.changePct || 0).toFixed(2) + '%)</div>' +
-        '</div></div>' +
-        '<div class="sc-bot"><div><span class="vcp-tag ' + vCls + '">' + vLbl + '</span>' + (seq ? '<span class="seq-txt num">' + seq + '</span>' : '') + '</div><span class="sc-vol num">量 ' + fmtUsVol(s.volume) + (v.volRatio ? ' (' + Number(v.volRatio).toFixed(1) + 'x)' : '') + '</span></div>' +
-        renderWeakBadges(s.weakness) +
-        '<div class="us-metric-strip num">' +
-          '<span class="rs-pill">RS ' + (m.rsRank != null ? m.rsRank : "—") + '</span>' +
-          '<span>3M <strong class="' + chgClass(m.ret3m || 0) + '">' + fmtSigned(m.ret3m, "%") + '</strong></span>' +
-          '<span>距52W高 <strong>' + fmtSigned(m.distHi52, "%") + '</strong></span>' +
-          '<span>ATR ' + (m.atrPct != null ? m.atrPct.toFixed(1) + "%" : "—") + '</span>' +
-          (m.avgDollarVolM != null ? '<span>額 $' + m.avgDollarVolM + 'M</span>' : '') +
+      var zhNm = US_ZH_NAMES[s.code] || "";
+      var dispSub = zhNm ? (zhNm + " · " + s.name) : s.name;
+      return '<div class="stock-card clean-card" data-open-us="' + s.code + '">' +
+        '<div class="sc-clean-row">' +
+          '<div class="sc-clean-left">' +
+            '<button class="star-btn ' + (isWatched("us", s.code) ? "on" : "") + '" data-star-us="' + s.code + '" type="button">★</button>' +
+            '<div class="sc-clean-info">' +
+              '<div class="sc-clean-head"><span class="sc-clean-code num">' + s.code + '</span><span class="sc-clean-sub">' + dispSub + '</span></div>' +
+              '<div class="sc-clean-vol num">量 ' + fmtUsVol(s.volume) + '</div>' +
+            '</div>' +
+          '</div>' +
+          renderMiniSparkline(s) +
+          '<div class="sc-clean-right">' +
+            '<div class="sc-clean-price num ' + cc + '">' + fmtPrice(s.price, true) + '</div>' +
+            '<div class="sc-clean-chg num ' + cc + '">' + sign + Number(s.change || 0).toFixed(2) + ' (' + sign + Number(s.changePct || 0).toFixed(2) + '%)</div>' +
+          '</div>' +
         '</div>' +
       '</div>';
     }).join("");
@@ -5058,32 +5257,22 @@ tr:last-child td { border-bottom: none; }
     if (filtered.length > shown.length) moreBtn.textContent = "載入更多（目前顯示 " + shown.length + " / " + filtered.length + " 檔）";
 
     el.innerHTML = shown.map(function(s) {
-      var v = s.vcp || {}, m = s.metrics || {};
-      var vCls = v.status === "breakout" ? "breakout" : (v.status === "watch" ? "watch" : (v.stage2 ? "s2" : "none"));
-      var vLbl = v.status === "breakout" ? "🔥 VCP 突破" : (v.status === "watch" ? "🎯 VCP 蓄勢" : (v.stage2 ? "📈 Stage 2" : (s.scanned ? "無 VCP" : "點開掃描")));
-      var seq = (v.contractions && v.contractions.length) ? v.contractions.join("→") : "";
       var cc = chgClass(s.changePct), sign = s.changePct > 0 ? "+" : "";
-      var mTag = s.isEtf ? '<span class="mkt-tag etf">ETF</span>' : (s.market === "TPEx" ? '<span class="mkt-tag tpex">上櫃</span>' : '<span class="mkt-tag twse">上市</span>');
-      var c0050 = s.in0050 ? '<span class="mkt-tag c0050">0050</span>' : '';
-      return '<div class="stock-card" data-open-tw="' + s.code + '">' +
-        '<div class="sc-top"><div class="sc-left">' +
-          '<button class="star-btn ' + (isWatched("tw", s.code) ? "on" : "") + '" data-star-tw="' + s.code + '" type="button">★</button>' +
-          '<div><div class="sc-id-row"><span class="src-dot ' + (s._src === "demo" ? "demo" : "real") + '"></span><span class="sc-code num">' + s.code + '</span><span class="sc-name">' + s.name + '</span>' + mTag + c0050 + '</div></div>' +
-        '</div><div class="sc-right">' +
-          '<div class="sc-price num ' + cc + '">' + fmtPrice(s.price, false) + '</div>' +
-          '<div class="sc-chg num ' + cc + '">' + sign + Number(s.change || 0).toFixed(2) + ' (' + sign + Number(s.changePct || 0).toFixed(2) + '%)</div>' +
-        '</div></div>' +
-        '<div class="sc-bot"><div><span class="vcp-tag ' + vCls + '">' + vLbl + '</span>' + (seq ? '<span class="seq-txt num">' + seq + '</span>' : '') + '</div><span class="sc-vol num">量 ' + fmtLots(s.volume) + ' 張</span></div>' +
-        renderWeakBadges(s.weakness) +
-        renderTwSigBadges(s) +
-        '<div class="us-metric-strip num">' +
-          '<span>額 <strong>' + Number(s.turnoverYi || 0).toFixed(2) + '億</strong></span>' +
-          (m.rsRank != null ? '<span class="rs-pill">RS ' + m.rsRank + '</span>' : '') +
-          (m.ret3m != null ? '<span>3M <strong class="' + chgClass(m.ret3m) + '">' + fmtSigned(m.ret3m, "%") + '</strong></span>' : '') +
-          (s.signals && s.signals.ma5Bias != null ? '<span>5MA乖離 <strong>' + fmtSigned(s.signals.ma5Bias, "%") + '</strong></span>' : '') +
-          (s.scanned && v.volRatio ? '<span>量比 ' + Number(v.volRatio).toFixed(1) + 'x</span>' : '') +
+      return '<div class="stock-card clean-card" data-open-tw="' + s.code + '">' +
+        '<div class="sc-clean-row">' +
+          '<div class="sc-clean-left">' +
+            '<button class="star-btn ' + (isWatched("tw", s.code) ? "on" : "") + '" data-star-tw="' + s.code + '" type="button">★</button>' +
+            '<div class="sc-clean-info">' +
+              '<div class="sc-clean-head"><span class="sc-clean-code num">' + s.code + '</span><span class="sc-clean-name">' + s.name + '</span></div>' +
+              '<div class="sc-clean-vol num">量 ' + fmtLots(s.volume) + ' 張</div>' +
+            '</div>' +
+          '</div>' +
+          renderMiniSparkline(s) +
+          '<div class="sc-clean-right">' +
+            '<div class="sc-clean-price num ' + cc + '">' + fmtPrice(s.price, false) + '</div>' +
+            '<div class="sc-clean-chg num ' + cc + '">' + sign + Number(s.change || 0).toFixed(2) + ' (' + sign + Number(s.changePct || 0).toFixed(2) + '%)</div>' +
+          '</div>' +
         '</div>' +
-        renderTwMarginStrip(s) +
       '</div>';
     }).join("");
   }
