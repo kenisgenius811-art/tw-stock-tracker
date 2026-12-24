@@ -469,6 +469,103 @@ tr:last-child td { border-bottom: none; }
   border-radius: 7px; padding: 6px 5px; text-align: center; cursor: pointer; border: 1px solid rgba(255,255,255,0.08);
 }
 
+
+/* v6.0: 6-tab bottom nav & TW All Market badges */
+.bottom-nav { grid-template-columns: repeat(6, 1fr) !important; }
+.nav-btn { font-size: 9.5px; gap: 2px; padding: 0 1px; }
+.nav-btn svg { width: 19px; height: 19px; }
+.mkt-tag { font-size: 9.5px; padding: 1px 5px; border-radius: 4px; font-weight: 800; letter-spacing: 0.02em; }
+.mkt-tag.twse { background: rgba(56,189,248,0.15); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.35); }
+.mkt-tag.tpex { background: rgba(167,139,250,0.18); color: #d8b4fe; border: 1px solid rgba(167,139,250,0.4); }
+.mkt-tag.etf { background: rgba(245,158,11,0.16); color: #fcd34d; border: 1px solid rgba(245,158,11,0.4); }
+.mkt-tag.c0050 { background: rgba(34,211,238,0.14); color: #67e8f9; border: 1px solid rgba(34,211,238,0.35); }
+
+
+/* v7.0: Signal & Institutional Streak & Margin badges */
+.sig-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.sig-tag {
+  display: inline-flex; align-items: center; gap: 2px; padding: 1.5px 6px; border-radius: 5px;
+  font-size: 10px; font-weight: 700; white-space: nowrap;
+}
+.sig-tag.ma5 { background: rgba(34,211,238,0.14); color: #67e8f9; border: 1px solid rgba(34,211,238,0.38); }
+.sig-tag.bull { background: rgba(163,230,53,0.14); color: #bef264; border: 1px solid rgba(163,230,53,0.38); }
+.sig-tag.vol { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); }
+.sig-tag.trust { background: rgba(245,158,11,0.16); color: #fcd34d; border: 1px solid rgba(245,158,11,0.42); }
+.sig-tag.forn { background: rgba(56,189,248,0.16); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.42); }
+.sig-tag.sqz { background: rgba(236,72,153,0.18); color: #f9a8d4; border: 1px solid rgba(236,72,153,0.45); }
+.mg-strip {
+  display: flex; gap: 9px; flex-wrap: wrap; margin-top: 5px; padding-top: 5px;
+  border-top: 1px dashed var(--border-subtle); font-size: 10.5px; color: var(--text-sec);
+}
+.mg-hot { color: #f472b6; font-weight: 800; }
+
+
+/* v7.1: Smart Cross-Market Autocomplete in Add Holding Modal */
+.pf-ac-wrap { position: relative; }
+.pf-suggest-box {
+  display: none; margin-top: 6px; max-height: 210px; overflow-y: auto;
+  background: #0b1120; border: 1px solid rgba(56,189,248,0.45); border-radius: 10px;
+  box-shadow: 0 10px 26px rgba(0,0,0,0.55);
+}
+.pf-suggest-box.open { display: block; }
+.pf-sug-item {
+  width: 100%; background: transparent; border: none; border-bottom: 1px solid var(--border-subtle);
+  padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  color: var(--text); text-align: left; cursor: pointer; font-size: 12.5px;
+}
+.pf-sug-item:last-child { border-bottom: none; }
+.pf-sug-item:active, .pf-sug-item:hover { background: var(--card-hover); }
+.pf-sug-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pf-sug-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #cbd5e1; font-size: 12px; }
+.pf-sug-px { flex-shrink: 0; font-size: 12px; font-weight: 800; color: var(--accent); }
+.pf-auto-bar {
+  display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  margin-top: 7px; padding: 6px 9px; border-radius: 8px; font-size: 11.5px;
+  background: rgba(56,189,248,0.10); border: 1px solid rgba(56,189,248,0.32); color: #bae6fd;
+}
+.pf-auto-bar.ok { background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.38); color: #bbf7d0; }
+.pf-auto-bar.warn { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.4); color: #fde68a; }
+
+
+/* v7.2: Compact Dropdown Filter Panel (Mobile-friendly selects with optgroups) */
+.filter-panel {
+  background: var(--card); border: 1px solid var(--border); border-radius: 13px;
+  padding: 9px 10px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px;
+}
+.filter-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.filter-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.filter-lbl { font-size: 10.5px; font-weight: 700; color: var(--text-sec); display: flex; align-items: center; gap: 4px; }
+.filter-select {
+  width: 100%; min-width: 0; background: var(--bg-elev); color: var(--text);
+  border: 1px solid var(--border); border-radius: 9px; padding: 7.5px 9px;
+  font-size: 12.5px; font-weight: 700; outline: none; cursor: pointer;
+}
+.filter-select:focus { border-color: var(--accent); }
+.filter-select.is-active { border-color: rgba(56,189,248,0.65); background: rgba(56,189,248,0.10); color: #e0f2fe; }
+.filter-foot {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding-top: 2px; font-size: 11px; color: var(--text-sec);
+}
+.filter-reset-btn {
+  display: none; padding: 4px 10px; border-radius: 7px; border: 1px solid rgba(56,189,248,0.45);
+  background: var(--accent-dim); color: var(--accent); font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.filter-reset-btn.show { display: inline-flex; align-items: center; gap: 4px; }
+
+
+/* v7.3: Weakness / Reversal Alert Badges & Diagnostic Card */
+.weak-tag {
+  display: inline-flex; align-items: center; gap: 2px; padding: 1.5px 6px; border-radius: 5px;
+  font-size: 10px; font-weight: 800; white-space: nowrap;
+}
+.weak-tag.high { background: rgba(244,63,94,0.22); color: #fda4af; border: 1px solid rgba(244,63,94,0.58); }
+.weak-tag.warn { background: rgba(249,115,22,0.18); color: #fdba74; border: 1px solid rgba(249,115,22,0.48); }
+.weak-tag.sub { background: rgba(168,85,247,0.16); color: #e9d5ff; border: 1px solid rgba(168,85,247,0.42); }
+.weak-banner { border-radius: 10px; padding: 9px 11px; margin-bottom: 10px; font-size: 12.5px; font-weight: 700; }
+.weak-banner.high { background: rgba(244,63,94,0.18); border: 1px solid rgba(244,63,94,0.55); color: #fecdd3; }
+.weak-banner.warn { background: rgba(249,115,22,0.16); border: 1px solid rgba(249,115,22,0.48); color: #fed7aa; }
+.weak-banner.none { background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.35); color: #bbf7d0; }
+
 </style>
 </head>
 <body>
@@ -661,21 +758,94 @@ tr:last-child td { border-bottom: none; }
       <button id="clearSearch0050" class="search-clear" type="button">×</button>
     </div>
 
-    <div id="vcpFilter0050" class="chip-row">
-      <button class="chip active" data-vcp="all">全部 (<span id="lbl0050All">50</span>)</button>
-      <button class="chip vcp-hot" data-vcp="breakout">🔥 僅看 VCP 突破</button>
-      <button class="chip vcp-watch" data-vcp="active">🎯 突破＋蓄勢</button>
-      <button class="chip" data-vcp="watch_only">★ 自選股</button>
-    </div>
-
-    <div id="sortRow0050" class="chip-row">
-      <button class="chip sm active" data-sort="chg_desc">漲跌幅 ↓</button>
-      <button class="chip sm" data-sort="chg_asc">漲跌幅 ↑</button>
-      <button class="chip sm" data-sort="vol_desc">成交量 ↓</button>
-      <button class="chip sm" data-sort="star">★ 自選優先</button>
+    <div class="filter-panel">
+      <div class="filter-grid-2">
+        <div class="filter-field">
+          <label class="filter-lbl" for="sel0050Filter">🎯 篩選條件</label>
+          <select id="sel0050Filter" class="filter-select"></select>
+        </div>
+        <div class="filter-field">
+          <label class="filter-lbl" for="sel0050Sort">↕ 排序方式</label>
+          <select id="sel0050Sort" class="filter-select">
+            <option value="chg_desc">單日漲跌幅 ↓</option>
+            <option value="chg_asc">單日漲跌幅 ↑</option>
+            <option value="vol_desc">成交量 ↓</option>
+            <option value="trust_stk_desc">投信連買天數 ↓</option>
+            <option value="forn_stk_desc">外資連買天數 ↓</option>
+            <option value="sqz_desc">券資比 ↓</option>
+            <option value="weak_desc">⚠️ 轉弱警戒分數 ↓</option>
+            <option value="star">★ 自選優先</option>
+          </select>
+        </div>
+      </div>
+      <div class="filter-foot">
+        <span>符合結果：<strong id="cnt0050Filtered" class="num" style="color:var(--accent);">50</strong> 檔</span>
+        <button id="btnReset0050" class="filter-reset-btn" type="button">↺ 重置篩選</button>
+      </div>
     </div>
 
     <div id="list0050" class="stock-list"></div>
+  </section>
+
+  <!-- TAB 3: TW All Market (上市 + 上櫃全市場股票池) -->
+  <section id="tab-tw-all" class="tab-panel">
+    <div id="twAllStatusBanner" class="note-bar" style="display:none;"></div>
+
+    <div class="stats-card">
+      <div class="stats-grid">
+        <div><div class="stat-lbl">上市+上櫃</div><div id="twAllCntCommon" class="stat-val num">0</div></div>
+        <div><div class="stat-lbl">Stage 2 多頭</div><div id="twAllCntS2" class="stat-val num" style="color:var(--accent)">0</div></div>
+        <div><div class="stat-lbl">🔥 VCP 突破</div><div id="twAllCntBrk" class="stat-val num up">0</div></div>
+        <div><div class="stat-lbl">🎯 VCP 蓄勢</div><div id="twAllCntWat" class="stat-val num" style="color:var(--amber)">0</div></div>
+      </div>
+      <div class="breadth-bar">
+        <div id="twAllBarUp" class="breadth-seg" style="background:var(--up);width:45%"></div>
+        <div id="twAllBarFlat" class="breadth-seg" style="background:#64748b;width:10%"></div>
+        <div id="twAllBarDown" class="breadth-seg" style="background:var(--down);width:45%"></div>
+      </div>
+    </div>
+
+    <div class="search-box">
+      <span class="search-ico">⌕</span>
+      <input id="searchTwAll" class="search-input" type="text" placeholder="搜尋全上市櫃代號或名稱（例：1519、華城、3293、鈊象、006208）">
+      <button id="clearSearchTwAll" class="search-clear" type="button">×</button>
+    </div>
+
+    <div class="filter-panel">
+      <div class="filter-grid-2">
+        <div class="filter-field">
+          <label class="filter-lbl" for="selTwAllMkt">🏛 市場別</label>
+          <select id="selTwAllMkt" class="filter-select"></select>
+        </div>
+        <div class="filter-field">
+          <label class="filter-lbl" for="selTwAllSort">↕ 排序方式</label>
+          <select id="selTwAllSort" class="filter-select">
+            <option value="vcp_first">VCP 優先</option>
+            <option value="weak_desc">⚠️ 轉弱警戒分數 ↓</option>
+            <option value="trust_stk_desc">投信連買天數 ↓</option>
+            <option value="forn_stk_desc">外資連買天數 ↓</option>
+            <option value="sqz_desc">券資比 ↓</option>
+            <option value="margin_desc">融資餘額 ↓</option>
+            <option value="turn_desc">成交額 ↓</option>
+            <option value="chg_desc">單日漲跌幅 ↓</option>
+            <option value="chg_asc">單日漲跌幅 ↑</option>
+            <option value="vol_desc">成交量 ↓</option>
+            <option value="rs_desc">RS 相對強度 ↓</option>
+          </select>
+        </div>
+      </div>
+      <div class="filter-field">
+        <label class="filter-lbl" for="selTwAllFilter">🎯 技術／籌碼／資券篩選條件</label>
+        <select id="selTwAllFilter" class="filter-select"></select>
+      </div>
+      <div class="filter-foot">
+        <span>符合結果：<strong id="cntTwAllFiltered" class="num" style="color:var(--accent);">0</strong> 檔</span>
+        <button id="btnResetTwAll" class="filter-reset-btn" type="button">↺ 重置篩選</button>
+      </div>
+    </div>
+
+    <div id="listTwAll" class="stock-list"></div>
+    <button id="btnTwAllLoadMore" class="load-more-btn" type="button" style="display:none;">載入更多台股標的</button>
   </section>
 
   <!-- TAB 2: Taiwan Active ETFs + T86 Backup -->
@@ -699,20 +869,42 @@ tr:last-child td { border-bottom: none; }
       </div>
     </div>
 
-    <div id="etfPicker" class="chip-row"></div>
-
-    <div id="vcpFilterEtf" class="chip-row">
-      <button class="chip active" data-vcp="all">全部標的</button>
-      <button class="chip vcp-hot" data-vcp="breakout">🔥 掃貨＋VCP 突破</button>
-      <button class="chip vcp-watch" data-vcp="active">🎯 突破＋蓄勢</button>
-      <button class="chip" data-vcp="buy_only">僅看淨買超</button>
-    </div>
-
-    <div id="sortRowEtf" class="chip-row">
-      <button class="chip sm active" data-sort="net_desc">淨買超 ↓</button>
-      <button class="chip sm" data-sort="yi_desc">估算金額 ↓</button>
-      <button class="chip sm" data-sort="cnt_desc">買進 ETF 檔數 ↓</button>
-      <button class="chip sm" data-sort="vcp_first">VCP 優先</button>
+    <div class="filter-panel">
+      <div id="etfPickerWrap" class="filter-field">
+        <label class="filter-lbl" for="selEtfPicker">🎯 選擇主動型 ETF</label>
+        <select id="selEtfPicker" class="filter-select"></select>
+      </div>
+      <div class="filter-grid-2">
+        <div class="filter-field">
+          <label class="filter-lbl" for="selEtfFilter">🔍 篩選條件</label>
+          <select id="selEtfFilter" class="filter-select">
+            <option value="all">全部異動標的</option>
+            <optgroup label="📐 多頭 / VCP">
+              <option value="breakout">🔥 掃貨＋VCP 突破</option>
+              <option value="active">🎯 VCP 突破＋蓄勢</option>
+              <option value="buy_only">📈 僅看淨買超</option>
+            </optgroup>
+            <optgroup label="⚠️ 轉弱／避雷警戒">
+              <option value="weak_any">📉 綜合轉弱勢警戒</option>
+              <option value="weak_neck_fb">🔻 假突破／跌破頸線</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label class="filter-lbl" for="selEtfSort">↕ 排序方式</label>
+          <select id="selEtfSort" class="filter-select">
+            <option value="net_desc">淨買超張數 ↓</option>
+            <option value="yi_desc">估算金額 ↓</option>
+            <option value="cnt_desc">買進 ETF 檔數 ↓</option>
+            <option value="vcp_first">VCP 優先</option>
+            <option value="weak_desc">⚠️ 轉弱警戒分數 ↓</option>
+          </select>
+        </div>
+      </div>
+      <div class="filter-foot">
+        <span>符合結果：<strong id="cntEtfFiltered" class="num" style="color:var(--accent);">0</strong> 檔</span>
+        <button id="btnResetEtf" class="filter-reset-btn" type="button">↺ 重置篩選</button>
+      </div>
     </div>
 
     <div id="listEtf" class="stock-list"></div>
@@ -743,38 +935,43 @@ tr:last-child td { border-bottom: none; }
       <button id="clearSearchUs" class="search-clear" type="button">×</button>
     </div>
 
-    <div id="usPoolFilter" class="chip-row">
-      <button class="chip active" data-pool="ALL">全部樣本 (<span id="lblUsAll">0</span>)</button>
-      <button class="chip" data-pool="SP500">🏛 VOO / 標普500 (<span id="lblUsSp">0</span>)</button>
-      <button class="chip" data-pool="SOXX">💎 SOXX 半導體 (<span id="lblUsSoxx">0</span>)</button>
-      <button class="chip" data-pool="BOTH">⚡ 雙池交集</button>
-    </div>
-
-    <div class="sector-bar">
-      <label class="sector-lbl" for="usSectorSelect">🏭 產業類別</label>
-      <select id="usSectorSelect" class="sector-select">
-        <option value="ALL">全部產業類別</option>
-      </select>
-      <button id="btnClearUsSector" class="sector-reset" type="button">重置</button>
+    <div class="filter-panel">
+      <div class="filter-grid-2">
+        <div class="filter-field">
+          <label class="filter-lbl" for="selUsPool">🏛 候選池</label>
+          <select id="selUsPool" class="filter-select"></select>
+        </div>
+        <div class="filter-field">
+          <label class="filter-lbl" for="usSectorSelect">🏭 產業類別</label>
+          <select id="usSectorSelect" class="filter-select">
+            <option value="ALL">全部產業類別</option>
+          </select>
+        </div>
+      </div>
+      <div class="filter-grid-2">
+        <div class="filter-field">
+          <label class="filter-lbl" for="selUsFilter">🎯 篩選條件</label>
+          <select id="selUsFilter" class="filter-select"></select>
+        </div>
+        <div class="filter-field">
+          <label class="filter-lbl" for="selUsSort">↕ 排序方式</label>
+          <select id="selUsSort" class="filter-select">
+            <option value="vcp_first">VCP 優先</option>
+            <option value="rs_desc">RS 強度 ↓</option>
+            <option value="chg_desc">單日漲跌 ↓</option>
+            <option value="ret3m_desc">3M 動能 ↓</option>
+            <option value="hi52_near">距52週高 ↑</option>
+            <option value="dv_desc">日成交額 ↓</option>
+            <option value="weak_desc">⚠️ 轉弱警戒分數 ↓</option>
+          </select>
+        </div>
+      </div>
+      <div class="filter-foot">
+        <span>符合結果：<strong id="cntUsFiltered" class="num" style="color:var(--accent);">0</strong> 檔</span>
+        <button id="btnResetUs" class="filter-reset-btn" type="button">↺ 重置篩選</button>
+      </div>
     </div>
     <div id="usSectorSummary" class="sector-summary"></div>
-
-    <div id="vcpFilterUs" class="chip-row">
-      <button class="chip active" data-vcp="all">全部狀態</button>
-      <button class="chip vcp-hot" data-vcp="breakout">🔥 僅看 VCP 突破</button>
-      <button class="chip vcp-watch" data-vcp="active">🎯 突破＋蓄勢</button>
-      <button class="chip" data-vcp="stage2">📈 Stage 2 多頭</button>
-      <button class="chip" data-vcp="watch_only">★ 自選美股</button>
-    </div>
-
-    <div id="sortRowUs" class="chip-row">
-      <button class="chip sm active" data-sort="vcp_first">VCP 優先</button>
-      <button class="chip sm" data-sort="rs_desc">RS 強度 ↓</button>
-      <button class="chip sm" data-sort="chg_desc">單日漲跌 ↓</button>
-      <button class="chip sm" data-sort="ret3m_desc">3M 動能 ↓</button>
-      <button class="chip sm" data-sort="hi52_near">距52週高 ↑</button>
-      <button class="chip sm" data-sort="dv_desc">日成交額 ↓</button>
-    </div>
 
     <div id="listUs" class="stock-list"></div>
     <button id="btnUsLoadMore" class="load-more-btn" type="button" style="display:none;">載入更多美股標的</button>
@@ -843,6 +1040,8 @@ tr:last-child td { border-bottom: none; }
       <div class="cfg-row"><span class="muted">台股 (data.json)</span><strong id="cfgTwStatus">預覽範例模式</strong></div>
       <div class="cfg-row"><span class="muted">台股日期 / 來源</span><span id="cfgTwSrc" class="num" style="text-align:right;max-width:65%;">-</span></div>
       <div class="cfg-row"><span class="muted">主動 ETF 最新日</span><span id="cfgEtfDate" class="num">-</span></div>
+      <div class="cfg-row"><span class="muted">台股全市場 (tw_all)</span><strong id="cfgTwAllStatus">預覽範例模式</strong></div>
+      <div class="cfg-row"><span class="muted">全市場日期 / 檔數</span><span id="cfgTwAllSrc" class="num" style="text-align:right;max-width:65%;">-</span></div>
       <div class="cfg-row"><span class="muted">美股 (us_data.json)</span><strong id="cfgUsStatus">預覽範例模式</strong></div>
       <div class="cfg-row"><span class="muted">美股日期 / 樣本</span><span id="cfgUsSrc" class="num" style="text-align:right;max-width:65%;">-</span></div>
     </div>
@@ -853,13 +1052,17 @@ tr:last-child td { border-bottom: none; }
       <input id="inpJsonUrl" class="cfg-input num" type="text" placeholder="./data.json">
       <label class="muted" style="font-size:12px;display:block;margin-top:8px;">美股 JSON 網址（GitHub Pages 預設 <code>./us_data.json</code>）</label>
       <input id="inpUsJsonUrl" class="cfg-input num" type="text" placeholder="./us_data.json">
+      <label class="muted" style="font-size:12px;display:block;margin-top:8px;">台股全市場 JSON 網址（GitHub Pages 預設 <code>./tw_all_data.json</code>）</label>
+      <input id="inpTwAllJsonUrl" class="cfg-input num" type="text" placeholder="./tw_all_data.json">
       <div class="btn-row">
         <button id="btnSaveJsonUrl" class="btn primary" type="button">儲存並重讀雙檔</button>
         <button id="btnImportTwJson" class="btn" type="button">📂 匯入台股 JSON</button>
+        <button id="btnImportTwAllJson" class="btn" type="button">📂 匯入台股全市場</button>
         <button id="btnImportUsJson" class="btn" type="button">📂 匯入美股 JSON</button>
         <button id="btnResetDemo" class="btn danger" type="button">重置範例</button>
       </div>
       <input id="fileImportTw" type="file" accept=".json,application/json" style="display:none;">
+      <input id="fileImportTwAll" type="file" accept=".json,application/json" style="display:none;">
       <input id="fileImportUs" type="file" accept=".json,application/json" style="display:none;">
     </div>
 
@@ -942,13 +1145,17 @@ tr:last-child td { border-bottom: none; }
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 6-6"/></svg>
     <span>0050</span>
   </button>
+  <button class="nav-btn" data-tab="tab-tw-all" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/></svg>
+    <span>台股全</span>
+  </button>
   <button class="nav-btn" data-tab="tab-etf" type="button">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17h7M17.5 14v7"/></svg>
-    <span>主動 ETF</span>
+    <span>主動ETF</span>
   </button>
   <button class="nav-btn" data-tab="tab-us" type="button">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-    <span>美股 VCP</span>
+    <span>美股VCP</span>
   </button>
   <button class="nav-btn" data-tab="tab-heatmap" type="button">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="10" rx="1"/><rect x="13" y="3" width="8" height="6" rx="1"/><rect x="13" y="11" width="8" height="10" rx="1"/><rect x="3" y="15" width="8" height="6" rx="1"/></svg>
@@ -988,7 +1195,7 @@ tr:last-child td { border-bottom: none; }
     <div class="modal-tabs">
       <button class="mtab active" data-mtab="tech" type="button">📈 技術 / VCP</button>
       <button class="mtab" data-mtab="usdata" type="button" style="display:none;">📊 數據分析</button>
-      <button class="mtab" data-mtab="inst" type="button">🏦 法人 / ETF</button>
+      <button class="mtab" data-mtab="inst" type="button">🏦 法人 / 資券</button>
       <button class="mtab" data-mtab="fin" type="button">📑 季報</button>
       <button class="mtab" data-mtab="rev" type="button">📊 月營收</button>
     </div>
@@ -1010,6 +1217,7 @@ tr:last-child td { border-bottom: none; }
         <div id="maToggles" class="overlay-grid"></div>
         <div class="sub-h" style="margin-top:8px;margin-bottom:4px;">趨勢線與 VCP 圖層</div>
         <div id="ovToggles" class="overlay-grid"></div>
+        <div id="weakDiagCard" class="vcp-card"></div>
         <div id="vcpDiagCard" class="vcp-card"></div>
       </div>
 
@@ -1020,8 +1228,9 @@ tr:last-child td { border-bottom: none; }
         <div id="usAnalyticsBox"></div>
       </div>
 
-      <!-- TW Institutional / Active ETF -->
+      <!-- TW Institutional / Margin / Active ETF -->
       <div id="mp-inst" class="mpanel">
+        <div id="mMarginCard" class="vcp-card" style="margin-top:0;margin-bottom:12px;display:none;"></div>
         <div id="mActiveEtfBox" style="display:none;margin-bottom:12px;">
           <div class="sub-h" style="margin-top:0;">主動型 ETF 持股買賣明細</div>
           <div id="mActiveEtfList" class="cfg-card" style="padding:10px 12px;margin:0;"></div>
@@ -1062,15 +1271,19 @@ tr:last-child td { border-bottom: none; }
         <button id="pfMktTw" class="seg-btn active" type="button">🇹🇼 台股 (TWD)</button>
         <button id="pfMktUs" class="seg-btn" type="button">🇺🇸 美股 (USD)</button>
       </div>
-      <div class="form-grid-2">
-        <div>
-          <label class="form-lbl" for="pfSym">股票代號 *</label>
-          <input id="pfSym" class="cfg-input num" style="margin-top:0;text-transform:uppercase;" required placeholder="例 2330 / NVDA">
+      <div class="pf-ac-wrap">
+        <div class="form-grid-2">
+          <div>
+            <label class="form-lbl" for="pfSym">股票代號 * <span class="dim" style="font-weight:500;">(自動辨識台/美)</span></label>
+            <input id="pfSym" class="cfg-input num" style="margin-top:0;text-transform:uppercase;" autocomplete="off" required placeholder="例 8050 / AVGO">
+          </div>
+          <div>
+            <label class="form-lbl" for="pfName">股票名稱 * <span class="dim" style="font-weight:500;">(也可輸入搜尋)</span></label>
+            <input id="pfName" class="cfg-input" style="margin-top:0;" autocomplete="off" required placeholder="例 廣積 / 博通">
+          </div>
         </div>
-        <div>
-          <label class="form-lbl" for="pfName">股票名稱 *</label>
-          <input id="pfName" class="cfg-input" style="margin-top:0;" required placeholder="例 台積電 / NVIDIA">
-        </div>
+        <div id="pfSuggestBox" class="pf-suggest-box"></div>
+        <div id="pfAutoFillHint" class="pf-auto-bar"></div>
       </div>
       <div class="form-grid-2">
         <div>
@@ -1100,7 +1313,6 @@ tr:last-child td { border-bottom: none; }
       </div>
       <label class="form-lbl" for="pfRealized">累計股利 / 已實現損益 (原幣，選填)</label>
       <input id="pfRealized" class="cfg-input num" style="margin-top:0;" type="number" step="any" placeholder="預設 0，虧損可填負數">
-      <div id="pfAutoFillHint" class="small-note" style="color:var(--accent);display:none;"></div>
       <div class="btn-row" style="justify-content:flex-end;margin-top:14px;">
         <button id="btnCancelPfHold" class="btn" type="button">取消</button>
         <button class="btn primary" type="submit">儲存持股</button>
@@ -1209,6 +1421,7 @@ tr:last-child td { border-bottom: none; }
   ];
   var OV_DEFS = [
     { key: "vcpCurve", label: "VCP 收斂線", color: "#22d3ee", on: true },
+    { key: "weakLines", label: "前高／頸線", color: "#f43f5e", on: true },
     { key: "bb", label: "布林通道", color: "#818cf8", on: false },
     { key: "linreg", label: "線性回歸線", color: "#fbbf24", on: false },
     { key: "pivot", label: "樞紐／停損", color: "#ef4444", on: true }
@@ -1251,7 +1464,7 @@ tr:last-child td { border-bottom: none; }
     ["2883","凱基金","金融",18.4,1.66,38500,"range",210,0,34.5,0.52,72,12.8],
     ["2887","台新金","金融",18.9,-0.53,27400,"range",195,0,36.2,0.41,67,6.4],
     ["2801","彰銀","金融",18.6,0.00,11800,"range",115,0,38.0,0.32,39,3.8],
-    ["2002","中鋼","鋼鐵",21.4,-1.38,28900,"range",890,5.2,1.1,0.08,302,-6.5],
+    ["2002","中鋼","鋼鐵",21.4,-3.18,48900,"weak_mtop",890,5.2,1.1,0.08,302,-6.5],
     ["2609","陽明","航運",74.8,2.19,31200,"range",580,29.5,24.8,4.25,198,18.2],
     ["2615","萬海","航運",91.2,2.70,22400,"range",460,28.1,23.2,3.85,156,24.5],
     ["2207","和泰車","汽車",612.0,-0.65,680,"range",690,17.2,5.8,10.2,232,2.1],
@@ -1259,8 +1472,8 @@ tr:last-child td { border-bottom: none; }
     ["3045","台灣大","電信",112.0,0.45,7600,"range",492,19.8,11.2,1.28,166,4.2],
     ["4904","遠傳","電信",89.6,0.22,6100,"range",265,33.5,16.8,0.92,89,5.5],
     ["2301","光寶科","電源AI",118.5,1.72,14800,"range",372,22.4,10.8,1.52,126,9.5],
-    ["5871","中租-KY","租賃",132.0,-1.49,8900,"range",255,62.0,28.5,3.68,86,-4.2],
-    ["1301","台塑","塑化",42.5,-1.85,19800,"range",505,6.8,0.4,0.12,168,-8.4],
+    ["5871","中租-KY","租賃",132.0,-3.49,18900,"weak_mtop",255,62.0,28.5,3.68,86,-4.2],
+    ["1301","台塑","塑化",42.5,-3.65,36800,"weak_mtop",505,6.8,0.4,0.12,168,-8.4],
     ["1303","南亞","塑化電子",41.8,-1.18,16500,"range",645,10.2,2.1,0.38,216,-3.2],
     ["1326","台化","塑化",36.9,-1.60,15200,"range",840,5.5,0.2,0.09,282,-7.1],
     ["1101","台泥","水泥綠能",32.4,-0.92,18400,"range",395,18.2,7.5,0.42,134,4.8],
@@ -1330,7 +1543,7 @@ tr:last-child td { border-bottom: none; }
     ["CRWD","CrowdStrike","資訊科技 (IT)",["SP500","VOO"],false,402.80,0.38,2950000,"vcp_watch",6.4,18.5,27.2,35.6,88,2.70],
     ["AAPL","Apple","資訊科技 (IT)",["SP500","VOO"],false,254.30,0.31,42100000,"trend_no_vcp",3.2,8.4,15.6,22.4,72,1.35],
     ["MSFT","Microsoft","資訊科技 (IT)",["SP500","VOO"],false,458.60,-0.45,19800000,"trend_no_vcp",1.8,5.9,10.2,16.8,61,1.42],
-    ["AMD","AMD","資訊科技 (IT)",["SP500","VOO","SOXX"],false,148.20,-1.15,38200000,"range",-2.4,-4.2,-8.5,4.2,32,3.45],
+    ["AMD","AMD","資訊科技 (IT)",["SP500","VOO","SOXX"],false,148.20,-3.85,78200000,"weak_mtop",-2.4,-4.2,-8.5,4.2,32,3.45],
     ["MU","Micron Tech","資訊科技 (IT)",["SP500","VOO","SOXX"],false,112.40,1.42,21400000,"range",3.5,8.1,-4.2,12.5,52,3.80],
     ["AMAT","Applied Materials","資訊科技 (IT)",["SP500","VOO","SOXX"],false,196.80,0.48,5800000,"range",1.4,4.5,-6.1,11.2,48,2.75],
     ["QCOM","Qualcomm","資訊科技 (IT)",["SP500","VOO","SOXX"],false,172.50,-0.32,7400000,"range",0.8,3.2,-5.4,9.8,45,2.50],
@@ -1348,7 +1561,7 @@ tr:last-child td { border-bottom: none; }
     ["BRK-B","Berkshire Hathaway","金融",["SP500","VOO"],false,468.90,0.18,3480000,"trend_no_vcp",2.3,7.2,14.8,26.1,74,1.08],
     ["LLY","Eli Lilly","醫療保健",["SP500","VOO"],false,842.00,-0.64,2800000,"range",-1.8,1.2,4.5,24.6,58,2.15],
     ["ISRG","Intuitive Surgical","醫療保健",["SP500","VOO"],false,542.80,2.78,1950000,"vcp_breakout",7.4,16.8,28.4,48.2,90,2.10],
-    ["UNH","UnitedHealth","醫療保健",["SP500","VOO"],false,518.40,-0.92,3620000,"range",-3.1,-2.4,2.8,3.5,38,1.72],
+    ["UNH","UnitedHealth","醫療保健",["SP500","VOO"],false,518.40,-3.42,8620000,"weak_mtop",-3.1,-2.4,2.8,3.5,38,1.72],
     ["GE","GE Aerospace","工業",["SP500","VOO"],false,182.40,1.15,5240000,"trend_no_vcp",4.6,12.4,21.0,44.8,83,2.05],
     ["CAT","Caterpillar","工業",["SP500","VOO"],false,388.20,0.42,2410000,"range",1.8,8.5,15.2,24.6,70,1.88],
     ["WMT","Walmart","必需消費",["SP500","VOO"],false,94.20,0.55,14800000,"trend_no_vcp",4.2,14.5,29.8,56.2,90,1.25],
@@ -1361,6 +1574,43 @@ tr:last-child td { border-bottom: none; }
     ["FCX","Freeport-McMoRan","原物料",["SP500","VOO"],false,46.20,1.45,11200000,"range",2.4,6.2,3.1,10.8,53,2.85],
     ["EQIX","Equinix","房地產",["SP500","VOO"],false,948.50,1.26,520000,"vcp_watch",4.8,13.6,22.4,20.8,80,1.68],
     ["PLD","Prologis","房地產",["SP500","VOO"],false,114.80,-0.42,3680000,"range",-1.4,2.1,5.4,4.2,42,1.74]
+  ];
+
+
+  // Non-0050 TWSE + TPEx + ETF Demo representatives (merged with 0050 before tw_all_data.json loads)
+  // [code, name, market, sector, isEtf, price, chgPct, volLots, pat, trustLots, r3m, rsRank]
+  var BASE_TW_EXTRA_DEMO = [
+    ["1519","華城","TWSE","重電",false,695.0,4.51,14820,"vcp_breakout",1260,24.8,95],
+    ["8050","廣積","TPEx","工業電腦",false,86.5,1.76,2480,"vcp_watch",140,12.4,78],
+    ["3293","鈊象","TPEx","遊戲文創",false,988.0,3.89,4250,"vcp_breakout",840,21.5,93],
+    ["3653","健策","TWSE","AI散熱",false,1485.0,4.21,3120,"vcp_breakout",520,26.2,96],
+    ["2059","川湖","TWSE","伺服器滑軌",false,1620.0,3.52,2480,"vcp_breakout",460,22.1,94],
+    ["5274","信驊","TPEx","伺服器IC",false,4280.0,2.88,480,"vcp_watch",120,18.4,91],
+    ["3529","力旺","TPEx","矽智財IP",false,2960.0,1.02,910,"vcp_watch",210,16.5,88],
+    ["3324","雙鴻","TPEx","AI散熱",false,712.0,0.85,6850,"vcp_watch",540,15.2,86],
+    ["2368","金像電","TWSE","AI PCB",false,258.5,3.40,19200,"vcp_breakout",1650,23.0,92],
+    ["6274","台燿","TPEx","銅箔基板",false,198.0,0.51,11400,"vcp_watch",780,14.8,85],
+    ["3131","弘塑","TPEx","CoWoS設備",false,1690.0,1.20,1320,"vcp_watch",185,19.6,90],
+    ["6640","均華","TPEx","先進封裝",false,845.0,0.72,2150,"vcp_watch",140,17.2,87],
+    ["3583","辛耘","TWSE","半導體設備",false,438.0,2.34,5420,"trend_no_vcp",410,15.8,84],
+    ["6515","穎崴","TWSE","測試介面",false,1195.0,1.70,1180,"trend_no_vcp",160,14.1,82],
+    ["1513","中興電","TWSE","重電",false,172.5,1.47,16400,"trend_no_vcp",620,11.2,76],
+    ["2449","京元電子","TWSE","AI測試",false,134.0,2.29,34800,"trend_no_vcp",2280,16.4,83],
+    ["2376","技嘉","TWSE","AI伺服器",false,296.0,1.37,15200,"trend_no_vcp",980,10.5,74],
+    ["3443","創意","TWSE","ASIC設計",false,1380.0,-3.72,6860,"weak_mtop",-240,4.2,52],
+    ["3037","欣興","TWSE","ABF載板",false,164.5,-3.90,56400,"weak_mtop",-680,-3.5,38],
+    ["8299","群聯","TPEx","NAND控制",false,528.0,1.15,4920,"range",310,6.8,61],
+    ["6488","環球晶","TPEx","矽晶圓",false,412.0,-1.20,3840,"range",-420,-6.2,32],
+    ["5347","世界","TPEx","晶圓代工",false,104.5,-0.48,18600,"range",-350,2.1,48],
+    ["3105","穩懋","TPEx","化合物半導體",false,128.0,-1.54,7400,"range",-210,-8.4,28],
+    ["6446","藥華藥","TWSE","生技新藥",false,648.0,1.89,3250,"trend_no_vcp",390,13.6,79],
+    ["4966","譜瑞-KY","TPEx","高速傳輸",false,768.0,0.66,1120,"range",85,5.4,56],
+    ["2404","漢唐","TWSE","無塵室工程",false,418.0,1.21,3680,"trend_no_vcp",490,12.8,78],
+    ["6139","亞翔","TWSE","無塵室工程",false,268.0,2.68,8950,"vcp_watch",720,17.5,89],
+    ["0050","元大台灣50","TWSE","台股ETF",true,205.5,0.49,18500,"trend_no_vcp",0,9.8,71],
+    ["006208","富邦台50","TWSE","台股ETF",true,118.4,0.51,14200,"trend_no_vcp",0,10.1,72],
+    ["00878","國泰永續高股息","TWSE","台股ETF",true,22.85,0.22,62000,"range",0,3.2,49],
+    ["00981A","主動統一台股增長","TWSE","台股ETF",true,12.68,1.12,28400,"trend_no_vcp",0,14.2,80]
   ];
 
   var DEFAULT_ACTIVE_ETFS = {
@@ -1384,6 +1634,16 @@ tr:last-child td { border-bottom: none; }
     activeEtfUnion: [],
     trustTopBuy: [],
     lazyCacheTw: {},
+
+    twAllMode: "demo",
+    twAllDate: "2026-12-22",
+    twAllUpdatedAt: "範例基準（非即時）",
+    twAllSource: "內建全市場預覽（80 檔上市櫃＋ETF 代表）",
+    twAllMeta: null,
+    twAllMap: {},
+    twAllList: [],
+    twAllLimit: 60,
+    twAllMkt: "ALL_STK", twAllVcp: "all", twAllSort: "vcp_first", searchTwAll: "",
 
     usMode: "demo",
     usDate: "2026-12-22",
@@ -1410,6 +1670,7 @@ tr:last-child td { border-bottom: none; }
     watchlistUs: safeGet("twa_watch_us", ["NVDA","AVGO","SOXX","VOO"]),
     jsonUrl: safeGet("twa_json_url", "./data.json"),
     usJsonUrl: safeGet("twa_us_json_url", "./us_data.json"),
+    twAllJsonUrl: safeGet("twa_tw_all_json_url", "./tw_all_data.json"),
     colorScheme: safeGet("twa_color", "tw"),
     twseFallback: safeGet("twa_twse_fb", false),
     proxyMode: safeGet("twa_proxy", "corsproxy"),
@@ -1474,6 +1735,14 @@ tr:last-child td { border-bottom: none; }
       for (i = 216; i < 242; i++) { u = (i - 216) / 25; closes[i] = pivW * (1 - 0.095 * Math.sin(Math.PI * u) + (rng() - 0.5) * 0.008); vols[i] = Math.round(baseVol * (1.4 - 0.35 * u) * (0.85 + rng() * 0.25)); }
       for (i = 242; i < 259; i++) { u = (i - 242) / 17; closes[i] = pivW * (0.99 - 0.038 * Math.sin(Math.PI * u) + (rng() - 0.5) * 0.004); vols[i] = Math.round(baseVol * 0.9 * (0.8 + rng() * 0.25)); }
       closes[259] = endP; vols[259] = baseVol;
+    } else if (pat === "weak_mtop") {
+      var neck = endP * 1.045, pk1 = endP * 1.18, pk2 = endP * 1.215, spW2 = endP * 0.85;
+      for (i = 0; i < 195; i++) { t = i / 194; closes[i] = spW2 * (1 + (pk1 * 0.92 / spW2 - 1) * t) * (1 + Math.sin(i * 0.14) * 0.025 + (rng() - 0.5) * 0.018); vols[i] = Math.round(baseVol * (0.42 + rng() * 0.25)); }
+      for (i = 195; i < 216; i++) { u = (i - 195) / 20; closes[i] = pk1 * (0.92 + 0.08 * u) + (rng() - 0.5) * endP * 0.008; vols[i] = Math.round(baseVol * (0.48 + rng() * 0.22)); }
+      for (i = 216; i < 235; i++) { u = (i - 216) / 18; closes[i] = pk1 - (pk1 - neck) * u + (rng() - 0.5) * endP * 0.008; vols[i] = Math.round(baseVol * (0.44 + rng() * 0.2)); }
+      for (i = 235; i < 252; i++) { u = (i - 235) / 16; closes[i] = neck + (pk2 - neck) * u + (rng() - 0.5) * endP * 0.008; vols[i] = Math.round(baseVol * (0.50 + rng() * 0.22)); }
+      for (i = 252; i < 259; i++) { u = (i - 252) / 7; closes[i] = pk2 - (pk2 - endP * 1.035) * u; vols[i] = Math.round(baseVol * (0.85 + rng() * 0.35)); }
+      closes[259] = endP; vols[259] = baseVol;
     } else if (pat === "trend_no_vcp") {
       var spT = endP * 0.68;
       for (i = 0; i < n - 1; i++) { t = i / (n - 1); closes[i] = spT * (1 + (endP / spT - 1) * t) * (1 + Math.sin(i * 0.11) * 0.045 + Math.cos(i * 0.05) * 0.02 + (rng() - 0.5) * 0.02); vols[i] = Math.round(baseVol * (0.75 + rng() * 0.5)); }
@@ -1491,6 +1760,7 @@ tr:last-child td { border-bottom: none; }
       if (i === n - 1 && stock.changePct !== undefined) { pc = endP / (1 + stock.changePct / 100); c = endP; }
       var o = Math.round(pc * (1 + (rng() - 0.5) * 0.014) * 100) / 100;
       if (i === n - 1 && pat === "vcp_breakout") o = Math.round(pc * 1.005 * 100) / 100;
+      if (i >= n - 3 && pat === "weak_mtop") o = Math.round(Math.max(pc, c * 1.028) * 100) / 100;
       var h = Math.round(Math.max(o, c) * (1 + 0.003 + rng() * 0.012) * 100) / 100;
       var l = Math.round(Math.min(o, c) * (1 - 0.003 - rng() * 0.012) * 100) / 100;
       ohlc.push({ date: dates[i], open: o, high: h, low: l, close: c, volume: vols[i] });
@@ -1671,6 +1941,252 @@ tr:last-child td { border-bottom: none; }
     };
   }
 
+
+  function computeTwSignals(ohlc) {
+    var n = ohlc ? ohlc.length : 0;
+    if (n < 22) return { maBull: false, ma5Riding: false, volBreakout: false, ma5: null, ma5Bias: null, volRatio20: null };
+    var closes = ohlc.map(function(b) { return b.close; });
+    var vols = ohlc.map(function(b) { return b.volume; });
+    var ma5 = calcSMA(closes, 5), ma10 = calcSMA(closes, 10), ma20 = calcSMA(closes, 20), ma60 = calcSMA(closes, 60), vma20 = calcSMA(vols, 20);
+    var lb = ohlc[n - 1], c = closes[n - 1], pc = closes[n - 2];
+    var m5 = ma5[n - 1], m10 = ma10[n - 1], m20 = ma20[n - 1], m60 = ma60[n - 1];
+    var m20Prev5 = n >= 26 ? ma20[n - 6] : null;
+    var maBull = !!(m5 && m10 && m20 && m60 && c > m5 && m5 > m10 && m10 > m20 && m20 > m60 && (!m20Prev5 || m20 > m20Prev5));
+    var ma5Bias = (m5 && m5 > 0) ? Math.round((c / m5 - 1) * 10000) / 100 : null;
+    var ma5Up3 = !!(ma5[n - 1] && ma5[n - 2] && ma5[n - 3] && ma5[n - 1] > ma5[n - 2] && ma5[n - 2] > ma5[n - 3]);
+    var above5 = 0;
+    for (var i = n - 5; i < n; i++) { if (ma5[i] != null && closes[i] >= ma5[i] * 0.995) above5++; }
+    var ma5Riding = !!(m5 && c >= m5 && ma5Up3 && above5 >= 4 && ma5Bias !== null && ma5Bias >= -0.5 && ma5Bias <= 6.5);
+    var chgPct = pc > 0 ? ((c - pc) / pc * 100) : 0;
+    var v20 = vma20[n - 1] || 0;
+    var vr20 = v20 > 0 ? Math.round(vols[n - 1] / v20 * 100) / 100 : null;
+    var volBreakout = !!(c > lb.open && chgPct >= 4.0 && vr20 !== null && vr20 >= 2.0);
+    return { maBull: maBull, ma5Riding: ma5Riding, volBreakout: volBreakout, ma5: m5 ? Math.round(m5 * 100) / 100 : null, ma5Bias: ma5Bias, volRatio20: vr20 };
+  }
+
+
+  function computeWeaknessSignals(ohlc, trustStreak, foreignStreak) {
+    trustStreak = Number(trustStreak || 0);
+    foreignStreak = Number(foreignStreak || 0);
+    var base = {
+      isWeak: false, level: "none", score: 0,
+      falseBreakout: false, necklineBreak: false, maBear: false, maBearAlign: false, volDump: false, instSell: false,
+      priorHigh: null, priorHighDate: null, neckline: null, necklineDate: null,
+      dumpDate: null, dumpVolRatio: null, ma20: null, ma60: null, tags: [], reasons: []
+    };
+    var n = ohlc ? ohlc.length : 0;
+    if (n < 35) return base;
+    var closes = ohlc.map(function(b) { return b.close; });
+    var highs = ohlc.map(function(b) { return b.high; });
+    var lows = ohlc.map(function(b) { return b.low; });
+    var vols = ohlc.map(function(b) { return b.volume; });
+    var lastC = closes[n - 1], i;
+    var ma5 = calcSMA(closes, 5), ma10 = calcSMA(closes, 10), ma20 = calcSMA(closes, 20), ma60 = calcSMA(closes, 60), vma20 = calcSMA(vols, 20);
+    var m5 = ma5[n - 1], m10 = ma10[n - 1], m20 = ma20[n - 1], m60 = ma60[n - 1];
+    var m20Prev5 = n >= 26 ? ma20[n - 6] : null;
+
+    // 1. 突破前高失敗 / 2B 假突破
+    var pStart = Math.max(0, n - 65), pEnd = Math.max(pStart + 5, n - 10);
+    var priorHigh = null, priorHighDate = null;
+    if (pEnd > pStart) {
+      var phIdx = pStart;
+      for (i = pStart + 1; i < pEnd; i++) { if (highs[i] > highs[phIdx]) phIdx = i; }
+      priorHigh = Math.round(highs[phIdx] * 100) / 100;
+      priorHighDate = ohlc[phIdx].date;
+    }
+    var recMaxH = 0;
+    for (i = Math.max(0, n - 10); i < n; i++) { if (highs[i] > recMaxH) recMaxH = highs[i]; }
+    var falseBreakout = !!(priorHigh && priorHigh > 0 && recMaxH >= priorHigh * 1.003 && lastC < priorHigh * 0.992 && lastC < recMaxH * 0.968);
+
+    // 2. 跌破頸線 (ZigZag 3% 波段低點或箱型支撐跌破)
+    var neckPrice = null, neckDate = null, neckBreak = false;
+    var winStart = Math.max(0, n - 90), swings = findSwings(ohlc.slice(winStart), 0.03), candNecks = [];
+    for (var si = 0; si < swings.length; si++) {
+      if (swings[si].type !== "L") continue;
+      var gi = winStart + swings[si].idx;
+      if (gi < n - 65 || gi > n - 5) continue;
+      var hasPrevH = false, hasNextH = false;
+      for (var j = 0; j < si; j++) { if (swings[j].type === "H") { hasPrevH = true; break; } }
+      for (j = si + 1; j < swings.length; j++) { if (swings[j].type === "H") { hasNextH = true; break; } }
+      if (hasPrevH && hasNextH) candNecks.push({ gi: gi, sp: swings[si].price, prio: 2 });
+      else if (hasPrevH) candNecks.push({ gi: gi, sp: swings[si].price, prio: 1 });
+    }
+    candNecks.sort(function(a, b) { return (b.prio - a.prio) || (b.gi - a.gi); });
+    for (i = 0; i < candNecks.length; i++) {
+      var cn = candNecks[i], rec15MaxC = 0;
+      for (var k = Math.max(0, n - 15); k < n - 1; k++) { if (closes[k] > rec15MaxC) rec15MaxC = closes[k]; }
+      if (rec15MaxC >= cn.sp * 1.015) {
+        neckPrice = Math.round(cn.sp * 100) / 100;
+        neckDate = ohlc[cn.gi].date;
+        if (lastC < cn.sp * 0.992) neckBreak = true;
+        break;
+      }
+    }
+    if (!neckBreak && n >= 45) {
+      var bStart = Math.max(0, n - 55), bEnd = n - 8, blIdx = bStart;
+      for (i = bStart + 1; i < bEnd; i++) { if (lows[i] < lows[blIdx]) blIdx = i; }
+      var boxLow = lows[blIdx], rec12MaxC = 0;
+      for (i = Math.max(0, n - 12); i < n - 1; i++) { if (closes[i] > rec12MaxC) rec12MaxC = closes[i]; }
+      if (boxLow > 0 && rec12MaxC >= boxLow * 1.04 && lastC < boxLow * 0.99) {
+        neckPrice = Math.round(boxLow * 100) / 100;
+        neckDate = ohlc[blIdx].date;
+        neckBreak = true;
+      }
+    }
+
+    // 3. 跌破月季線／均線空頭
+    var maBear = !!(m20 != null && m60 != null && lastC < m20 && lastC < m60 && m20Prev5 != null && m20 < m20Prev5 && ((m5 != null && m5 < m20) || m20 < m60));
+    var maBearAlign = !!(m5 != null && m10 != null && m20 != null && m60 != null && lastC < m5 && m5 < m10 && m10 < m20 && m20 < m60);
+
+    // 4. 近 3 日爆量長黑／出貨日
+    var volDump = false, dumpDate = null, dumpVr = null;
+    for (var off = 1; off <= 3; off++) {
+      var idx = n - off; if (idx < 1) continue;
+      var b = ohlc[idx], pc = closes[idx - 1], v20i = vma20[idx] || 0;
+      if (pc <= 0 || v20i <= 0) continue;
+      var dpct = (b.close - pc) / pc * 100, vr = b.volume / v20i, midB = (b.open + b.close) / 2;
+      if (b.close < b.open && dpct <= -3.0 && vr >= 1.6 && lastC <= midB) {
+        volDump = true; dumpDate = b.date; dumpVr = Math.round(vr * 100) / 100; break;
+      }
+    }
+
+    // 5. 法人連賣
+    var instSell = (trustStreak <= -3 || foreignStreak <= -3);
+
+    var score = 0, tags = [], reasons = [];
+    if (neckBreak) { score += 35; tags.push("破頸線"); reasons.push("收盤 " + lastC.toFixed(2) + " 跌破頸線 " + neckPrice.toFixed(2) + "（" + neckDate + "），頭部成型"); }
+    if (falseBreakout) { score += 30; tags.push("假突破"); reasons.push("近 10 日突破前高 " + priorHigh.toFixed(2) + "（" + priorHighDate + "）後跌回下方（2B 反轉）"); }
+    if (maBear) {
+      score += 25;
+      if (maBearAlign) { score += 10; tags.push("空頭排列"); reasons.push("均線空頭排列且跌破月線 " + m20.toFixed(2) + "／季線 " + m60.toFixed(2)); }
+      else { tags.push("破月季線"); reasons.push("股價跌破月線 " + m20.toFixed(2) + " 與季線 " + m60.toFixed(2) + " 且月線下彎"); }
+    }
+    if (volDump) { score += 20; tags.push("爆量長黑"); reasons.push(dumpDate + " 爆量長黑出貨（量比 " + dumpVr.toFixed(1) + "x），尚未站回黑K中值"); }
+    if (instSell) {
+      score += 15; tags.push("法人連賣");
+      var ps = [];
+      if (trustStreak <= -3) ps.push("投信連賣 " + Math.abs(trustStreak) + " 日");
+      if (foreignStreak <= -3) ps.push("外資連賣 " + Math.abs(foreignStreak) + " 日");
+      reasons.push(ps.join("／") + "，籌碼鬆動");
+    }
+    score = Math.min(100, score);
+    var level = score >= 55 ? "high" : (score >= 30 ? "warn" : "none");
+    return {
+      isWeak: score >= 30, level: level, score: score,
+      falseBreakout: falseBreakout, necklineBreak: neckBreak, maBear: maBear, maBearAlign: maBearAlign, volDump: volDump, instSell: instSell,
+      priorHigh: priorHigh, priorHighDate: priorHighDate, neckline: neckPrice, necklineDate: neckDate,
+      dumpDate: dumpDate, dumpVolRatio: dumpVr,
+      ma20: m20 != null ? Math.round(m20 * 100) / 100 : null, ma60: m60 != null ? Math.round(m60 * 100) / 100 : null,
+      tags: tags, reasons: reasons
+    };
+  }
+
+  function makeDemoWeakness(s, pat, isUs) {
+    if (pat !== "weak_mtop") {
+      var instSell = (!isUs) && ((s.trustStreak || 0) <= -3 || (s.foreignStreak || 0) <= -3);
+      return {
+        isWeak: false, level: "none", score: instSell ? 15 : 0,
+        falseBreakout: false, necklineBreak: false, maBear: false, maBearAlign: false, volDump: false, instSell: instSell,
+        priorHigh: null, priorHighDate: null, neckline: null, necklineDate: null, dumpDate: null, dumpVolRatio: null,
+        ma20: null, ma60: null, tags: instSell ? ["法人連賣"] : [], reasons: []
+      };
+    }
+    var p = Number(s.price || 100), neck = Math.round(p * 1.045 * 100) / 100, ph = Math.round(p * 1.18 * 100) / 100;
+    var tags = ["破頸線", "假突破", "破月季線", "爆量長黑"];
+    var reasons = [
+      "收盤 " + p.toFixed(2) + " 跌破頸線 " + neck.toFixed(2) + "，頭部成型",
+      "近 10 日突破前高 " + ph.toFixed(2) + " 後跌回下方（2B 反轉）",
+      "股價跌破月線與季線且月線下彎",
+      "近 3 日出現爆量長黑出貨（量比 2.1x）"
+    ];
+    return {
+      isWeak: true, level: "high", score: 100,
+      falseBreakout: true, necklineBreak: true, maBear: true, maBearAlign: false, volDump: true, instSell: !isUs,
+      priorHigh: ph, priorHighDate: "2026-11-18", neckline: neck, necklineDate: "2026-12-03",
+      dumpDate: "2026-12-22", dumpVolRatio: 2.1, ma20: Math.round(p * 1.08 * 100) / 100, ma60: Math.round(p * 1.06 * 100) / 100,
+      tags: tags, reasons: reasons
+    };
+  }
+
+  function matchWeakFilter(wk, filterKey) {
+    wk = wk || {};
+    if (filterKey === "weak_any") return !!wk.isWeak;
+    if (filterKey === "weak_high") return wk.level === "high";
+    if (filterKey === "weak_fb") return !!wk.falseBreakout;
+    if (filterKey === "weak_neck") return !!wk.necklineBreak;
+    if (filterKey === "weak_neck_fb") return !!(wk.falseBreakout || wk.necklineBreak);
+    if (filterKey === "weak_ma") return !!wk.maBear;
+    if (filterKey === "weak_dump") return !!wk.volDump;
+    if (filterKey === "weak_inst") return !!wk.instSell;
+    return false;
+  }
+
+  function renderWeakBadges(wk) {
+    if (!wk || (!wk.isWeak && !wk.falseBreakout && !wk.necklineBreak)) return "";
+    var out = [];
+    var lvlCls = wk.level === "high" ? "high" : "warn";
+    var lvlTxt = wk.level === "high" ? ("🔴 轉空警戒 " + wk.score + "分") : ("📉 轉弱警戒 " + wk.score + "分");
+    out.push('<span class="weak-tag ' + lvlCls + ' num">' + lvlTxt + '</span>');
+    if (wk.necklineBreak) out.push('<span class="weak-tag high">🔻 破頸線' + (wk.neckline ? ' ' + wk.neckline : '') + '</span>');
+    if (wk.falseBreakout) out.push('<span class="weak-tag warn">⚠️ 假突破' + (wk.priorHigh ? ' ' + wk.priorHigh : '') + '</span>');
+    if (wk.maBear) out.push('<span class="weak-tag sub">' + (wk.maBearAlign ? "🐻 空頭排列" : "🐻 破月季線") + '</span>');
+    if (wk.volDump) out.push('<span class="weak-tag sub">💣 爆量長黑' + (wk.dumpVolRatio ? ' ' + wk.dumpVolRatio + 'x' : '') + '</span>');
+    if (wk.instSell) out.push('<span class="weak-tag sub">📤 法人連賣</span>');
+    return '<div class="sig-row">' + out.join("") + '</div>';
+  }
+
+  function makeDemoChipMeta(code, pat, chgPct, vol, trustHint) {
+    var rng = makeRng(hashSeed(code + "_chip_v7"));
+    var isHot = pat === "vcp_breakout" || pat === "vcp_watch";
+    var isUp = pat !== "range";
+    var isWeakDemo = pat === "weak_mtop";
+    var trustStk = isWeakDemo ? -4 : (trustHint > 0 ? (2 + Math.floor(rng() * 5)) : (isHot ? (2 + Math.floor(rng() * 5)) : (isUp && rng() > 0.5 ? (1 + Math.floor(rng() * 3)) : -Math.floor(rng() * 3))));
+    var fornStk = isWeakDemo ? -3 : (isHot ? (2 + Math.floor(rng() * 5)) : (isUp && rng() > 0.45 ? (1 + Math.floor(rng() * 4)) : -Math.floor(rng() * 3)));
+    var mb = Math.max(120, Math.round((vol || 4000) * (0.6 + rng() * 1.8)));
+    var sr = isHot ? Math.round((12 + rng() * 24) * 10) / 10 : Math.round((1.5 + rng() * 16) * 10) / 10;
+    var sb = Math.round(mb * sr / 100);
+    var margin = {
+      marginBal: mb, marginChg: Math.round((rng() - 0.45) * mb * 0.08),
+      shortBal: sb, shortChg: Math.round((rng() - 0.4) * Math.max(20, sb * 0.15)),
+      shortRatio: mb > 0 ? Math.round(sb / mb * 10000) / 100 : 0,
+      marginUtil: Math.round((6 + rng() * 38) * 10) / 10
+    };
+    var signals = {
+      maBull: isHot || (pat === "trend_no_vcp" && chgPct >= 0),
+      ma5Riding: (pat === "vcp_breakout" || pat === "vcp_watch" || (pat === "trend_no_vcp" && chgPct > 0.3)) && chgPct < 6.5,
+      volBreakout: chgPct >= 4.0,
+      ma5Bias: isHot ? Math.round((1.2 + rng() * 3.6) * 100) / 100 : Math.round((-1.5 + rng() * 4.5) * 100) / 100,
+      volRatio20: chgPct >= 4.0 ? Math.round((2.1 + rng() * 1.5) * 100) / 100 : Math.round((0.7 + rng() * 0.9) * 100) / 100
+    };
+    return { trustStreak: trustStk, foreignStreak: fornStk, margin: margin, signals: signals };
+  }
+
+  function renderTwSigBadges(s) {
+    var sg = s.signals || {}, mg = s.margin || {}, out = [];
+    if (sg.ma5Riding) out.push('<span class="sig-tag ma5">🚀 沿5MA' + (sg.ma5Bias != null ? ' +' + Number(sg.ma5Bias).toFixed(1) + '%' : '') + '</span>');
+    if (sg.maBull) out.push('<span class="sig-tag bull">📐 多頭排列</span>');
+    if (sg.volBreakout) out.push('<span class="sig-tag vol">💥 爆量長紅' + (sg.volRatio20 ? ' ' + Number(sg.volRatio20).toFixed(1) + 'x' : '') + '</span>');
+    if ((s.trustStreak || 0) >= 2) out.push('<span class="sig-tag trust num">🏦 投連買' + s.trustStreak + '日</span>');
+    if ((s.foreignStreak || 0) >= 2) out.push('<span class="sig-tag forn num">🌐 外連買' + s.foreignStreak + '日</span>');
+    if (mg && mg.shortRatio != null && mg.shortRatio >= 15) out.push('<span class="sig-tag sqz num">⚡ 券資比 ' + Number(mg.shortRatio).toFixed(1) + '%</span>');
+    return out.length ? ('<div class="sig-row">' + out.join("") + '</div>') : "";
+  }
+
+  function renderTwMarginStrip(s) {
+    var mg = s.margin;
+    var hasInst = (s.trustLots != null && Math.abs(s.trustLots) >= 1) || (s.foreignLots != null && Math.abs(s.foreignLots) >= 1);
+    if (!mg && !hasInst) return "";
+    var parts = [];
+    if (mg) {
+      parts.push('<span>融資 <strong>' + fmtLots(mg.marginBal) + '</strong>' + (mg.marginChg ? '(<span class="' + chgClass(mg.marginChg) + '">' + fmtSignedLots(mg.marginChg) + '</span>)' : '') + '</span>');
+      parts.push('<span>融券 <strong>' + fmtLots(mg.shortBal) + '</strong>' + (mg.shortChg ? '(<span class="' + chgClass(mg.shortChg) + '">' + fmtSignedLots(mg.shortChg) + '</span>)' : '') + '</span>');
+      if (mg.shortRatio != null) parts.push('<span>券資比 <strong class="' + (mg.shortRatio >= 15 ? "mg-hot" : "") + '">' + Number(mg.shortRatio).toFixed(1) + '%</strong></span>');
+    }
+    if (s.trustLots != null && Math.abs(s.trustLots) >= 1) parts.push('<span>投信 <strong class="' + chgClass(s.trustLots) + '">' + fmtSignedLots(s.trustLots) + '</strong></span>');
+    if (s.foreignLots != null && Math.abs(s.foreignLots) >= 1) parts.push('<span>外資 <strong class="' + chgClass(s.foreignLots) + '">' + fmtSignedLots(s.foreignLots) + '</strong></span>');
+    return parts.length ? ('<div class="mg-strip num">' + parts.join("") + '</div>') : "";
+  }
+
   // ====== Build Demo Data (TW & US) ======
   function buildDemoTw() {
     var map = {}, list50 = [];
@@ -1679,7 +2195,8 @@ tr:last-child td { border-bottom: none; }
       var vcp = pat === "vcp_breakout" ? { status: "breakout", label: "🔥 VCP 突破", stage2: true, contractions: ["-18.5%","-9.2%","-3.6%"], pivot: Math.round(price / 1.038 * 100) / 100, stopLoss: Math.round(price / 1.038 * 0.96 * 100) / 100, volRatio: 1.85 }
         : (pat === "vcp_watch" ? { status: "watch", label: "🎯 VCP 蓄勢", stage2: true, contractions: ["-19.0%","-9.5%","-3.8%"], pivot: Math.round(price / 0.985 * 100) / 100, stopLoss: Math.round(price / 0.985 * 0.955 * 100) / 100, volRatio: 0.48 }
         : { status: "none", label: "無 VCP 型態", stage2: pat === "trend_no_vcp", contractions: [], pivot: null, stopLoss: null, volRatio: 1.05 });
-      map[code] = { code: code, name: r[1], sector: r[2], price: price, close: price, change: Math.round((price - prev) * 100) / 100, changePct: pct, volume: r[5], vcp: vcp, _pattern: pat, _finBase: [r[7], r[8], r[9], r[10]], _revBase: [r[11], r[12]], _src: "demo" };
+      var dm0 = makeDemoChipMeta(code, pat, pct, r[5], 0);
+      map[code] = { code: code, name: r[1], sector: r[2], price: price, close: price, change: Math.round((price - prev) * 100) / 100, changePct: pct, volume: r[5], vcp: vcp, signals: dm0.signals, margin: dm0.margin, trustStreak: dm0.trustStreak, foreignStreak: dm0.foreignStreak, weakness: makeDemoWeakness({ price: price, trustStreak: dm0.trustStreak, foreignStreak: dm0.foreignStreak }, pat, false), _pattern: pat, _finBase: [r[7], r[8], r[9], r[10]], _revBase: [r[11], r[12]], _src: "demo" };
       list50.push(code);
     });
     state.stocksMap = map;
@@ -1713,7 +2230,7 @@ tr:last-child td { border-bottom: none; }
       map[sym] = {
         code: sym, name: r[1], sector: r[2], pools: r[3], isEtf: r[4],
         price: price, close: price, change: Math.round((price - prev) * 100) / 100, changePct: pct, volume: r[7],
-        dataDate: "2026-12-22", vcp: vcp, hasOhlc: true, _pattern: pat, _src: "demo",
+        dataDate: "2026-12-22", vcp: vcp, weakness: makeDemoWeakness({ price: price }, pat, true), hasOhlc: true, _pattern: pat, _src: "demo",
         metrics: {
           ret1m: r[9], ret3m: r[10], ret6m: r[11], retYtd: r[12], rsRank: r[13], atrPct: r[14],
           hi52: hi52, lo52: lo52, distHi52: Math.round((price / hi52 - 1) * 10000) / 100, distLo52: Math.round((price / lo52 - 1) * 10000) / 100,
@@ -1783,6 +2300,10 @@ tr:last-child td { border-bottom: none; }
         changePct: s.changePct !== undefined ? Number(s.changePct) : (ex.changePct || 0),
         volume: Number(s.volume !== undefined ? s.volume : (ex.volume || 0)),
         vcp: s.vcp || ex.vcp || { status: "none", label: "無 VCP 型態", stage2: false, contractions: [] },
+        signals: s.signals || ex.signals || {}, margin: s.margin || ex.margin || null,
+        trustStreak: Number(s.trustStreak || 0), foreignStreak: Number(s.foreignStreak || 0),
+        trust5d: s.trust5d, foreign5d: s.foreign5d,
+        weakness: s.weakness || (unpackOhlc(s) ? computeWeaknessSignals(unpackOhlc(s), Number(s.trustStreak || 0), Number(s.foreignStreak || 0)) : (ex.weakness || null)),
         _rawOhlc: unpackOhlc(s), _rawInst: Array.isArray(s.institutional) ? s.institutional : null,
         _rawFin: Array.isArray(s.financials) ? s.financials : null, _rawRev: Array.isArray(s.monthlyRevenue) ? s.monthlyRevenue : null,
         _src: modeTag
@@ -1829,6 +2350,7 @@ tr:last-child td { border-bottom: none; }
         volume: Number(s.volume || 0),
         vcp: s.vcp || { status: "none", label: "無 VCP 型態", stage2: false, contractions: [] },
         metrics: s.metrics || {},
+        weakness: s.weakness || (rawOhlc && rawOhlc.length >= 35 ? computeWeaknessSignals(rawOhlc, 0, 0) : null),
         hasOhlc: !!(rawOhlc && rawOhlc.length),
         _rawOhlc: rawOhlc, _src: modeTag
       });
@@ -1870,6 +2392,98 @@ tr:last-child td { border-bottom: none; }
     var b = (state.jsonUrl || "./data.json").trim();
     return fetchWithTimeout(b + (b.indexOf("?") >= 0 ? "&" : "?") + "t=" + Date.now(), ms).then(function(r) { return r.json(); }).then(function(j) { return applyTwPayload(j, "json"); });
   }
+
+  function buildDemoTwAll() {
+    var map = {}, list = [];
+    // Include all 50 stocks from BASE_0050
+    state.stockList50.forEach(function(code) {
+      var s = state.stocksMap[code]; if (!s) return;
+      var turnYi = Math.round(s.price * (s.volume || 0) * 1000 / 1e8 * 100) / 100;
+      map[code] = {
+        code: code, name: s.name, market: "TWSE", sector: s.sector || "權值", isEtf: false, in0050: true,
+        price: s.price, close: s.price, change: s.change, changePct: s.changePct, volume: s.volume,
+        turnoverYi: turnYi, trustLots: s.trustStreak > 0 ? Math.round(s.volume * 0.04) : null, foreignLots: s.foreignStreak > 0 ? Math.round(s.volume * 0.08) : null,
+        trustStreak: s.trustStreak || 0, foreignStreak: s.foreignStreak || 0,
+        margin: s.margin || null, signals: s.signals || {}, weakness: s.weakness || null, dataDate: state.twDate,
+        vcp: s.vcp, scanned: true, hasOhlc: true, _pattern: s._pattern, _src: "demo",
+        metrics: { ret3m: s.vcp && s.vcp.status === "breakout" ? 21.5 : (s.vcp && s.vcp.status === "watch" ? 14.2 : 6.4), rsRank: s.vcp && s.vcp.status === "breakout" ? 93 : (s.vcp && s.vcp.status === "watch" ? 84 : 62) }
+      };
+      list.push(code);
+    });
+    BASE_TW_EXTRA_DEMO.forEach(function(r) {
+      var code = r[0], price = r[5], pct = r[6], vol = r[7], pat = r[8], prev = price / (1 + pct / 100);
+      var turnYi = Math.round(price * vol * 1000 / 1e8 * 100) / 100;
+      var vcp = pat === "vcp_breakout" ? { status: "breakout", label: "🔥 VCP 突破", stage2: true, contractions: ["-17.2%","-8.6%","-3.4%"], pivot: Math.round(price / 1.038 * 100) / 100, stopLoss: Math.round(price / 1.038 * 0.955 * 100) / 100, volRatio: 1.95 }
+        : (pat === "vcp_watch" ? { status: "watch", label: "🎯 VCP 蓄勢", stage2: true, contractions: ["-18.4%","-9.1%","-3.9%"], pivot: Math.round(price / 0.985 * 100) / 100, stopLoss: Math.round(price / 0.985 * 0.95 * 100) / 100, volRatio: 0.61 }
+        : { status: "none", label: "無 VCP 型態", stage2: pat === "trend_no_vcp", contractions: [], pivot: null, stopLoss: null, volRatio: 1.04 });
+      var dmx = makeDemoChipMeta(code, pat, pct, vol, r[9] || 0);
+      map[code] = {
+        code: code, name: r[1], market: r[2], sector: r[3], isEtf: r[4], in0050: false,
+        price: price, close: price, change: Math.round((price - prev) * 100) / 100, changePct: pct,
+        volume: vol, turnoverYi: turnYi, trustLots: r[9] || null, foreignLots: dmx.foreignStreak > 0 ? Math.round(vol * 0.07) : -Math.round(vol * 0.03),
+        trustStreak: r[4] ? 0 : dmx.trustStreak, foreignStreak: r[4] ? 0 : dmx.foreignStreak,
+        margin: r[4] ? null : dmx.margin, signals: dmx.signals, weakness: r[4] ? null : makeDemoWeakness({ price: price, trustStreak: dmx.trustStreak, foreignStreak: dmx.foreignStreak }, pat, false), dataDate: "2026-12-22",
+        vcp: vcp, scanned: true, hasOhlc: true, _pattern: pat, _src: "demo",
+        metrics: { ret3m: r[10], rsRank: r[11] }
+      };
+      list.push(code);
+    });
+    state.twAllMap = map;
+    state.twAllList = list;
+    state.twAllMeta = null;
+    state.twAllMode = "demo";
+    state.twAllDate = "2026-12-22";
+    state.twAllUpdatedAt = "範例基準";
+    state.twAllSource = "內建全市場預覽（" + list.length + " 檔上市櫃＋ETF 代表）";
+  }
+
+  function applyTwAllPayload(payload, modeTag) {
+    if (!payload || typeof payload !== "object" || !payload.stocks) throw new Error("台股全市場 JSON 格式無效");
+    var map = {}, list = [], inc = payload.stocks;
+    var addOne = function(s, keyHint) {
+      if (!s || typeof s !== "object") return;
+      var code = String(s.code || keyHint || "").trim(); if (!code) return;
+      var rawOhlc = unpackOhlc(s);
+      var px = Number(s.close !== undefined ? s.close : (s.price || 0));
+      var vol = Number(s.volume || 0);
+      map[code] = Object.assign({}, s, {
+        code: code, name: s.name || code, market: s.market || "TWSE",
+        sector: s.sector || (s.isEtf ? "台股ETF" : (s.market === "TPEx" ? "上櫃" : "上市")),
+        isEtf: !!s.isEtf, in0050: !!s.in0050,
+        price: px, close: px, change: Number(s.change || 0), changePct: Number(s.changePct || 0),
+        volume: vol, turnoverYi: s.turnoverYi != null ? Number(s.turnoverYi) : Math.round(px * vol * 1000 / 1e8 * 100) / 100,
+        vcp: s.vcp || { status: "none", label: "未掃描", stage2: false, contractions: [] },
+        signals: s.signals || {}, margin: s.margin || null,
+        trustStreak: Number(s.trustStreak || 0), foreignStreak: Number(s.foreignStreak || 0),
+        weakness: s.weakness || (rawOhlc && rawOhlc.length >= 35 ? computeWeaknessSignals(rawOhlc, Number(s.trustStreak || 0), Number(s.foreignStreak || 0)) : null),
+        metrics: s.metrics || {}, scanned: !!s.scanned,
+        hasOhlc: !!(rawOhlc && rawOhlc.length) || !!(state.stocksMap[code] && state.stocksMap[code]._rawOhlc && state.stocksMap[code]._rawOhlc.length),
+        _rawOhlc: rawOhlc, _src: modeTag
+      });
+      list.push(code);
+    };
+    if (Array.isArray(inc)) inc.forEach(function(it) { addOne(it); });
+    else Object.keys(inc).forEach(function(k) { addOne(inc[k], k); });
+    if (!list.length) throw new Error("台股全市場 JSON 內無股票資料");
+    state.twAllMap = map;
+    state.twAllList = list;
+    state.twAllMeta = payload.tw_all_meta || null;
+    state.twAllMode = modeTag;
+    state.twAllDate = payload.date || state.twAllDate;
+    state.twAllUpdatedAt = payload.updated_at || new Date().toLocaleString("zh-TW", { hour12: false });
+    state.twAllSource = payload.source || "tw_all_data.json";
+    return list.length;
+  }
+
+  function loadTwAllJson(ms) {
+    var b = (state.twAllJsonUrl || "./tw_all_data.json").trim();
+    return fetchWithTimeout(b + (b.indexOf("?") >= 0 ? "&" : "?") + "t=" + Date.now(), ms).then(function(r) { return r.json(); }).then(function(j) { return applyTwAllPayload(j, "json"); });
+  }
+
+  function getTwStock(code) {
+    return state.stocksMap[code] || state.twAllMap[code] || null;
+  }
+
   function loadUsJson(ms) {
     var b = (state.usJsonUrl || "./us_data.json").trim();
     return fetchWithTimeout(b + (b.indexOf("?") >= 0 ? "&" : "?") + "t=" + Date.now(), ms).then(function(r) { return r.json(); }).then(function(j) { return applyUsPayload(j, "json"); });
@@ -1917,6 +2531,7 @@ tr:last-child td { border-bottom: none; }
         delete state.lazyCacheUs[code];
         var det = getDetailData("us", code);
         st.vcp = det.vcp;
+        st.weakness = det.weakness;
         renderUs();
         if (state.modalCode === code && state.modalMarket === "us") populateModal("us", code);
         showToast("已透過 Yahoo 更新 " + code + "（" + st._rawOhlc.length + " 日 K 線）", "ok");
@@ -1926,33 +2541,66 @@ tr:last-child td { border-bottom: none; }
       return;
     }
 
-    // TW FinMind
+    // TW: FinMind first, auto-fallback to Yahoo Finance (.TW / .TWO) via CORS proxy
+    var stRef = getTwStock(code);
+    var mktHint = (stRef && stRef.market === "TPEx") ? "TPEx" : "TWSE";
+    var applyTwFetchedBars = function(ohlc, srcName) {
+      var sliced = ohlc.slice(-260), last = sliced[sliced.length - 1], prev = sliced[sliced.length - 2] || last;
+      var chg = Math.round((last.close - prev.close) * 100) / 100;
+      var chgPct = prev.close ? Math.round((chg / prev.close) * 10000) / 100 : 0;
+      [state.stocksMap[code], state.twAllMap[code]].forEach(function(st) {
+        if (!st) return;
+        st.price = st.close = last.close; st.change = chg; st.changePct = chgPct; st.volume = last.volume;
+        st._rawOhlc = sliced; st.hasOhlc = true; st.scanned = true; st._src = srcName;
+      });
+      delete state.lazyCacheTw[code];
+      var det = getDetailData("tw", code);
+      var vcpSummary = { status: det.vcp.status, label: det.vcp.label, stage2: det.vcp.stage2, contractions: det.vcp.contractions, pivot: det.vcp.pivot, stopLoss: det.vcp.stopLoss, volRatio: det.vcp.volRatio, s2Checks: det.vcp.s2Checks, vcpChecks: det.vcp.vcpChecks, summary: det.vcp.summary };
+      var sigNew = computeTwSignals(sliced);
+      var wkNew = det.weakness;
+      if (state.stocksMap[code]) { state.stocksMap[code].vcp = vcpSummary; state.stocksMap[code].signals = sigNew; state.stocksMap[code].weakness = wkNew; }
+      if (state.twAllMap[code]) { state.twAllMap[code].vcp = vcpSummary; state.twAllMap[code].signals = sigNew; state.twAllMap[code].weakness = wkNew; }
+      render0050(); renderEtfList(); renderTwAll();
+      if (state.modalCode === code && state.modalMarket === "tw") populateModal("tw", code);
+      showToast("已從 " + srcName + " 更新 " + code + "（" + sliced.length + " 日 K 線與 VCP）", "ok");
+    };
+    var fetchTwYahoo = function(suf) {
+      var yUrl = "https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(code + suf) + "?range=2y&interval=1d";
+      return fetchWithTimeout(wrapProxy(yUrl), 6500).then(function(r) { return r.json(); }).then(function(j) {
+        var res = j && j.chart && j.chart.result && j.chart.result[0];
+        if (!res || !res.timestamp) throw new Error("Yahoo 無回傳");
+        var q = res.indicators.quote[0], bars = [];
+        for (var i = 0; i < res.timestamp.length; i++) {
+          var c = q.close[i]; if (c == null || c <= 0) continue;
+          var o = q.open[i] != null ? q.open[i] : c, hi = q.high[i] != null ? q.high[i] : Math.max(o, c), lo = q.low[i] != null ? q.low[i] : Math.min(o, c);
+          bars.push({ date: new Date(res.timestamp[i] * 1000).toISOString().slice(0, 10), open: Math.round(o * 100) / 100, high: Math.round(hi * 100) / 100, low: Math.round(lo * 100) / 100, close: Math.round(c * 100) / 100, volume: Math.round((q.volume[i] || 0) / 1000) });
+        }
+        if (bars.length < 20) throw new Error("K 線不足");
+        return bars;
+      });
+    };
     var sd = new Date(Date.now() - 380 * 86400000).toISOString().slice(0, 10);
     var tok = state.finmindToken ? "&token=" + encodeURIComponent(state.finmindToken) : "";
     var uPrice = "https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=" + code + "&start_date=" + sd + tok;
-    fetchWithTimeout(uPrice, 6500).then(function(r) { return r.json(); }).then(function(body) {
+    fetchWithTimeout(uPrice, 5500).then(function(r) { return r.json(); }).then(function(body) {
       var rows = (body && body.data) || [];
-      if (!rows.length) throw new Error((body && body.msg) || "FinMind 無股價回傳");
+      if (rows.length < 20) throw new Error((body && body.msg) || "FinMind 無股價回傳");
       var ohlc = rows.map(function(x) { return { date: x.date, open: x.open, high: x.max, low: x.min, close: x.close, volume: Math.round((x.Trading_Volume || 0) / 1000) }; });
-      var st = state.stocksMap[code], last = ohlc[ohlc.length - 1], prev = ohlc[ohlc.length - 2] || last;
-      st.price = st.close = last.close; st.change = Math.round((last.close - prev.close) * 100) / 100;
-      st.changePct = prev.close ? Math.round((st.change / prev.close) * 10000) / 100 : 0; st.volume = last.volume;
-      st._rawOhlc = ohlc.slice(-260); st._src = "finmind";
-      delete state.lazyCacheTw[code];
-      var det = getDetailData("tw", code);
-      st.vcp = { status: det.vcp.status, label: det.vcp.label, stage2: det.vcp.stage2, contractions: det.vcp.contractions, pivot: det.vcp.pivot, stopLoss: det.vcp.stopLoss, volRatio: det.vcp.volRatio };
-      render0050(); renderEtfList();
-      if (state.modalCode === code && state.modalMarket === "tw") populateModal("tw", code);
-      showToast("已從 FinMind 更新 " + code + "（" + st._rawOhlc.length + " 日）", "ok");
+      applyTwFetchedBars(ohlc, "FinMind");
+    }).catch(function() {
+      var s1 = mktHint === "TPEx" ? ".TWO" : ".TW", s2 = s1 === ".TWO" ? ".TW" : ".TWO";
+      return fetchTwYahoo(s1).catch(function() { return fetchTwYahoo(s2); }).then(function(bars) {
+        applyTwFetchedBars(bars, "Yahoo");
+      });
     }).catch(function(err) {
-      showToast("FinMind 抓取失敗：" + err.message, "err");
-    }).finally(function() { btn.disabled = false; btn.textContent = "⟳ FinMind 365日"; });
+      showToast("K 線補抓失敗：" + err.message, "err");
+    }).finally(function() { btn.disabled = false; btn.textContent = "⟳ 補抓 K 線"; });
   }
 
   function getDetailData(market, code) {
     var cache = market === "us" ? state.lazyCacheUs : state.lazyCacheTw;
     if (cache[code]) return cache[code];
-    var s = market === "us" ? state.usMap[code] : state.stocksMap[code];
+    var s = market === "us" ? state.usMap[code] : getTwStock(code);
     if (!s) return null;
     if (market === "us") {
       var ohlc = s._rawOhlc && s._rawOhlc.length ? s._rawOhlc : (s._src === "demo" ? genOhlcSeries(s, state.usDate) : []);
@@ -1960,7 +2608,6 @@ tr:last-child td { border-bottom: none; }
       if (ohlc.length >= 60) {
         vcp = analyzeStrictVCP(ohlc, state.vcpParams);
       } else {
-        // Use pre-computed backend VCP diagnostics when ohlc wasn't embedded for non-core S&P 500 stock
         var pv = s.vcp || {};
         vcp = {
           status: pv.status || "none", label: pv.label || "無 VCP 型態", summary: pv.summary || "已由排程預先完成 VCP 檢核（點上方按鈕可補抓 K 線圖）",
@@ -1969,16 +2616,31 @@ tr:last-child td { border-bottom: none; }
           volRatio: pv.volRatio || 1, dryUp: !!pv.dryUp, daysSpan: pv.daysSpan || 0
         };
       }
-      var detU = { ohlc: ohlc, vcp: vcp, metrics: s.metrics || {} };
+      var wkU = (ohlc && ohlc.length >= 35) ? computeWeaknessSignals(ohlc, 0, 0) : (s.weakness || computeWeaknessSignals([], 0, 0));
+      var detU = { ohlc: ohlc, vcp: vcp, weakness: wkU, metrics: s.metrics || {} };
       cache[code] = detU;
       return detU;
     } else {
-      var ohlcT = s._rawOhlc && s._rawOhlc.length ? s._rawOhlc : genOhlcSeries(s, state.twDate);
-      var instT = s._rawInst && s._rawInst.length ? s._rawInst : genInstSeries(s);
-      var finT = s._rawFin && s._rawFin.length ? s._rawFin : genFinSeries(s);
-      var revT = s._rawRev && s._rawRev.length ? s._rawRev : genRevSeries(s);
-      var vcpT = analyzeStrictVCP(ohlcT, state.vcpParams);
-      var detT = { ohlc: ohlcT, inst: instT, fin: finT, rev: revT, vcp: vcpT };
+      var coreS = state.stocksMap[code], allS = state.twAllMap[code];
+      var rawO = (coreS && coreS._rawOhlc && coreS._rawOhlc.length) ? coreS._rawOhlc : ((allS && allS._rawOhlc && allS._rawOhlc.length) ? allS._rawOhlc : null);
+      var ohlcT = rawO ? rawO : (s._src === "demo" ? genOhlcSeries(s, state.twDate) : []);
+      var instT = (coreS && coreS._rawInst && coreS._rawInst.length) ? coreS._rawInst : (s._src === "demo" ? genInstSeries(s) : (s.trustLots != null ? [{ date: s.dataDate || state.twAllDate, foreign: s.foreignLots || 0, trust: s.trustLots || 0, dealer: 0, total: s.instTotal || 0 }] : []));
+      var finT = (coreS && coreS._rawFin && coreS._rawFin.length) ? coreS._rawFin : (s._src === "demo" ? genFinSeries(s) : []);
+      var revT = (coreS && coreS._rawRev && coreS._rawRev.length) ? coreS._rawRev : (s._src === "demo" ? genRevSeries(s) : []);
+      var vcpT;
+      if (ohlcT.length >= 60) {
+        vcpT = analyzeStrictVCP(ohlcT, state.vcpParams);
+      } else {
+        var pvT = s.vcp || {};
+        vcpT = {
+          status: pvT.status || "none", label: pvT.label || "未掃描", summary: pvT.summary || "此檔尚未內嵌 K 線，請點上方「⟳ 補抓 K 線」即時繪製並進行嚴格版 VCP 檢核。",
+          stage2: !!pvT.stage2, s2Checks: pvT.s2Checks || [], vcpChecks: pvT.vcpChecks || [],
+          waves: [], contractions: pvT.contractions || [], pivot: pvT.pivot || null, stopLoss: pvT.stopLoss || null,
+          volRatio: pvT.volRatio || 1, dryUp: !!pvT.dryUp, daysSpan: pvT.daysSpan || 0
+        };
+      }
+      var wkT = (ohlcT && ohlcT.length >= 35) ? computeWeaknessSignals(ohlcT, s.trustStreak || (allS && allS.trustStreak) || 0, s.foreignStreak || (allS && allS.foreignStreak) || 0) : (s.weakness || (allS && allS.weakness) || computeWeaknessSignals([], 0, 0));
+      var detT = { ohlc: ohlcT, inst: instT, fin: finT, rev: revT, vcp: vcpT, weakness: wkT };
       cache[code] = detT;
       return detT;
     }
@@ -2020,8 +2682,8 @@ tr:last-child td { border-bottom: none; }
   // ====== Render Header & Settings Status ======
   function updateHeaderStatus() {
     var pill = document.getElementById("statusPill"), meta = document.getElementById("statusMeta");
-    var anyLive = state.twMode !== "demo" || state.usMode !== "demo";
-    if (state.activeTab === "tab-portfolio") { pill.className = "status-pill live"; pill.textContent = "💼 資產追蹤"; meta.textContent = "持股 " + state.pfHoldings.length + " 檔 · USD/TWD " + state.pfFx.toFixed(2); } else if (state.activeTab === "tab-us" || state.activeTab === "tab-heatmap") {
+    var anyLive = state.twMode !== "demo" || state.twAllMode !== "demo" || state.usMode !== "demo";
+    if (state.activeTab === "tab-portfolio") { pill.className = "status-pill live"; pill.textContent = "💼 資產追蹤"; meta.textContent = "持股 " + state.pfHoldings.length + " 檔 · USD/TWD " + state.pfFx.toFixed(2); } else if (state.activeTab === "tab-tw-all") { if (state.twAllMode === "demo") { pill.className = "status-pill demo"; pill.textContent = "⚪ 台股全市場範例"; meta.textContent = "待載入 tw_all_data.json"; } else { pill.className = "status-pill live"; pill.textContent = "🟢 上市櫃全市場"; meta.textContent = state.twAllDate + " · " + state.twAllList.length + " 檔"; } } else if (state.activeTab === "tab-us" || state.activeTab === "tab-heatmap") {
       if (state.usMode === "demo") { pill.className = "status-pill demo"; pill.textContent = "⚪ 美股預覽範例"; meta.textContent = "待載入 us_data.json"; }
       else { pill.className = "status-pill live"; pill.textContent = "🟢 美股日結"; meta.textContent = state.usDate + " · " + state.usList.length + " 檔"; }
     } else {
@@ -2033,6 +2695,8 @@ tr:last-child td { border-bottom: none; }
     document.getElementById("cfgTwStatus").textContent = state.twMode === "demo" ? "預覽範例模式" : (state.twMode === "twse" ? "TWSE 備援" : "已載入日結檔 (" + state.twUpdatedAt + ")");
     document.getElementById("cfgTwSrc").textContent = state.twDate + " · " + state.twSource;
     document.getElementById("cfgEtfDate").textContent = state.etfMeta ? ((state.etfMeta.latestEtfDate || "無") + " (" + state.etfMeta.freshCount + "/" + state.etfMeta.totalEtfs + " 同步當日)") : "預覽模式";
+    document.getElementById("cfgTwAllStatus").textContent = state.twAllMode === "demo" ? "預覽範例模式（" + state.twAllList.length + "檔代表）" : "已載入 tw_all_data.json (" + state.twAllUpdatedAt + ")";
+    document.getElementById("cfgTwAllSrc").textContent = state.twAllDate + " · " + state.twAllList.length + " 檔 (" + state.twAllSource + ")";
     document.getElementById("cfgUsStatus").textContent = state.usMode === "demo" ? "預覽範例模式（46檔代表）" : "已載入 us_data.json (" + state.usUpdatedAt + ")";
     document.getElementById("cfgUsSrc").textContent = state.usDate + " · " + state.usList.length + " 檔 (" + state.usSource + ")";
   }
@@ -2040,7 +2704,54 @@ tr:last-child td { border-bottom: none; }
   // ====== Render Tab 1: 0050 ======
   function render0050() {
     var all = state.stockList50.map(function(c) { return state.stocksMap[c]; }).filter(Boolean);
-    document.getElementById("lbl0050All").textContent = all.length;
+    var c0 = { brk: 0, act: 0, ma5: 0, bull: 0, vol: 0, tStk: 0, fStk: 0, sqz: 0, wat: 0, wAny: 0, wHi: 0, wFb: 0, wNk: 0, wMa: 0, wDp: 0 };
+    all.forEach(function(s) {
+      var vst = (s.vcp && s.vcp.status) || "none", sg = s.signals || {}, mg = s.margin || {}, wk = s.weakness || {};
+      if (vst === "breakout") c0.brk++;
+      if (vst === "breakout" || vst === "watch") c0.act++;
+      if (sg.ma5Riding) c0.ma5++;
+      if (sg.maBull) c0.bull++;
+      if (sg.volBreakout) c0.vol++;
+      if ((s.trustStreak || 0) >= 2) c0.tStk++;
+      if ((s.foreignStreak || 0) >= 2) c0.fStk++;
+      if (mg.shortRatio != null && mg.shortRatio >= 15) c0.sqz++;
+      if (wk.isWeak) c0.wAny++;
+      if (wk.level === "high") c0.wHi++;
+      if (wk.falseBreakout) c0.wFb++;
+      if (wk.necklineBreak) c0.wNk++;
+      if (wk.maBear) c0.wMa++;
+      if (wk.volDump) c0.wDp++;
+      if (isWatched("tw", s.code)) c0.wat++;
+    });
+    var sel0 = document.getElementById("sel0050Filter");
+    sel0.innerHTML =
+      '<option value="all">全部成分股（' + all.length + ' 檔）</option>' +
+      '<optgroup label="📐 技術型態 / VCP">' +
+        '<option value="breakout">🔥 VCP 突破（' + c0.brk + '）</option>' +
+        '<option value="active">🎯 VCP 突破＋蓄勢（' + c0.act + '）</option>' +
+        '<option value="ma5_riding">🚀 沿 5 日線上揚（' + c0.ma5 + '）</option>' +
+        '<option value="ma_bull">📐 均線多頭排列（' + c0.bull + '）</option>' +
+        '<option value="vol_brk">💥 爆量長紅（' + c0.vol + '）</option>' +
+      '</optgroup>' +
+      '<optgroup label="⚠️ 轉弱／轉空警戒">' +
+        '<option value="weak_any">📉 綜合轉弱勢警戒（' + c0.wAny + '）</option>' +
+        '<option value="weak_high">🔴 高度轉空警戒（' + c0.wHi + '）</option>' +
+        '<option value="weak_fb">⚠️ 假突破／2B 反轉（' + c0.wFb + '）</option>' +
+        '<option value="weak_neck">🔻 跌破頸線（' + c0.wNk + '）</option>' +
+        '<option value="weak_ma">🐻 跌破月季線／空頭（' + c0.wMa + '）</option>' +
+        '<option value="weak_dump">💣 爆量長黑出貨（' + c0.wDp + '）</option>' +
+      '</optgroup>' +
+      '<optgroup label="🏦 法人籌碼 / 資券">' +
+        '<option value="trust_stk">🏦 投信連買 ≥2日（' + c0.tStk + '）</option>' +
+        '<option value="forn_stk">🌐 外資連買 ≥2日（' + c0.fStk + '）</option>' +
+        '<option value="high_sqz">⚡ 高券資比 ≥15%（' + c0.sqz + '）</option>' +
+      '</optgroup>' +
+      '<optgroup label="★ 自選">' +
+        '<option value="watch_only">★ 自選股（' + c0.wat + '）</option>' +
+      '</optgroup>';
+    sel0.value = state.vcp0050;
+    sel0.classList.toggle("is-active", state.vcp0050 !== "all");
+    document.getElementById("sel0050Sort").value = state.sort0050;
     var up = 0, flat = 0, down = 0, brk = 0, wat = 0;
     all.forEach(function(s) {
       if (s.changePct > 0) up++; else if (s.changePct < 0) down++; else flat++;
@@ -2059,18 +2770,32 @@ tr:last-child td { border-bottom: none; }
     var q = state.search0050.trim().toLowerCase();
     var list = all.filter(function(s) {
       if (q && s.code.toLowerCase().indexOf(q) < 0 && s.name.toLowerCase().indexOf(q) < 0 && (s.sector || "").toLowerCase().indexOf(q) < 0) return false;
-      var vst = (s.vcp && s.vcp.status) || "none";
+      var vst = (s.vcp && s.vcp.status) || "none", sg = s.signals || {}, mg = s.margin || {};
       if (state.vcp0050 === "breakout") return vst === "breakout";
       if (state.vcp0050 === "active") return vst === "breakout" || vst === "watch";
+      if (state.vcp0050 === "ma5_riding") return !!sg.ma5Riding;
+      if (state.vcp0050 === "ma_bull") return !!sg.maBull;
+      if (state.vcp0050 === "vol_brk") return !!sg.volBreakout;
+      if (state.vcp0050 === "trust_stk") return (s.trustStreak || 0) >= 2;
+      if (state.vcp0050 === "forn_stk") return (s.foreignStreak || 0) >= 2;
+      if (state.vcp0050 === "high_sqz") return mg.shortRatio != null && mg.shortRatio >= 15;
+      if (state.vcp0050.indexOf("weak_") === 0) return matchWeakFilter(s.weakness, state.vcp0050);
       if (state.vcp0050 === "watch_only") return isWatched("tw", s.code);
       return true;
     });
     list.sort(function(a, b) {
+      var mga = a.margin || {}, mgb = b.margin || {};
       if (state.sort0050 === "star") { var wa = isWatched("tw", a.code) ? 1 : 0, wb = isWatched("tw", b.code) ? 1 : 0; if (wa !== wb) return wb - wa; }
       if (state.sort0050 === "chg_asc") return a.changePct - b.changePct;
       if (state.sort0050 === "vol_desc") return (b.volume || 0) - (a.volume || 0);
+      if (state.sort0050 === "trust_stk_desc") return ((b.trustStreak || 0) - (a.trustStreak || 0)) || (b.changePct - a.changePct);
+      if (state.sort0050 === "forn_stk_desc") return ((b.foreignStreak || 0) - (a.foreignStreak || 0)) || (b.changePct - a.changePct);
+      if (state.sort0050 === "sqz_desc") return ((mgb.shortRatio != null ? mgb.shortRatio : -1) - (mga.shortRatio != null ? mga.shortRatio : -1));
+      if (state.sort0050 === "weak_desc") return (((b.weakness && b.weakness.score) || 0) - ((a.weakness && a.weakness.score) || 0)) || (a.changePct - b.changePct);
       return b.changePct - a.changePct;
     });
+    document.getElementById("cnt0050Filtered").textContent = list.length;
+    document.getElementById("btnReset0050").classList.toggle("show", state.vcp0050 !== "all" || state.sort0050 !== "chg_desc" || !!q);
     var el = document.getElementById("list0050");
     if (!list.length) { el.innerHTML = '<div class="empty-state">找不到符合條件的 0050 成分股</div>'; return; }
     el.innerHTML = list.map(function(s) {
@@ -2087,6 +2812,7 @@ tr:last-child td { border-bottom: none; }
           '<div class="sc-chg num ' + cc + '">' + sign + Number(s.change || 0).toFixed(2) + ' (' + sign + Number(s.changePct || 0).toFixed(2) + '%)</div>' +
         '</div></div>' +
         '<div class="sc-bot"><div><span class="vcp-tag ' + vst + '">' + vLbl + '</span>' + (seq ? '<span class="seq-txt num">' + seq + '</span>' : '') + '</div><span class="sc-vol num">量 ' + fmtLots(s.volume) + ' 張</span></div>' +
+        renderWeakBadges(s.weakness) + renderTwSigBadges(s) + renderTwMarginStrip(s) +
       '</div>';
     }).join("");
   }
@@ -2096,7 +2822,7 @@ tr:last-child td { border-bottom: none; }
     var isT86 = state.etfSrcMode === "t86";
     document.getElementById("etfSrcActive").classList.toggle("active", !isT86);
     document.getElementById("etfSrcT86").classList.toggle("active", isT86);
-    document.getElementById("etfPicker").style.display = isT86 ? "none" : "flex";
+    document.getElementById("etfPickerWrap").style.display = isT86 ? "none" : "flex";
     var banner = document.getElementById("etfFreshBanner");
 
     if (!isT86 && state.etfMeta) {
@@ -2118,23 +2844,26 @@ tr:last-child td { border-bottom: none; }
       document.getElementById("etfViewBadge").textContent = "官方 T86";
       items = (state.trustTopBuy || []).map(function(x) {
         var st = state.stocksMap[x.code];
-        return { code: x.code, name: x.name, price: st ? st.price : x.price, changePct: st ? st.changePct : x.changePct, totalNetLots: x.trustLots, netEstYi: x.netEstYi || 0, buyers: [{ etf: "投信", lots: x.trustLots }, { etf: "外資", lots: x.foreignLots }], vcp: (st && st.vcp) || x.vcp || { status: "none" }, hasNew: false, hasExit: false, _src: st ? st._src : "json" };
+        return { code: x.code, name: x.name, price: st ? st.price : x.price, changePct: st ? st.changePct : x.changePct, totalNetLots: x.trustLots, netEstYi: x.netEstYi || 0, buyers: [{ etf: "投信", lots: x.trustLots }, { etf: "外資", lots: x.foreignLots }], vcp: (st && st.vcp) || x.vcp || { status: "none" }, weakness: (st && st.weakness) || null, hasNew: false, hasExit: false, _src: st ? st._src : "json" };
       });
     } else {
       var codes = Object.keys(state.activeEtfs);
       document.getElementById("etfStatsTitle").textContent = "台灣主動型 ETF 買賣聯集（" + codes.length + " 檔）";
-      var pHtml = '<button class="chip ' + (state.selectedEtf === "ALL" ? "active" : "") + '" data-etf="ALL" type="button">全部聯集 (' + codes.length + ')</button>';
+      var pHtml = '<option value="ALL">全部聯集（共 ' + codes.length + ' 檔主動型 ETF）</option>';
       codes.forEach(function(ec) {
-        var info = state.activeEtfs[ec] || {}, sn = (info.name || ec).replace("主動", "").slice(0, 4);
-        pHtml += '<button class="chip ' + (state.selectedEtf === ec ? "active" : "") + '" data-etf="' + ec + '" type="button">' + ec + ' ' + sn + (info.isStale ? "⏳" : "") + '</button>';
+        var info = state.activeEtfs[ec] || {}, tCnt = Object.keys(info.trades || {}).length;
+        pHtml += '<option value="' + ec + '">' + ec + ' ' + (info.name || "") + '（' + tCnt + ' 筆異動' + (info.isStale ? ' ⏳' : '') + '）</option>';
       });
-      document.getElementById("etfPicker").innerHTML = pHtml;
+      var selEp = document.getElementById("selEtfPicker");
+      selEp.innerHTML = pHtml;
+      selEp.value = state.selectedEtf;
+      selEp.classList.toggle("is-active", state.selectedEtf !== "ALL");
 
       if (state.selectedEtf === "ALL") {
         document.getElementById("etfViewBadge").textContent = "全部聯集";
         items = state.activeEtfUnion.map(function(u) {
           var st = state.stocksMap[u.code] || {};
-          return Object.assign({}, u, { price: st.price !== undefined ? st.price : u.price, changePct: st.changePct !== undefined ? st.changePct : (u.changePct || 0), vcp: st.vcp || u.vcp || { status: "none" }, _src: st._src || state.twMode });
+          return Object.assign({}, u, { price: st.price !== undefined ? st.price : u.price, changePct: st.changePct !== undefined ? st.changePct : (u.changePct || 0), vcp: st.vcp || u.vcp || { status: "none" }, weakness: st.weakness || null, _src: st._src || state.twMode });
         });
       } else {
         var eInfo = state.activeEtfs[state.selectedEtf] || { name: state.selectedEtf, trades: {}, tradeDetails: {} };
@@ -2142,7 +2871,7 @@ tr:last-child td { border-bottom: none; }
         Object.keys(eInfo.trades || {}).forEach(function(sc) {
           var lots = Number(eInfo.trades[sc]) || 0, st = state.stocksMap[sc] || {}, det = (eInfo.tradeDetails || {})[sc] || {};
           var px = st.price || 0;
-          items.push({ code: sc, name: st.name || det.name || sc, price: px, changePct: st.changePct || 0, totalNetLots: lots, netEstYi: px > 0 ? Math.round(lots * px * 1000 / 1e8 * 100) / 100 : 0, hasNew: det.action === "new", hasExit: det.action === "exit", buyers: [{ etf: state.selectedEtf, lots: lots, action: det.action }], vcp: st.vcp || { status: "none" }, _src: st._src || state.twMode });
+          items.push({ code: sc, name: st.name || det.name || sc, price: px, changePct: st.changePct || 0, totalNetLots: lots, netEstYi: px > 0 ? Math.round(lots * px * 1000 / 1e8 * 100) / 100 : 0, hasNew: det.action === "new", hasExit: det.action === "exit", buyers: [{ etf: state.selectedEtf, lots: lots, action: det.action }], vcp: st.vcp || { status: "none" }, weakness: st.weakness || null, _src: st._src || state.twMode });
         });
       }
     }
@@ -2163,6 +2892,7 @@ tr:last-child td { border-bottom: none; }
       if (state.vcpEtf === "breakout") return vst === "breakout";
       if (state.vcpEtf === "active") return vst === "breakout" || vst === "watch";
       if (state.vcpEtf === "buy_only") return it.totalNetLots > 0;
+      if (state.vcpEtf.indexOf("weak_") === 0) return matchWeakFilter(it.weakness, state.vcpEtf);
       return true;
     });
     var vcpScore = function(x) { var s = (x.vcp && x.vcp.status) || "none"; return s === "breakout" ? 3 : (s === "watch" ? 2 : (x.vcp && x.vcp.stage2 ? 1 : 0)); };
@@ -2170,9 +2900,15 @@ tr:last-child td { border-bottom: none; }
       if (state.sortEtf === "yi_desc") return (b.netEstYi || 0) - (a.netEstYi || 0);
       if (state.sortEtf === "cnt_desc") return (b.buyers.length - a.buyers.length) || (b.totalNetLots - a.totalNetLots);
       if (state.sortEtf === "vcp_first") return (vcpScore(b) - vcpScore(a)) || (b.totalNetLots - a.totalNetLots);
+      if (state.sortEtf === "weak_desc") return (((b.weakness && b.weakness.score) || 0) - ((a.weakness && a.weakness.score) || 0)) || (a.totalNetLots - b.totalNetLots);
       return b.totalNetLots - a.totalNetLots;
     });
 
+    var selEf = document.getElementById("selEtfFilter");
+    selEf.value = state.vcpEtf; selEf.classList.toggle("is-active", state.vcpEtf !== "all");
+    document.getElementById("selEtfSort").value = state.sortEtf;
+    document.getElementById("cntEtfFiltered").textContent = list.length;
+    document.getElementById("btnResetEtf").classList.toggle("show", (!isT86 && state.selectedEtf !== "ALL") || state.vcpEtf !== "all" || state.sortEtf !== "net_desc");
     var el = document.getElementById("listEtf");
     if (!list.length) {
       el.innerHTML = '<div class="empty-state">目前條件下無主動 ETF 持股異動標的<br><span class="small-note">若剛過 17:00 尚未公布，系統會在晚上 20:00 自動補抓；也可先切換上方「全市場投信 T86」檢視官方買超。</span></div>';
@@ -2192,7 +2928,7 @@ tr:last-child td { border-bottom: none; }
           '<div class="small-note" style="margin-top:2px;">收盤 <span class="num ' + cc + '">' + fmtPrice(it.price, false) + ' (' + sign + Number(it.changePct || 0).toFixed(2) + '%)</span>' + (it.netEstYi ? ' · 估 <span class="num">' + (it.netEstYi > 0 ? "+" : "") + it.netEstYi.toFixed(2) + '億</span>' : '') + '</div></div>' +
         '</div><div class="sc-right"><div class="sc-price num ' + lotCls + '">' + fmtSignedLots(it.totalNetLots) + '</div><div class="sc-vol">淨買賣(張)</div></div></div>' +
         '<div class="etf-heat-wrap"><div class="etf-heat-bar ' + (it.totalNetLots < 0 ? "sell" : "") + '" style="width:' + wPct + '%"></div></div>' +
-        '<div class="etf-tags">' + pills + '</div>' +
+        renderWeakBadges(it.weakness) + '<div class="etf-tags">' + pills + '</div>' +
       '</div>';
     }).join("");
   }
@@ -2220,9 +2956,16 @@ tr:last-child td { border-bottom: none; }
       if (v.status === "breakout") brk++; else if (v.status === "watch") wat++;
     });
 
-    document.getElementById("lblUsAll").textContent = all.length;
-    document.getElementById("lblUsSp").textContent = spCnt;
-    document.getElementById("lblUsSoxx").textContent = soxxCnt;
+    var bothCnt = 0;
+    all.forEach(function(s) { if (inUsPool(s, "BOTH")) bothCnt++; });
+    var selUp = document.getElementById("selUsPool");
+    selUp.innerHTML =
+      '<option value="ALL">全部樣本（' + all.length + '）</option>' +
+      '<option value="SP500">🏛 VOO / 標普500（' + spCnt + '）</option>' +
+      '<option value="SOXX">💎 SOXX 半導體（' + soxxCnt + '）</option>' +
+      '<option value="BOTH">⚡ 雙池交集（' + bothCnt + '）</option>';
+    selUp.value = state.usPool;
+    selUp.classList.toggle("is-active", state.usPool !== "ALL");
     document.getElementById("usCntTotal").textContent = all.length;
     document.getElementById("usCntS2").textContent = s2;
     document.getElementById("usCntBrk").textContent = brk;
@@ -2289,7 +3032,44 @@ tr:last-child td { border-bottom: none; }
     });
     selEl.innerHTML = optHtml;
     selEl.value = state.usSector;
-    document.getElementById("btnClearUsSector").style.display = state.usSector !== "ALL" ? "inline-block" : "none";
+    selEl.classList.toggle("is-active", state.usSector !== "ALL");
+    var uc = { brk: 0, act: 0, s2: 0, wat: 0, wAny: 0, wHi: 0, wFb: 0, wNk: 0, wMa: 0, wDp: 0 };
+    poolItems.forEach(function(s) {
+      if (state.usSector !== "ALL" && normalizeUsSector(s.sector) !== state.usSector) return;
+      var v = s.vcp || {}, wk = s.weakness || {};
+      if (v.status === "breakout") uc.brk++;
+      if (v.status === "breakout" || v.status === "watch") uc.act++;
+      if (v.stage2) uc.s2++;
+      if (wk.isWeak) uc.wAny++;
+      if (wk.level === "high") uc.wHi++;
+      if (wk.falseBreakout) uc.wFb++;
+      if (wk.necklineBreak) uc.wNk++;
+      if (wk.maBear) uc.wMa++;
+      if (wk.volDump) uc.wDp++;
+      if (isWatched("us", s.code)) uc.wat++;
+    });
+    var selUf = document.getElementById("selUsFilter");
+    selUf.innerHTML =
+      '<option value="all">全部狀態（不限）</option>' +
+      '<optgroup label="📐 多頭 / VCP">' +
+        '<option value="breakout">🔥 僅看 VCP 突破（' + uc.brk + '）</option>' +
+        '<option value="active">🎯 VCP 突破＋蓄勢（' + uc.act + '）</option>' +
+        '<option value="stage2">📈 Stage 2 多頭（' + uc.s2 + '）</option>' +
+      '</optgroup>' +
+      '<optgroup label="⚠️ 轉弱／轉空警戒">' +
+        '<option value="weak_any">📉 綜合轉弱勢警戒（' + uc.wAny + '）</option>' +
+        '<option value="weak_high">🔴 高度轉空警戒（' + uc.wHi + '）</option>' +
+        '<option value="weak_fb">⚠️ 假突破／2B 反轉（' + uc.wFb + '）</option>' +
+        '<option value="weak_neck">🔻 跌破頸線（' + uc.wNk + '）</option>' +
+        '<option value="weak_ma">🐻 跌破月季線／空頭（' + uc.wMa + '）</option>' +
+        '<option value="weak_dump">💣 爆量長黑出貨（' + uc.wDp + '）</option>' +
+      '</optgroup>' +
+      '<optgroup label="★ 自選">' +
+        '<option value="watch_only">★ 自選美股（' + uc.wat + '）</option>' +
+      '</optgroup>';
+    selUf.value = state.vcpUs;
+    selUf.classList.toggle("is-active", state.vcpUs !== "all");
+    document.getElementById("selUsSort").value = state.sortUs;
 
     var sumBox = document.getElementById("usSectorSummary");
     if (state.usSector !== "ALL" && secStats[state.usSector]) {
@@ -2317,6 +3097,7 @@ tr:last-child td { border-bottom: none; }
       if (state.vcpUs === "breakout") return v.status === "breakout";
       if (state.vcpUs === "active") return v.status === "breakout" || v.status === "watch";
       if (state.vcpUs === "stage2") return !!v.stage2;
+      if (state.vcpUs.indexOf("weak_") === 0) return matchWeakFilter(s.weakness, state.vcpUs);
       if (state.vcpUs === "watch_only") return isWatched("us", s.code);
       return true;
     });
@@ -2330,9 +3111,12 @@ tr:last-child td { border-bottom: none; }
       if (state.sortUs === "ret3m_desc") return (mb.ret3m != null ? mb.ret3m : -999) - (ma.ret3m != null ? ma.ret3m : -999);
       if (state.sortUs === "hi52_near") return (mb.distHi52 != null ? mb.distHi52 : -999) - (ma.distHi52 != null ? ma.distHi52 : -999);
       if (state.sortUs === "dv_desc") return (mb.avgDollarVolM || 0) - (ma.avgDollarVolM || 0);
+      if (state.sortUs === "weak_desc") return (((b.weakness && b.weakness.score) || 0) - ((a.weakness && a.weakness.score) || 0)) || (a.changePct - b.changePct);
       return 0;
     });
 
+    document.getElementById("cntUsFiltered").textContent = filtered.length;
+    document.getElementById("btnResetUs").classList.toggle("show", state.usPool !== "ALL" || state.usSector !== "ALL" || state.vcpUs !== "all" || state.sortUs !== "vcp_first" || !!q);
     var el = document.getElementById("listUs"), moreBtn = document.getElementById("btnUsLoadMore");
     if (!filtered.length) {
       el.innerHTML = '<div class="empty-state">找不到符合條件的美股標的<br><span class="small-note">可點上方「重置」清除產業類別或切換其他 VCP 篩選條件</span></div>';
@@ -2362,6 +3146,7 @@ tr:last-child td { border-bottom: none; }
           '<div class="sc-chg num ' + cc + '">' + sign + Number(s.change || 0).toFixed(2) + ' (' + sign + Number(s.changePct || 0).toFixed(2) + '%)</div>' +
         '</div></div>' +
         '<div class="sc-bot"><div><span class="vcp-tag ' + vCls + '">' + vLbl + '</span>' + (seq ? '<span class="seq-txt num">' + seq + '</span>' : '') + '</div><span class="sc-vol num">量 ' + fmtUsVol(s.volume) + (v.volRatio ? ' (' + Number(v.volRatio).toFixed(1) + 'x)' : '') + '</span></div>' +
+        renderWeakBadges(s.weakness) +
         '<div class="us-metric-strip num">' +
           '<span class="rs-pill">RS ' + (m.rsRank != null ? m.rsRank : "—") + '</span>' +
           '<span>3M <strong class="' + chgClass(m.ret3m || 0) + '">' + fmtSigned(m.ret3m, "%") + '</strong></span>' +
@@ -2377,6 +3162,7 @@ tr:last-child td { border-bottom: none; }
     updateHeaderStatus();
     renderPortfolio();
     render0050();
+    renderTwAll();
     renderEtfList();
     renderUs();
     renderHeatmap();
@@ -2400,7 +3186,7 @@ tr:last-child td { border-bottom: none; }
     ctx.fillStyle = "#0d1320"; ctx.fillRect(0, 0, W, H);
     if (!det || !det.ohlc || !det.ohlc.length) {
       ctx.fillStyle = "#94a3b8"; ctx.font = "13px -apple-system, sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("此檔未內嵌歷史 K 線，請點上方「⟳ Yahoo 補抓 K 線」即時繪製", W / 2, H / 2 - 8);
+      ctx.fillText("此檔未內嵌歷史 K 線，請點上方「" + (state.modalMarket === "us" ? "⟳ Yahoo 補抓 K 線" : "⟳ 補抓 K 線") + "」即時繪製", W / 2, H / 2 - 8);
       ctx.fillStyle = "#64748b"; ctx.font = "11px -apple-system, sans-serif";
       ctx.fillText("（下方仍提供排程預先算好的完整 VCP 檢核與數據分析）", W / 2, H / 2 + 14);
       return;
@@ -2421,8 +3207,12 @@ tr:last-child td { border-bottom: none; }
       if (state.ovOn.bb && bbAll.upper[gi] !== null) { if (bbAll.upper[gi] > maxP) maxP = bbAll.upper[gi]; if (bbAll.lower[gi] < minP) minP = bbAll.lower[gi]; }
       MA_DEFS.forEach(function(m) { if (state.maOn[m.n] && maMapAll[m.n][gi] !== null) { var mv = maMapAll[m.n][gi]; if (mv > maxP) maxP = mv; if (mv < minP) minP = mv; } });
     }
-    var vcp = det.vcp;
+    var vcp = det.vcp, wk = det.weakness || {};
     if (state.ovOn.pivot && vcp.pivot) { if (vcp.pivot > maxP) maxP = vcp.pivot; if (vcp.stopLoss && vcp.stopLoss < minP) minP = vcp.stopLoss; }
+    if (state.ovOn.weakLines && (wk.isWeak || wk.falseBreakout || wk.necklineBreak)) {
+      if (wk.priorHigh) { if (wk.priorHigh > maxP) maxP = wk.priorHigh; if (wk.priorHigh < minP) minP = wk.priorHigh; }
+      if (wk.neckline) { if (wk.neckline > maxP) maxP = wk.neckline; if (wk.neckline < minP) minP = wk.neckline; }
+    }
     var padP = (maxP - minP) * 0.06 || 1; minP -= padP; maxP += padP;
     var xOf = function(li) { return padL + (li + 0.5) / bars.length * plotW; };
     var yOf = function(p) { return padT + (1 - (p - minP) / (maxP - minP)) * priceH; };
@@ -2492,6 +3282,25 @@ tr:last-child td { border-bottom: none; }
         var yStp = yOf(vcp.stopLoss); ctx.strokeStyle = "#22d3ee";
         ctx.beginPath(); ctx.moveTo(padL, yStp); ctx.lineTo(W - padR, yStp); ctx.stroke();
         ctx.fillStyle = "#22d3ee"; ctx.fillText("停損 " + vcp.stopLoss.toFixed(1), padL + 4, Math.min(padT + priceH - 3, yStp + 11));
+      }
+      ctx.restore();
+    }
+    if (state.ovOn.weakLines && (wk.isWeak || wk.falseBreakout || wk.necklineBreak)) {
+      ctx.save();
+      ctx.lineWidth = 1.35; ctx.setLineDash([6, 3]); ctx.font = "bold 9.5px -apple-system, sans-serif"; ctx.textAlign = "right";
+      if (wk.priorHigh) {
+        var yPh = yOf(wk.priorHigh);
+        ctx.strokeStyle = "#f97316";
+        ctx.beginPath(); ctx.moveTo(padL, yPh); ctx.lineTo(W - padR, yPh); ctx.stroke();
+        ctx.fillStyle = "#fdba74";
+        ctx.fillText((wk.falseBreakout ? "⚠️ 假突破前高 " : "前高 ") + wk.priorHigh.toFixed(1), W - padR - 4, Math.max(padT + 10, yPh - 3));
+      }
+      if (wk.neckline) {
+        var yNk = yOf(wk.neckline);
+        ctx.strokeStyle = "#f43f5e";
+        ctx.beginPath(); ctx.moveTo(padL, yNk); ctx.lineTo(W - padR, yNk); ctx.stroke();
+        ctx.fillStyle = "#fda4af";
+        ctx.fillText((wk.necklineBreak ? "🔻 跌破頸線 " : "頸線 ") + wk.neckline.toFixed(1), W - padR - 4, Math.min(padT + priceH - 3, yNk + 11));
       }
       ctx.restore();
     }
@@ -2617,6 +3426,36 @@ tr:last-child td { border-bottom: none; }
     }).join("");
   }
 
+
+  function renderWeakDiag(market, s, wk) {
+    var box = document.getElementById("weakDiagCard");
+    if (!box) return;
+    wk = wk || {};
+    var isUs = market === "us";
+    var score = Number(wk.score || 0), lvl = wk.level || "none";
+    var title = lvl === "high"
+      ? ("🔴 高度轉空警戒（轉弱分數 " + score + "/100）— 建議嚴守停損或減碼避險")
+      : (lvl === "warn" ? ("⚠️ 轉弱勢警戒（轉弱分數 " + score + "/100）— 留意頭部型態與支撐防守") : ("✅ 轉弱勢體檢正常（目前分數 " + score + "/100）— 無明顯假突破或破頸線訊號"));
+    var html = '<div class="weak-banner ' + lvl + '">' + title + '</div>';
+    if (wk.reasons && wk.reasons.length) {
+      html += '<div class="small-note" style="margin:0 0 8px;color:#fecdd3;">' + wk.reasons.map(function(r) { return "• " + r; }).join("<br>") + '</div>';
+    }
+    var rows = [
+      { lbl: "1. 突破前高失敗 / 2B 假突破 (+30分)", hit: !!wk.falseBreakout, val: wk.priorHigh ? ("前高 " + fmtPrice(wk.priorHigh, isUs) + (wk.priorHighDate ? " (" + wk.priorHighDate.slice(5) + ")" : "")) : "—" },
+      { lbl: "2. 跌破頸線 / 區間支撐 (+35分)", hit: !!wk.necklineBreak, val: wk.neckline ? ("頸線 " + fmtPrice(wk.neckline, isUs) + (wk.necklineDate ? " (" + wk.necklineDate.slice(5) + ")" : "")) : "—" },
+      { lbl: "3. 跌破月季線 / 均線空頭 (+25~35分)", hit: !!wk.maBear, val: (wk.ma20 && wk.ma60) ? ("MA20 " + fmtPrice(wk.ma20, isUs) + " / MA60 " + fmtPrice(wk.ma60, isUs)) : "—" },
+      { lbl: "4. 近 3 日爆量長黑出貨 (+20分)", hit: !!wk.volDump, val: wk.volDump ? (wk.dumpDate.slice(5) + " 量比 " + wk.dumpVolRatio + "x") : "未觸發" }
+    ];
+    if (!isUs) {
+      var ts = s.trustStreak || 0, fs = s.foreignStreak || 0;
+      rows.push({ lbl: "5. 法人連續賣超鬆動 ≥3日 (+15分)", hit: !!wk.instSell, val: "投信 " + (ts < 0 ? ("連賣" + Math.abs(ts) + "日") : (ts > 0 ? ("連買" + ts + "日") : "0")) + " / 外資 " + (fs < 0 ? ("連賣" + Math.abs(fs) + "日") : (fs > 0 ? ("連買" + fs + "日") : "0")) });
+    }
+    html += '<div class="chk-list">' + rows.map(function(r) {
+      return '<div class="chk-item"><span class="chk-lbl">' + (r.hit ? "🚨" : "⚪") + ' ' + r.lbl + '</span><span class="chk-val num" style="' + (r.hit ? "color:#fda4af;font-weight:700;" : "") + '">' + r.val + '</span></div>';
+    }).join("") + '</div>';
+    box.innerHTML = html;
+  }
+
   function renderVcpDiag(market, s, vcp) {
     var isUs = market === "us";
     var box = document.getElementById("vcpDiagCard");
@@ -2686,7 +3525,7 @@ tr:last-child td { border-bottom: none; }
 
   function populateModal(market, code) {
     var isUs = market === "us";
-    var s = isUs ? state.usMap[code] : state.stocksMap[code]; if (!s) return;
+    var s = isUs ? state.usMap[code] : getTwStock(code); if (!s) return;
     var det = getDetailData(market, code);
     state.modalMarket = market; state.modalCode = code; state.crossIdx = -1;
 
@@ -2710,7 +3549,7 @@ tr:last-child td { border-bottom: none; }
     vb.className = "vcp-tag " + (det.vcp.status === "none" && det.vcp.stage2 ? "s2" : det.vcp.status);
     vb.textContent = det.vcp.status === "none" && det.vcp.stage2 ? "📈 Stage 2" : det.vcp.label;
 
-    document.getElementById("btnFetchSingle").textContent = isUs ? "⟳ Yahoo 補抓 K 線" : "⟳ FinMind 365日";
+    document.getElementById("btnFetchSingle").textContent = isUs ? "⟳ Yahoo 補抓 K 線" : "⟳ 補抓 K 線";
 
     // Switch visible modal tabs based on TW vs US
     document.querySelectorAll(".mtab").forEach(function(t) {
@@ -2731,6 +3570,25 @@ tr:last-child td { border-bottom: none; }
       subLine.textContent = "資料日 " + (s.dataDate || state.usDate) + " · RS 強度 " + ((s.metrics && s.metrics.rsRank) || "—") + " · 3M " + fmtSigned(s.metrics && s.metrics.ret3m, "%");
       renderUsAnalytics(s, s.metrics || {});
     } else {
+      var mCard = document.getElementById("mMarginCard");
+      var sAllM = state.twAllMap[code] || s;
+      var mg = (s.margin || (sAllM && sAllM.margin)) || null;
+      var tStk = s.trustStreak || (sAllM && sAllM.trustStreak) || 0;
+      var fStk = s.foreignStreak || (sAllM && sAllM.foreignStreak) || 0;
+      if (mg || tStk !== 0 || fStk !== 0) {
+        mCard.style.display = "block";
+        var stkTxt = function(n) { return n > 0 ? ('<span class="up">連買 ' + n + ' 日</span>') : (n < 0 ? ('<span class="down">連賣 ' + Math.abs(n) + ' 日</span>') : '<span class="muted">無連續</span>'); };
+        var sqzBadge = (mg && mg.shortRatio != null && mg.shortRatio >= 15) ? ' <span class="sig-tag sqz">軋空警戒</span>' : '';
+        mCard.innerHTML =
+          '<div class="sub-h" style="margin-top:0;display:flex;justify-content:space-between;align-items:center;"><span>💳 信用交易（資券餘額）與法人連買</span>' + sqzBadge + '</div>' +
+          '<div class="risk-grid">' +
+            '<div class="risk-box"><div class="risk-lbl">融資餘額（日增減）</div><div class="risk-val num">' + (mg ? (fmtLots(mg.marginBal) + ' <span style="font-size:11px;" class="' + chgClass(mg.marginChg || 0) + '">(' + fmtSignedLots(mg.marginChg || 0) + ')</span>') : '—') + '</div></div>' +
+            '<div class="risk-box"><div class="risk-lbl">融券餘額（日增減）</div><div class="risk-val num">' + (mg ? (fmtLots(mg.shortBal) + ' <span style="font-size:11px;" class="' + chgClass(mg.shortChg || 0) + '">(' + fmtSignedLots(mg.shortChg || 0) + ')</span>') : '—') + '</div></div>' +
+            '<div class="risk-box"><div class="risk-lbl">券資比（融券/融資）</div><div class="risk-val num ' + (mg && mg.shortRatio >= 15 ? "mg-hot" : "") + '">' + (mg && mg.shortRatio != null ? Number(mg.shortRatio).toFixed(2) + '%' : '—') + (mg && mg.marginUtil != null ? ' <span class="muted" style="font-size:10.5px;">使用率 ' + mg.marginUtil + '%</span>' : '') + '</div></div>' +
+            '<div class="risk-box"><div class="risk-lbl">法人連續買賣天數</div><div class="risk-val num" style="font-size:12px;margin-top:4px;">投 ' + stkTxt(tStk) + ' · 外 ' + stkTxt(fStk) + '</div></div>' +
+          '</div>';
+      } else { mCard.style.display = "none"; }
+
       var uMatch = state.activeEtfUnion.find(function(u) { return u.code === code; });
       if (uMatch) {
         subLine.style.display = "block";
@@ -2754,6 +3612,7 @@ tr:last-child td { border-bottom: none; }
     }
 
     renderToggles();
+    renderWeakDiag(market, s, det.weakness);
     renderVcpDiag(market, s, det.vcp);
     document.getElementById("detailModal").classList.add("open");
     requestAnimationFrame(drawActiveModalChart);
@@ -2787,8 +3646,9 @@ tr:last-child td { border-bottom: none; }
     var pTw = loadTwJson(3500).then(function(c) { msgs.push("台股 " + c + " 檔"); }).catch(function() {
       if (state.twseFallback) return tryTwseFallback().then(function(h) { msgs.push("TWSE " + h + " 檔"); }).catch(function() {});
     });
+    var pTwAll = loadTwAllJson(5500).then(function(c) { msgs.push("全市場 " + c + " 檔"); }).catch(function() {});
     var pUs = loadUsJson(4500).then(function(c) { msgs.push("美股 " + c + " 檔"); }).catch(function() {});
-    Promise.all([pTw, pUs]).then(function() {
+    Promise.all([pTw, pTwAll, pUs]).then(function() {
       renderAll();
       if (msgs.length) showToast("已更新：" + msgs.join(" / "), "ok");
       else showToast("尚未偵測到 data.json / us_data.json，維持目前資料", "err");
@@ -2799,34 +3659,36 @@ tr:last-child td { border-bottom: none; }
   var s0 = document.getElementById("search0050"), c0 = document.getElementById("clearSearch0050");
   s0.addEventListener("input", function() { state.search0050 = s0.value; c0.style.display = s0.value ? "block" : "none"; render0050(); });
   c0.addEventListener("click", function() { s0.value = ""; state.search0050 = ""; c0.style.display = "none"; render0050(); });
-  document.getElementById("vcpFilter0050").addEventListener("click", function(e) { var b = e.target.closest("[data-vcp]"); if (!b) return; state.vcp0050 = b.dataset.vcp; document.querySelectorAll("#vcpFilter0050 .chip").forEach(function(c) { c.classList.toggle("active", c === b); }); render0050(); });
-  document.getElementById("sortRow0050").addEventListener("click", function(e) { var b = e.target.closest("[data-sort]"); if (!b) return; state.sort0050 = b.dataset.sort; document.querySelectorAll("#sortRow0050 .chip").forEach(function(c) { c.classList.toggle("active", c === b); }); render0050(); });
+  document.getElementById("sel0050Filter").addEventListener("change", function() { state.vcp0050 = this.value || "all"; render0050(); });
+  document.getElementById("sel0050Sort").addEventListener("change", function() { state.sort0050 = this.value || "chg_desc"; render0050(); });
+  document.getElementById("btnReset0050").addEventListener("click", function() {
+    state.vcp0050 = "all"; state.sort0050 = "chg_desc"; state.search0050 = "";
+    s0.value = ""; c0.style.display = "none"; render0050();
+  });
 
-  // Tab 2 controls
+  // Tab 2 controls (Active ETF / T86)
   document.getElementById("etfSrcActive").addEventListener("click", function() { state.etfSrcMode = "active"; renderEtfList(); });
   document.getElementById("etfSrcT86").addEventListener("click", function() { state.etfSrcMode = "t86"; renderEtfList(); });
-  document.getElementById("etfPicker").addEventListener("click", function(e) { var b = e.target.closest("[data-etf]"); if (!b) return; state.selectedEtf = b.dataset.etf; renderEtfList(); });
-  document.getElementById("vcpFilterEtf").addEventListener("click", function(e) { var b = e.target.closest("[data-vcp]"); if (!b) return; state.vcpEtf = b.dataset.vcp; document.querySelectorAll("#vcpFilterEtf .chip").forEach(function(c) { c.classList.toggle("active", c === b); }); renderEtfList(); });
-  document.getElementById("sortRowEtf").addEventListener("click", function(e) { var b = e.target.closest("[data-sort]"); if (!b) return; state.sortEtf = b.dataset.sort; document.querySelectorAll("#sortRowEtf .chip").forEach(function(c) { c.classList.toggle("active", c === b); }); renderEtfList(); });
+  document.getElementById("selEtfPicker").addEventListener("change", function() { state.selectedEtf = this.value || "ALL"; renderEtfList(); });
+  document.getElementById("selEtfFilter").addEventListener("change", function() { state.vcpEtf = this.value || "all"; renderEtfList(); });
+  document.getElementById("selEtfSort").addEventListener("change", function() { state.sortEtf = this.value || "net_desc"; renderEtfList(); });
+  document.getElementById("btnResetEtf").addEventListener("click", function() {
+    state.selectedEtf = "ALL"; state.vcpEtf = "all"; state.sortEtf = "net_desc"; renderEtfList();
+  });
 
   // Tab 3 controls (US)
   var su = document.getElementById("searchUs"), cu = document.getElementById("clearSearchUs");
   su.addEventListener("input", function() { state.searchUs = su.value; state.usLimit = 60; cu.style.display = su.value ? "block" : "none"; renderUs(); });
   cu.addEventListener("click", function() { su.value = ""; state.searchUs = ""; cu.style.display = "none"; renderUs(); });
-  document.getElementById("usPoolFilter").addEventListener("click", function(e) { var b = e.target.closest("[data-pool]"); if (!b) return; state.usPool = b.dataset.pool; state.usLimit = 60; document.querySelectorAll("#usPoolFilter .chip").forEach(function(c) { c.classList.toggle("active", c === b); }); renderUs(); });
-  document.getElementById("vcpFilterUs").addEventListener("click", function(e) { var b = e.target.closest("[data-vcp]"); if (!b) return; state.vcpUs = b.dataset.vcp; state.usLimit = 60; document.querySelectorAll("#vcpFilterUs .chip").forEach(function(c) { c.classList.toggle("active", c === b); }); renderUs(); });
-  document.getElementById("sortRowUs").addEventListener("click", function(e) { var b = e.target.closest("[data-sort]"); if (!b) return; state.sortUs = b.dataset.sort; state.usLimit = 60; document.querySelectorAll("#sortRowUs .chip").forEach(function(c) { c.classList.toggle("active", c === b); }); renderUs(); });
+  document.getElementById("selUsPool").addEventListener("change", function() { state.usPool = this.value || "ALL"; state.usLimit = 60; renderUs(); });
+  document.getElementById("usSectorSelect").addEventListener("change", function() { state.usSector = this.value || "ALL"; state.usLimit = 60; renderUs(); });
+  document.getElementById("selUsFilter").addEventListener("change", function() { state.vcpUs = this.value || "all"; state.usLimit = 60; renderUs(); });
+  document.getElementById("selUsSort").addEventListener("change", function() { state.sortUs = this.value || "vcp_first"; state.usLimit = 60; renderUs(); });
+  document.getElementById("btnResetUs").addEventListener("click", function() {
+    state.usPool = "ALL"; state.usSector = "ALL"; state.vcpUs = "all"; state.sortUs = "vcp_first";
+    state.searchUs = ""; state.usLimit = 60; su.value = ""; cu.style.display = "none"; renderUs();
+  });
   document.getElementById("btnUsLoadMore").addEventListener("click", function() { state.usLimit += 80; renderUs(); });
-  document.getElementById("usSectorSelect").addEventListener("change", function() {
-    state.usSector = this.value || "ALL";
-    state.usLimit = 60;
-    renderUs();
-  });
-  document.getElementById("btnClearUsSector").addEventListener("click", function() {
-    state.usSector = "ALL";
-    state.usLimit = 60;
-    renderUs();
-  });
 
   // Card clicks
   ["list0050", "listEtf"].forEach(function(id) {
@@ -2849,7 +3711,7 @@ tr:last-child td { border-bottom: none; }
     if (!state.modalCode) return;
     toggleWatch(state.modalMarket, state.modalCode);
     this.classList.toggle("on", isWatched(state.modalMarket, state.modalCode));
-    if (state.modalMarket === "us") renderUs(); else render0050();
+    if (state.modalMarket === "us") renderUs(); else { render0050(); renderTwAll(); }
   });
   document.querySelectorAll(".mtab").forEach(function(t) {
     t.addEventListener("click", function() {
@@ -2888,7 +3750,8 @@ tr:last-child td { border-bottom: none; }
   document.getElementById("btnSaveJsonUrl").addEventListener("click", function() {
     state.jsonUrl = document.getElementById("inpJsonUrl").value.trim() || "./data.json";
     state.usJsonUrl = document.getElementById("inpUsJsonUrl").value.trim() || "./us_data.json";
-    safeSet("twa_json_url", state.jsonUrl); safeSet("twa_us_json_url", state.usJsonUrl);
+    state.twAllJsonUrl = document.getElementById("inpTwAllJsonUrl").value.trim() || "./tw_all_data.json";
+    safeSet("twa_json_url", state.jsonUrl); safeSet("twa_us_json_url", state.usJsonUrl); safeSet("twa_tw_all_json_url", state.twAllJsonUrl);
     document.getElementById("btnRefresh").click();
   });
   document.getElementById("btnImportTwJson").addEventListener("click", function() { document.getElementById("fileImportTw").click(); });
@@ -2905,7 +3768,7 @@ tr:last-child td { border-bottom: none; }
     r.onload = function(ev) { try { var c = applyUsPayload(JSON.parse(String(ev.target.result)), "local_json"); renderAll(); showToast("已匯入美股 " + c + " 檔", "ok"); } catch (err) { showToast("解析失敗：" + err.message, "err"); } e.target.value = ""; };
     r.readAsText(f, "utf-8");
   });
-  document.getElementById("btnResetDemo").addEventListener("click", function() { buildDemoTw(); buildDemoUs(); renderAll(); showToast("已重置為內建台美股範例", "ok"); });
+  document.getElementById("btnResetDemo").addEventListener("click", function() { buildDemoTw(); buildDemoTwAll(); buildDemoUs(); renderAll(); showToast("已重置為內建台美股範例", "ok"); });
   document.getElementById("btnSaveApiCfg").addEventListener("click", function() {
     state.twseFallback = document.getElementById("chkTwseFallback").checked;
     state.proxyMode = document.getElementById("selProxy").value;
@@ -2917,8 +3780,9 @@ tr:last-child td { border-bottom: none; }
     var out = document.getElementById("apiTestResult"); out.style.display = "block"; out.innerHTML = "測試中...";
     var res = [];
     var p1 = fetchWithTimeout((state.jsonUrl || "./data.json") + "?t=" + Date.now(), 3000).then(function(r) { return r.json().then(function(j) { res.push("🟢 data.json：成功 (日 " + (j.date || "?") + ")"); }); }).catch(function(e) { res.push("⚪ data.json：" + e.message); });
-    var p2 = fetchWithTimeout((state.usJsonUrl || "./us_data.json") + "?t=" + Date.now(), 3000).then(function(r) { return r.json().then(function(j) { res.push("🟢 us_data.json：成功 (" + Object.keys(j.stocks || {}).length + " 檔)"); }); }).catch(function(e) { res.push("⚪ us_data.json：" + e.message); });
-    Promise.all([p1, p2]).then(function() { out.innerHTML = res.join("<br>"); });
+    var p2 = fetchWithTimeout((state.twAllJsonUrl || "./tw_all_data.json") + "?t=" + Date.now(), 3500).then(function(r) { return r.json().then(function(j) { res.push("🟢 tw_all_data.json：成功 (" + Object.keys(j.stocks || {}).length + " 檔)"); }); }).catch(function(e) { res.push("⚪ tw_all_data.json：" + e.message); });
+    var p3 = fetchWithTimeout((state.usJsonUrl || "./us_data.json") + "?t=" + Date.now(), 3000).then(function(r) { return r.json().then(function(j) { res.push("🟢 us_data.json：成功 (" + Object.keys(j.stocks || {}).length + " 檔)"); }); }).catch(function(e) { res.push("⚪ us_data.json：" + e.message); });
+    Promise.all([p1, p2, p3]).then(function() { out.innerHTML = res.join("<br>"); });
   });
 
   function applyColor(sc) {
@@ -2998,6 +3862,7 @@ tr:last-child td { border-bottom: none; }
     if (!s) return null;
     if (mkt === "TW") {
       if (state.stocksMap[s] && state.stocksMap[s].price > 0) return { price: state.stocksMap[s].price, name: state.stocksMap[s].name };
+      if (state.twAllMap[s] && state.twAllMap[s].price > 0) return { price: state.twAllMap[s].price, name: state.twAllMap[s].name };
       if (state.marketQuotes[s] && state.marketQuotes[s][0] > 0) return { price: Number(state.marketQuotes[s][0]), name: state.marketQuotes[s][2] || s };
       return null;
     } else {
@@ -3219,7 +4084,9 @@ tr:last-child td { border-bottom: none; }
       var priceHtml = isEd
         ? '<span style="display:inline-flex;align-items:center;gap:4px;"><input class="pf-inline-inp num" type="number" step="any" min="0" value="' + h.currentPrice + '" data-pf-pinp="' + h.id + '"><button class="pf-act-btn" style="color:#4ade80;" data-pf-psave="' + h.id + '" type="button">✓</button><button class="pf-act-btn" data-pf-pcancel="' + h.id + '" type="button">✕</button></span>'
         : '<button class="pf-quick-price num" data-pf-pedit="' + h.id + '" type="button" title="點擊快速改市價">' + pfFmtOrig(h.currentPrice, h.market) + ' ✎</button>';
-      var hasKline = isTw ? !!state.stocksMap[h.symbol] : !!state.usMap[h.symbol];
+      var mktStock = isTw ? getTwStock(h.symbol) : state.usMap[h.symbol];
+      var hasKline = !!mktStock;
+      var pfWkHtml = (mktStock && mktStock.weakness && mktStock.weakness.isWeak) ? renderWeakBadges(mktStock.weakness) : "";
       return '<div class="pf-holding-card">' +
         '<div class="sc-top">' +
           '<div>' +
@@ -3231,6 +4098,7 @@ tr:last-child td { border-bottom: none; }
             '<div class="sc-chg num ' + chgClass(h.unrealizedTwd) + '">' + (h.unrealizedTwd >= 0 ? "+" : "") + pfFmtTwd(h.unrealizedTwd) + ' (' + (h.unrealizedPct >= 0 ? "+" : "") + h.unrealizedPct.toFixed(2) + '%)</div>' +
           '</div>' +
         '</div>' +
+        pfWkHtml +
         '<div class="pf-h-grid num">' +
           '<div><div class="pf-h-cell-lbl">持有股數</div><div class="pf-h-cell-val">' + pfFmtShares(h.shares) + (isTw && h.shares >= 1000 ? ' (' + (h.shares / 1000).toFixed(2).replace(/\.00$/, "") + '張)' : ' 股') + '</div></div>' +
           '<div><div class="pf-h-cell-lbl">平均成本</div><div class="pf-h-cell-val">' + pfFmtOrig(h.avgCost, h.market) + '</div></div>' +
@@ -3246,9 +4114,225 @@ tr:last-child td { border-bottom: none; }
     }).join("");
   }
 
+
+  var US_ZH_NAMES = {
+    "AVGO": "博通", "NVDA": "輝達", "AAPL": "蘋果", "MSFT": "微軟",
+    "GOOGL": "Alphabet (Google)", "GOOG": "Alphabet C (Google)", "META": "Meta (臉書)",
+    "AMZN": "亞馬遜", "TSLA": "特斯拉", "AMD": "超微", "TSM": "台積電ADR",
+    "ASML": "艾司摩爾", "MU": "美光", "INTC": "英特爾", "QCOM": "高通",
+    "TXN": "德州儀器", "AMAT": "應材", "LRCX": "科林研發", "KLAC": "科磊",
+    "MRVL": "邁威爾", "ARM": "安謀", "ADI": "亞德諾", "NXPI": "恩智浦",
+    "MCHP": "微晶片", "ON": "安森美", "MPWR": "芯源系統", "SNPS": "新思科技",
+    "CDNS": "益華電腦", "ORCL": "甲骨文", "PLTR": "帕蘭泰爾", "ANET": "Arista網通",
+    "CRWD": "CrowdStrike資安", "PANW": "派拓網路", "NET": "Cloudflare", "NFLX": "網飛",
+    "LLY": "禮來", "UNH": "聯合健康", "ISRG": "直覺外科", "JNJ": "嬌生",
+    "BRK-B": "波克夏B", "JPM": "摩根大通", "V": "Visa", "MA": "萬事達卡",
+    "BAC": "美國銀行", "GS": "高盛", "MS": "摩根士丹利", "WMT": "沃爾瑪",
+    "COST": "好市多", "KO": "可口可樂", "PEP": "百事可樂", "MCD": "麥當勞",
+    "HD": "家得寶", "DIS": "迪士尼", "NKE": "耐吉", "SBUX": "星巴克",
+    "XOM": "埃克森美孚", "CVX": "雪佛龍", "GEV": "GE Vernova", "GE": "奇異航太",
+    "CEG": "星座能源", "VST": "Vistra能源", "NEE": "新紀元能源", "CAT": "開拓重工",
+    "EQIX": "Equinix資料中心", "SMCI": "美超微", "LITE": "Lumentum光通訊", "COHR": "Coherent光通訊",
+    "VOO": "標普500 ETF", "SPY": "SPDR標普500 ETF", "QQQ": "那斯達克100 ETF",
+    "SOXX": "費城半導體 ETF", "SMH": "VanEck半導體 ETF", "VT": "全世界股票 ETF", "VTI": "全美股市 ETF"
+  };
+
+  function formatUsDisplayName(sym, rawName) {
+    var zh = US_ZH_NAMES[sym];
+    var clean = String(rawName || sym).trim();
+    if (!zh) return clean;
+    if (clean.indexOf(zh) >= 0) return clean;
+    return zh + " (" + clean + ")";
+  }
+
+  function buildUnifiedCatalog() {
+    var out = [], seen = {};
+    var add = function(mkt, code, name, price, sub) {
+      var c = String(code || "").trim().toUpperCase();
+      if (!c) return;
+      var k = mkt + ":" + c;
+      if (seen[k]) return;
+      seen[k] = true;
+      var zh = mkt === "US" ? (US_ZH_NAMES[c] || "") : "";
+      var dispName = mkt === "US" ? formatUsDisplayName(c, name) : (name || c);
+      out.push({
+        market: mkt, code: c, name: dispName, rawName: name || c, zhName: zh,
+        price: Number(price || 0), sub: sub || (mkt === "TW" ? "台股" : "美股"),
+        searchKey: (c + " " + dispName + " " + (name || "") + " " + zh).toLowerCase()
+      });
+    };
+    // 1. TW All Market (TWSE + TPEx + ETF)
+    state.twAllList.forEach(function(c) {
+      var s = state.twAllMap[c]; if (!s) return;
+      add("TW", c, s.name, s.price, s.isEtf ? "台股ETF" : (s.market === "TPEx" ? "台股上櫃" : "台股上市"));
+    });
+    // 2. TW market_quotes (from data.json — full TWSE + TPEx fallback)
+    Object.keys(state.marketQuotes || {}).forEach(function(c) {
+      var arr = state.marketQuotes[c];
+      if (Array.isArray(arr) && arr.length >= 3) add("TW", c, arr[2], arr[0], "台股");
+    });
+    // 3. TW core stocksMap (0050 + Active ETF pool)
+    Object.keys(state.stocksMap || {}).forEach(function(c) {
+      var s = state.stocksMap[c]; if (!s) return;
+      add("TW", c, s.name, s.price, s.sector || "台股");
+    });
+    // 4. US stocksMap (S&P 500 + VOO + SOXX)
+    state.usList.forEach(function(c) {
+      var s = state.usMap[c]; if (!s) return;
+      add("US", c, s.name, s.price, s.sector || "美股");
+    });
+    // 5. Extra popular US ETFs / tickers from US_ZH_NAMES not yet in usMap
+    Object.keys(US_ZH_NAMES).forEach(function(c) {
+      add("US", c, US_ZH_NAMES[c], 0, "熱門美股");
+    });
+    return out;
+  }
+
+  function findExactCrossMarket(rawSym) {
+    var sym = String(rawSym || "").trim().toUpperCase();
+    if (!sym) return null;
+    var cat = buildUnifiedCatalog();
+    var twHit = null, usHit = null;
+    for (var i = 0; i < cat.length; i++) {
+      if (cat[i].code === sym) {
+        if (cat[i].market === "TW" && !twHit) twHit = cat[i];
+        if (cat[i].market === "US" && !usHit) usHit = cat[i];
+      }
+    }
+    if (/^\d/.test(sym)) return twHit || usHit;
+    if (/^[A-Z]/.test(sym)) return usHit || twHit;
+    return twHit || usHit;
+  }
+
+  function searchCrossMarket(query) {
+    var q = String(query || "").trim().toLowerCase();
+    if (!q) return [];
+    var cat = buildUnifiedCatalog(), scored = [];
+    for (var i = 0; i < cat.length; i++) {
+      var it = cat[i], cLow = it.code.toLowerCase(), sc = 0;
+      if (cLow === q) sc = 1000;
+      else if (cLow.indexOf(q) === 0) sc = 700 - cLow.length;
+      else if (it.zhName && it.zhName.toLowerCase() === q) sc = 900;
+      else if (it.name.toLowerCase().indexOf(q) === 0 || (it.zhName && it.zhName.toLowerCase().indexOf(q) === 0)) sc = 500;
+      else if (it.searchKey.indexOf(q) >= 0) sc = 250;
+      if (sc > 0) {
+        if (it.price > 0) sc += 20;
+        scored.push({ item: it, score: sc });
+      }
+    }
+    scored.sort(function(a, b) { return b.score - a.score; });
+    return scored.slice(0, 10).map(function(x) { return x.item; });
+  }
+
+  var pfLastAutoSym = "";
+  function showPfHint(html, kind) {
+    var el = document.getElementById("pfAutoFillHint");
+    if (!html) { el.style.display = "none"; el.innerHTML = ""; return; }
+    el.className = "pf-auto-bar " + (kind || "");
+    el.style.display = "flex";
+    el.innerHTML = html;
+  }
+
+  function hidePfSuggest() {
+    var sb = document.getElementById("pfSuggestBox");
+    if (sb) { sb.classList.remove("open"); sb.innerHTML = ""; }
+  }
+
+  function applyPfSelection(item, triggerOnlineIfZero) {
+    if (!item) return;
+    setPfModalMarket(item.market);
+    document.getElementById("pfSym").value = item.code;
+    document.getElementById("pfName").value = item.name;
+    if (item.price > 0) {
+      document.getElementById("pfCurPrice").value = item.price;
+      showPfHint('<span>✨ 已自動串接 <strong>' + (item.market === "TW" ? "台股" : "美股") + ' ' + item.code + ' ' + item.name + '</strong> · 收盤 ' + pfFmtOrig(item.price, item.market) + '</span>', "ok");
+    } else if (triggerOnlineIfZero) {
+      showPfHint('<span>⏳ 已辨識 <strong>' + (item.market === "TW" ? "台股" : "美股") + ' ' + item.code + ' ' + item.name + '</strong>，正在線上查詢最新報價...</span>', "");
+      fetchOnlineQuoteForPf(item.code, item.market, item.name);
+    } else {
+      showPfHint('<span>✨ 已自動串接 <strong>' + item.code + ' ' + item.name + '</strong></span><button class="pf-act-btn kline" data-pf-online="' + item.market + ':' + item.code + '" type="button">🌐 查最新價</button>', "");
+    }
+    pfLastAutoSym = item.market + ":" + item.code;
+    hidePfSuggest();
+  }
+
+  function fetchOnlineQuoteForPf(rawSym, forcedMkt, presetName) {
+    var sym = String(rawSym || "").trim().toUpperCase();
+    if (!sym) return Promise.resolve(null);
+    var mkt = forcedMkt || (/^\d/.test(sym) ? "TW" : "US");
+    setPfModalMarket(mkt);
+    showPfHint('<span>🌐 正在線上查詢 ' + (mkt === "TW" ? "台股" : "美股") + ' <strong>' + sym + '</strong> 報價...</span>', "");
+    var tryYahoo = function(ticker) {
+      var u = "https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(ticker) + "?range=5d&interval=1d";
+      return fetchWithTimeout(wrapProxy(u), 5500).then(function(r) { return r.json(); }).then(function(j) {
+        var res = j && j.chart && j.chart.result && j.chart.result[0];
+        if (!res || !res.meta) throw new Error("查無報價");
+        var meta = res.meta, px = Number(meta.regularMarketPrice || meta.chartPreviousClose || 0);
+        if (!px || px <= 0) {
+          var cs = res.indicators && res.indicators.quote && res.indicators.quote[0] && res.indicators.quote[0].close || [];
+          for (var i = cs.length - 1; i >= 0; i--) { if (cs[i] != null && cs[i] > 0) { px = Number(cs[i]); break; } }
+        }
+        if (!px || px <= 0) throw new Error("無有效價格");
+        var nm = presetName || meta.shortName || meta.longName || sym;
+        if (mkt === "US") nm = formatUsDisplayName(sym, nm);
+        return { market: mkt, code: sym, name: nm, price: Math.round(px * 100) / 100 };
+      });
+    };
+    var p = mkt === "TW"
+      ? tryYahoo(sym + ".TW").catch(function() { return tryYahoo(sym + ".TWO"); })
+      : tryYahoo(sym);
+    return p.then(function(res) {
+      // Only fill if user hasn't switched to another symbol
+      var curSym = document.getElementById("pfSym").value.trim().toUpperCase();
+      if (curSym === sym) {
+        setPfModalMarket(res.market);
+        if (!document.getElementById("pfName").value.trim() || pfLastAutoSym !== (res.market + ":" + sym)) {
+          document.getElementById("pfName").value = res.name;
+        }
+        document.getElementById("pfCurPrice").value = res.price;
+        pfLastAutoSym = res.market + ":" + sym;
+        showPfHint('<span>🌐 線上串接成功：<strong>' + (res.market === "TW" ? "台股" : "美股") + ' ' + res.code + ' ' + res.name + '</strong> · ' + pfFmtOrig(res.price, res.market) + '</span>', "ok");
+      }
+      return res;
+    }).catch(function() {
+      var curSym = document.getElementById("pfSym").value.trim().toUpperCase();
+      if (curSym === sym) {
+        showPfHint('<span>⚠️ 本機與線上暫查無 <strong>' + sym + '</strong>，可直接手動填入名稱與市價</span>', "warn");
+      }
+      return null;
+    });
+  }
+
+  function renderPfSuggestions(query) {
+    var sb = document.getElementById("pfSuggestBox");
+    var q = String(query || "").trim();
+    if (!q) { hidePfSuggest(); return; }
+    var hits = searchCrossMarket(q);
+    if (!hits.length) {
+      hidePfSuggest();
+      var symUp = q.toUpperCase();
+      if (/^[0-9A-Z.-]{1,8}$/.test(symUp)) {
+        var guessMkt = /^\d/.test(symUp) ? "TW" : "US";
+        showPfHint('<span>本機暫無 <strong>' + symUp + '</strong> 報價</span><button class="pf-act-btn kline" data-pf-online="' + guessMkt + ':' + symUp + '" type="button">🌐 線上查詢</button>', "warn");
+      }
+      return;
+    }
+    sb.innerHTML = hits.map(function(it) {
+      var tag = it.market === "TW" ? '<span class="pool-tag sp500">台股</span>' : '<span class="pool-tag soxx">美股</span>';
+      var pxTxt = it.price > 0 ? pfFmtOrig(it.price, it.market) : "線上查價";
+      return '<button class="pf-sug-item" type="button" data-sug-mkt="' + it.market + '" data-sug-code="' + it.code + '">' +
+        '<div class="pf-sug-left">' + tag + '<strong class="num">' + it.code + '</strong><span class="pf-sug-name">' + it.name + '</span></div>' +
+        '<span class="pf-sug-px num">' + pxTxt + '</span>' +
+      '</button>';
+    }).join("");
+    sb.classList.add("open");
+  }
+
   function openPfHoldModal(holding) {
     document.getElementById("pfHoldingForm").reset();
-    document.getElementById("pfAutoFillHint").style.display = "none";
+    hidePfSuggest();
+    showPfHint("", "");
+    pfLastAutoSym = holding ? ((holding.market || "TW") + ":" + (holding.symbol || "")) : "";
     if (holding) {
       document.getElementById("pfHoldModalTitle").textContent = "編輯持股";
       document.getElementById("pfHoldId").value = holding.id;
@@ -3283,14 +4367,38 @@ tr:last-child td { border-bottom: none; }
   });
 
   document.getElementById("btnPfSyncPrices").addEventListener("click", function() {
-    var updated = 0;
+    var btn = this, updated = 0, missing = [];
     state.pfHoldings.forEach(function(h) {
       var q = lookupMarketQuote(h.market, h.symbol);
       if (q && q.price > 0) { h.currentPrice = q.price; updated++; }
+      else missing.push(h);
     });
     pfSaveStore(); renderPortfolio();
-    if (updated > 0) showToast("已同步 " + updated + " 檔最新收盤價（匯率 " + state.pfFx.toFixed(2) + "）", "ok");
-    else showToast("目前持股尚無對應盤後報價，可點擊市價手動快速更新", "err");
+    if (!missing.length) {
+      if (updated > 0) showToast("已同步 " + updated + " 檔最新收盤價（匯率 " + state.pfFx.toFixed(2) + "）", "ok");
+      else showToast("目前尚未新增任何持股", "err");
+      return;
+    }
+    btn.disabled = true; btn.textContent = "線上同步中...";
+    var fetchOne = function(h) {
+      var tryY = function(tk) {
+        var u = "https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(tk) + "?range=5d&interval=1d";
+        return fetchWithTimeout(wrapProxy(u), 5500).then(function(r) { return r.json(); }).then(function(j) {
+          var res = j && j.chart && j.chart.result && j.chart.result[0];
+          var px = Number(res && res.meta && (res.meta.regularMarketPrice || res.meta.chartPreviousClose) || 0);
+          if (px > 0) { h.currentPrice = Math.round(px * 100) / 100; updated++; return true; }
+          throw new Error("no px");
+        });
+      };
+      return h.market === "TW"
+        ? tryY(h.symbol + ".TW").catch(function() { return tryY(h.symbol + ".TWO"); }).catch(function() { return false; })
+        : tryY(h.symbol).catch(function() { return false; });
+    };
+    Promise.all(missing.map(fetchOne)).then(function() {
+      pfSaveStore(); renderPortfolio();
+      if (updated > 0) showToast("已同步 " + updated + " 檔最新收盤價（含線上補查）", "ok");
+      else showToast("暫時無法同步這幾檔報價，可點擊市價手動更新", "err");
+    }).finally(function() { btn.disabled = false; btn.textContent = "⟳ 同步收盤價"; });
   });
 
   document.getElementById("pfTrendFilter").addEventListener("click", function(e) {
@@ -3338,16 +4446,67 @@ tr:last-child td { border-bottom: none; }
     var inp = document.getElementById("pfShares"), cur = parseFloat(inp.value) || 0;
     inp.value = cur + Number(b.dataset.addLots) * 1000;
   });
-  document.getElementById("pfSym").addEventListener("blur", function() {
-    var sym = this.value.trim().toUpperCase();
-    var q = lookupMarketQuote(state.pfModalMarket, sym);
-    var hint = document.getElementById("pfAutoFillHint");
-    if (q) {
-      var nEl = document.getElementById("pfName"), pEl = document.getElementById("pfCurPrice");
-      if (!nEl.value.trim()) nEl.value = q.name;
-      if (!pEl.value) pEl.value = q.price;
-      hint.style.display = "block"; hint.textContent = "✨ 已自動帶入系統收盤價：" + q.name + " (" + q.price + ")";
-    } else hint.style.display = "none";
+  var pfSymEl = document.getElementById("pfSym"), pfNameEl = document.getElementById("pfName");
+  pfSymEl.addEventListener("input", function() {
+    var raw = this.value.trim().toUpperCase();
+    if (!raw) { hidePfSuggest(); showPfHint("", ""); return; }
+    // Auto-switch market badge immediately by symbol pattern (digits -> TW, letters -> US)
+    if (/^\d{2,}/.test(raw)) setPfModalMarket("TW");
+    else if (/^[A-Z]{1,}/.test(raw)) setPfModalMarket("US");
+
+    renderPfSuggestions(raw);
+    var exact = findExactCrossMarket(raw);
+    if (exact) {
+      setPfModalMarket(exact.market);
+      var key = exact.market + ":" + exact.code;
+      if (pfLastAutoSym !== key || !pfNameEl.value.trim()) {
+        pfNameEl.value = exact.name;
+        if (exact.price > 0) document.getElementById("pfCurPrice").value = exact.price;
+        pfLastAutoSym = key;
+      }
+      if (exact.price > 0) {
+        showPfHint('<span>✨ 已自動串接 <strong>' + (exact.market === "TW" ? "台股" : "美股") + ' ' + exact.code + ' ' + exact.name + '</strong> · ' + pfFmtOrig(exact.price, exact.market) + '</span>', "ok");
+      } else {
+        showPfHint('<span>✨ 已辨識 <strong>' + exact.code + ' ' + exact.name + '</strong></span><button class="pf-act-btn kline" data-pf-online="' + exact.market + ':' + exact.code + '" type="button">🌐 線上查價</button>', "");
+      }
+    }
+  });
+  pfSymEl.addEventListener("blur", function() {
+    var self = this;
+    setTimeout(function() {
+      var raw = self.value.trim().toUpperCase();
+      if (!raw) return;
+      var exact = findExactCrossMarket(raw);
+      if (exact) {
+        if (exact.price > 0) {
+          applyPfSelection(exact, false);
+        } else if (!document.getElementById("pfCurPrice").value) {
+          applyPfSelection(exact, true);
+        }
+      } else if (/^(\d{4,6}|00\d{2,4}[A-Z]?|[A-Z]{1,5}(-[A-Z])?)$/.test(raw)) {
+        // Not in local JSON yet -> auto lookup online via Yahoo Finance
+        var mktGuess = /^\d/.test(raw) ? "TW" : "US";
+        fetchOnlineQuoteForPf(raw, mktGuess, "");
+      }
+    }, 180);
+  });
+  pfNameEl.addEventListener("input", function() {
+    var raw = this.value.trim();
+    if (raw.length >= 1) renderPfSuggestions(raw);
+    else hidePfSuggest();
+  });
+  document.getElementById("pfSuggestBox").addEventListener("mousedown", function(e) { e.preventDefault(); });
+  document.getElementById("pfSuggestBox").addEventListener("click", function(e) {
+    var btn = e.target.closest("[data-sug-code]"); if (!btn) return;
+    var mkt = btn.dataset.sugMkt, code = btn.dataset.sugCode;
+    var cat = buildUnifiedCatalog();
+    var hit = cat.find(function(x) { return x.market === mkt && x.code === code; });
+    if (hit) applyPfSelection(hit, true);
+  });
+  document.getElementById("pfAutoFillHint").addEventListener("click", function(e) {
+    var btn = e.target.closest("[data-pf-online]"); if (!btn) return;
+    var parts = btn.dataset.pfOnline.split(":");
+    fetchOnlineQuoteForPf(parts[1], parts[0], "");
   });
   document.getElementById("pfHoldingForm").addEventListener("submit", function(e) {
     e.preventDefault();
@@ -3733,15 +4892,240 @@ tr:last-child td { border-bottom: none; }
     });
   });
 
+
+  // =========================================================================
+  // TAB 3: TW ALL MARKET (台股上市 TWSE + 上櫃 TPEx 全市場股票池)
+  // =========================================================================
+  function renderTwAll() {
+    var all = state.twAllList.map(function(c) { return state.twAllMap[c]; }).filter(Boolean);
+    var twseCnt = 0, tpexCnt = 0, etfCnt = 0, up = 0, flat = 0, down = 0, s2 = 0, brk = 0, wat = 0, scanCnt = 0;
+    all.forEach(function(s) {
+      if (s.isEtf) { etfCnt++; }
+      else {
+        if (s.market === "TPEx") tpexCnt++; else twseCnt++;
+        if (s.changePct > 0) up++; else if (s.changePct < 0) down++; else flat++;
+      }
+      if (s.scanned) scanCnt++;
+      var v = s.vcp || {};
+      if (v.stage2) s2++;
+      if (v.status === "breakout") brk++; else if (v.status === "watch") wat++;
+    });
+    var commonCnt = twseCnt + tpexCnt;
+    document.getElementById("twAllCntCommon").textContent = commonCnt.toLocaleString("en-US");
+    document.getElementById("twAllCntS2").textContent = s2;
+    document.getElementById("twAllCntBrk").textContent = brk;
+    document.getElementById("twAllCntWat").textContent = wat;
+    var selTm = document.getElementById("selTwAllMkt");
+    selTm.innerHTML =
+      '<option value="ALL_STK">全部個股（' + commonCnt + '）</option>' +
+      '<option value="TWSE">🏛 上市 TWSE（' + twseCnt + '）</option>' +
+      '<option value="TPEx">🏢 上櫃 TPEx（' + tpexCnt + '）</option>' +
+      '<option value="ETF">📦 台股 ETF（' + etfCnt + '）</option>' +
+      '<option value="ALL">全部含 ETF（' + all.length + '）</option>';
+    selTm.value = state.twAllMkt;
+    selTm.classList.toggle("is-active", state.twAllMkt !== "ALL_STK");
+    document.getElementById("selTwAllSort").value = state.twAllSort;
+
+    // Count matches within current market selection for dropdown badges
+    var mktPool = all.filter(function(s) {
+      if (state.twAllMkt === "ALL_STK" && s.isEtf) return false;
+      if (state.twAllMkt === "TWSE" && (s.isEtf || s.market !== "TWSE")) return false;
+      if (state.twAllMkt === "TPEx" && (s.isEtf || s.market !== "TPEx")) return false;
+      if (state.twAllMkt === "ETF" && !s.isEtf) return false;
+      return true;
+    });
+    var tc = { brk: 0, act: 0, ma5: 0, bull: 0, vol: 0, tStk: 0, fStk: 0, both: 0, sqz: 0, s2: 0, hot5: 0, wat: 0, wAny: 0, wHi: 0, wFb: 0, wNk: 0, wMa: 0, wDp: 0, wIn: 0 };
+    mktPool.forEach(function(s) {
+      var v = s.vcp || {}, sg = s.signals || {}, mg = s.margin || {}, wk = s.weakness || {};
+      if (v.status === "breakout") tc.brk++;
+      if (v.status === "breakout" || v.status === "watch") tc.act++;
+      if (sg.ma5Riding) tc.ma5++;
+      if (sg.maBull) tc.bull++;
+      if (sg.volBreakout) tc.vol++;
+      if ((s.trustStreak || 0) >= 2) tc.tStk++;
+      if ((s.foreignStreak || 0) >= 2) tc.fStk++;
+      if ((s.trustStreak || 0) >= 2 && (s.foreignStreak || 0) >= 2) tc.both++;
+      if (mg.shortRatio != null && mg.shortRatio >= 15) tc.sqz++;
+      if (v.stage2) tc.s2++;
+      if ((s.turnoverYi || 0) >= 5) tc.hot5++;
+      if (wk.isWeak) tc.wAny++;
+      if (wk.level === "high") tc.wHi++;
+      if (wk.falseBreakout) tc.wFb++;
+      if (wk.necklineBreak) tc.wNk++;
+      if (wk.maBear) tc.wMa++;
+      if (wk.volDump) tc.wDp++;
+      if (wk.instSell) tc.wIn++;
+      if (isWatched("tw", s.code)) tc.wat++;
+    });
+    var selTf = document.getElementById("selTwAllFilter");
+    selTf.innerHTML =
+      '<option value="all">全部標的（不限條件，共 ' + mktPool.length + ' 檔）</option>' +
+      '<optgroup label="📐 技術型態 / VCP">' +
+        '<option value="breakout">🔥 VCP 突破（' + tc.brk + '）</option>' +
+        '<option value="active">🎯 VCP 突破＋蓄勢（' + tc.act + '）</option>' +
+        '<option value="ma5_riding">🚀 沿 5 日線上揚（' + tc.ma5 + '）</option>' +
+        '<option value="ma_bull">📐 均線多頭排列（' + tc.bull + '）</option>' +
+        '<option value="vol_brk">💥 爆量長紅（' + tc.vol + '）</option>' +
+        '<option value="stage2">📈 Stage 2 多頭趨勢（' + tc.s2 + '）</option>' +
+      '</optgroup>' +
+      '<optgroup label="⚠️ 轉弱／轉空警戒">' +
+        '<option value="weak_any">📉 綜合轉弱勢警戒（' + tc.wAny + '）</option>' +
+        '<option value="weak_high">🔴 高度轉空警戒（' + tc.wHi + '）</option>' +
+        '<option value="weak_fb">⚠️ 假突破／2B 反轉（' + tc.wFb + '）</option>' +
+        '<option value="weak_neck">🔻 跌破頸線（' + tc.wNk + '）</option>' +
+        '<option value="weak_ma">🐻 跌破月季線／空頭（' + tc.wMa + '）</option>' +
+        '<option value="weak_dump">💣 爆量長黑出貨（' + tc.wDp + '）</option>' +
+        '<option value="weak_inst">📤 法人連賣 ≥3日（' + tc.wIn + '）</option>' +
+      '</optgroup>' +
+      '<optgroup label="🏦 法人籌碼 / 信用資券">' +
+        '<option value="trust_stk">🏦 投信連續買超 ≥2日（' + tc.tStk + '）</option>' +
+        '<option value="forn_stk">🌐 外資連續買超 ≥2日（' + tc.fStk + '）</option>' +
+        '<option value="both_stk">🤝 土洋同步連買（' + tc.both + '）</option>' +
+        '<option value="high_sqz">⚡ 高券資比 ≥15%（' + tc.sqz + '）</option>' +
+      '</optgroup>' +
+      '<optgroup label="💰 流動性 / 自選">' +
+        '<option value="hot5">💰 當日成交額 ≥5億（' + tc.hot5 + '）</option>' +
+        '<option value="watch_only">★ 我的自選股（' + tc.wat + '）</option>' +
+      '</optgroup>';
+    selTf.value = state.twAllVcp;
+    selTf.classList.toggle("is-active", state.twAllVcp !== "all");
+
+    var totB = Math.max(1, up + flat + down);
+    document.getElementById("twAllBarUp").style.width = (up / totB * 100) + "%";
+    document.getElementById("twAllBarFlat").style.width = (flat / totB * 100) + "%";
+    document.getElementById("twAllBarDown").style.width = (down / totB * 100) + "%";
+
+    var bn = document.getElementById("twAllStatusBanner");
+    if (state.twAllMode === "demo") {
+      bn.style.display = "flex"; bn.className = "note-bar warn";
+      bn.innerHTML = '<span>⚪ 目前為台股全市場預覽（' + all.length + ' 檔上市櫃＋ETF代表）。更新新版腳本並跑一次 Actions 產出 <code>tw_all_data.json</code> 後，將載入全台灣 ~1,850 檔上市櫃公司與熱門股 VCP 掃描。</span>';
+    } else {
+      bn.style.display = "flex"; bn.className = "note-bar";
+      bn.innerHTML = '<span>🟢 收盤日 ' + state.twAllDate + ' · 上市 ' + twseCnt + ' ＋ 上櫃 ' + tpexCnt + ' ＋ ETF ' + etfCnt + '（已自動掃描 VCP ' + scanCnt + ' 檔，其餘點擊即可單筆補抓）</span>';
+    }
+
+    var q = state.searchTwAll.trim().toLowerCase();
+    var filtered = all.filter(function(s) {
+      if (state.twAllMkt === "ALL_STK" && s.isEtf) return false;
+      if (state.twAllMkt === "TWSE" && (s.isEtf || s.market !== "TWSE")) return false;
+      if (state.twAllMkt === "TPEx" && (s.isEtf || s.market !== "TPEx")) return false;
+      if (state.twAllMkt === "ETF" && !s.isEtf) return false;
+      if (q && s.code.toLowerCase().indexOf(q) < 0 && (s.name || "").toLowerCase().indexOf(q) < 0 && (s.sector || "").toLowerCase().indexOf(q) < 0) return false;
+      var v = s.vcp || {}, sg = s.signals || {}, mg = s.margin || {};
+      if (state.twAllVcp === "breakout") return v.status === "breakout";
+      if (state.twAllVcp === "active") return v.status === "breakout" || v.status === "watch";
+      if (state.twAllVcp === "ma5_riding") return !!sg.ma5Riding;
+      if (state.twAllVcp === "ma_bull") return !!sg.maBull;
+      if (state.twAllVcp === "vol_brk") return !!sg.volBreakout;
+      if (state.twAllVcp === "trust_stk") return (s.trustStreak || 0) >= 2;
+      if (state.twAllVcp === "forn_stk") return (s.foreignStreak || 0) >= 2;
+      if (state.twAllVcp === "both_stk") return (s.trustStreak || 0) >= 2 && (s.foreignStreak || 0) >= 2;
+      if (state.twAllVcp === "high_sqz") return mg.shortRatio != null && mg.shortRatio >= 15;
+      if (state.twAllVcp === "stage2") return !!v.stage2;
+      if (state.twAllVcp === "hot5") return (s.turnoverYi || 0) >= 5;
+      if (state.twAllVcp.indexOf("weak_") === 0) return matchWeakFilter(s.weakness, state.twAllVcp);
+      if (state.twAllVcp === "watch_only") return isWatched("tw", s.code);
+      return true;
+    });
+
+    var vcpScore = function(x) { var v = x.vcp || {}; return v.status === "breakout" ? 4 : (v.status === "watch" ? 3 : (v.stage2 ? 2 : (x.scanned ? 1 : 0))); };
+    filtered.sort(function(a, b) {
+      var ma = a.metrics || {}, mb = b.metrics || {}, mga = a.margin || {}, mgb = b.margin || {};
+      if (state.twAllSort === "vcp_first") return (vcpScore(b) - vcpScore(a)) || ((b.turnoverYi || 0) - (a.turnoverYi || 0));
+      if (state.twAllSort === "weak_desc") return (((b.weakness && b.weakness.score) || 0) - ((a.weakness && a.weakness.score) || 0)) || ((b.turnoverYi || 0) - (a.turnoverYi || 0));
+      if (state.twAllSort === "trust_stk_desc") return ((b.trustStreak || 0) - (a.trustStreak || 0)) || ((b.trustLots || 0) - (a.trustLots || 0));
+      if (state.twAllSort === "forn_stk_desc") return ((b.foreignStreak || 0) - (a.foreignStreak || 0)) || ((b.foreignLots || 0) - (a.foreignLots || 0));
+      if (state.twAllSort === "sqz_desc") return ((mgb.shortRatio != null ? mgb.shortRatio : -1) - (mga.shortRatio != null ? mga.shortRatio : -1)) || ((mgb.shortBal || 0) - (mga.shortBal || 0));
+      if (state.twAllSort === "margin_desc") return (mgb.marginBal || -1) - (mga.marginBal || -1);
+      if (state.twAllSort === "turn_desc") return (b.turnoverYi || 0) - (a.turnoverYi || 0);
+      if (state.twAllSort === "chg_desc") return (b.changePct || 0) - (a.changePct || 0);
+      if (state.twAllSort === "chg_asc") return (a.changePct || 0) - (b.changePct || 0);
+      if (state.twAllSort === "vol_desc") return (b.volume || 0) - (a.volume || 0);
+      if (state.twAllSort === "rs_desc") return (mb.rsRank != null ? mb.rsRank : -1) - (ma.rsRank != null ? ma.rsRank : -1);
+      return 0;
+    });
+    document.getElementById("cntTwAllFiltered").textContent = filtered.length.toLocaleString("en-US");
+    document.getElementById("btnResetTwAll").classList.toggle("show", state.twAllMkt !== "ALL_STK" || state.twAllVcp !== "all" || state.twAllSort !== "vcp_first" || !!q);
+
+    var el = document.getElementById("listTwAll"), moreBtn = document.getElementById("btnTwAllLoadMore");
+    if (!filtered.length) {
+      el.innerHTML = '<div class="empty-state">找不到符合條件的上市櫃標的<br><span class="small-note">可放寬上方市場別或 VCP 篩選條件，或直接輸入 4 碼代號搜尋全市場個股</span></div>';
+      moreBtn.style.display = "none";
+      return;
+    }
+    var shown = filtered.slice(0, state.twAllLimit);
+    moreBtn.style.display = filtered.length > shown.length ? "block" : "none";
+    if (filtered.length > shown.length) moreBtn.textContent = "載入更多（目前顯示 " + shown.length + " / " + filtered.length + " 檔）";
+
+    el.innerHTML = shown.map(function(s) {
+      var v = s.vcp || {}, m = s.metrics || {};
+      var vCls = v.status === "breakout" ? "breakout" : (v.status === "watch" ? "watch" : (v.stage2 ? "s2" : "none"));
+      var vLbl = v.status === "breakout" ? "🔥 VCP 突破" : (v.status === "watch" ? "🎯 VCP 蓄勢" : (v.stage2 ? "📈 Stage 2" : (s.scanned ? "無 VCP" : "點開掃描")));
+      var seq = (v.contractions && v.contractions.length) ? v.contractions.join("→") : "";
+      var cc = chgClass(s.changePct), sign = s.changePct > 0 ? "+" : "";
+      var mTag = s.isEtf ? '<span class="mkt-tag etf">ETF</span>' : (s.market === "TPEx" ? '<span class="mkt-tag tpex">上櫃</span>' : '<span class="mkt-tag twse">上市</span>');
+      var c0050 = s.in0050 ? '<span class="mkt-tag c0050">0050</span>' : '';
+      return '<div class="stock-card" data-open-tw="' + s.code + '">' +
+        '<div class="sc-top"><div class="sc-left">' +
+          '<button class="star-btn ' + (isWatched("tw", s.code) ? "on" : "") + '" data-star-tw="' + s.code + '" type="button">★</button>' +
+          '<div><div class="sc-id-row"><span class="src-dot ' + (s._src === "demo" ? "demo" : "real") + '"></span><span class="sc-code num">' + s.code + '</span><span class="sc-name">' + s.name + '</span>' + mTag + c0050 + '</div></div>' +
+        '</div><div class="sc-right">' +
+          '<div class="sc-price num ' + cc + '">' + fmtPrice(s.price, false) + '</div>' +
+          '<div class="sc-chg num ' + cc + '">' + sign + Number(s.change || 0).toFixed(2) + ' (' + sign + Number(s.changePct || 0).toFixed(2) + '%)</div>' +
+        '</div></div>' +
+        '<div class="sc-bot"><div><span class="vcp-tag ' + vCls + '">' + vLbl + '</span>' + (seq ? '<span class="seq-txt num">' + seq + '</span>' : '') + '</div><span class="sc-vol num">量 ' + fmtLots(s.volume) + ' 張</span></div>' +
+        renderWeakBadges(s.weakness) +
+        renderTwSigBadges(s) +
+        '<div class="us-metric-strip num">' +
+          '<span>額 <strong>' + Number(s.turnoverYi || 0).toFixed(2) + '億</strong></span>' +
+          (m.rsRank != null ? '<span class="rs-pill">RS ' + m.rsRank + '</span>' : '') +
+          (m.ret3m != null ? '<span>3M <strong class="' + chgClass(m.ret3m) + '">' + fmtSigned(m.ret3m, "%") + '</strong></span>' : '') +
+          (s.signals && s.signals.ma5Bias != null ? '<span>5MA乖離 <strong>' + fmtSigned(s.signals.ma5Bias, "%") + '</strong></span>' : '') +
+          (s.scanned && v.volRatio ? '<span>量比 ' + Number(v.volRatio).toFixed(1) + 'x</span>' : '') +
+        '</div>' +
+        renderTwMarginStrip(s) +
+      '</div>';
+    }).join("");
+  }
+
+  // Tab TW-All Event Bindings
+  var stwa = document.getElementById("searchTwAll"), ctwa = document.getElementById("clearSearchTwAll");
+  stwa.addEventListener("input", function() { state.searchTwAll = stwa.value; state.twAllLimit = 60; ctwa.style.display = stwa.value ? "block" : "none"; renderTwAll(); });
+  ctwa.addEventListener("click", function() { stwa.value = ""; state.searchTwAll = ""; ctwa.style.display = "none"; renderTwAll(); });
+  document.getElementById("selTwAllMkt").addEventListener("change", function() { state.twAllMkt = this.value || "ALL_STK"; state.twAllLimit = 60; renderTwAll(); });
+  document.getElementById("selTwAllFilter").addEventListener("change", function() { state.twAllVcp = this.value || "all"; state.twAllLimit = 60; renderTwAll(); });
+  document.getElementById("selTwAllSort").addEventListener("change", function() { state.twAllSort = this.value || "vcp_first"; state.twAllLimit = 60; renderTwAll(); });
+  document.getElementById("btnResetTwAll").addEventListener("click", function() {
+    state.twAllMkt = "ALL_STK"; state.twAllVcp = "all"; state.twAllSort = "vcp_first";
+    state.searchTwAll = ""; state.twAllLimit = 60; stwa.value = ""; ctwa.style.display = "none"; renderTwAll();
+  });
+  document.getElementById("btnTwAllLoadMore").addEventListener("click", function() { state.twAllLimit += 80; renderTwAll(); });
+  document.getElementById("listTwAll").addEventListener("click", function(e) {
+    var st = e.target.closest("[data-star-tw]"); if (st) { e.stopPropagation(); toggleWatch("tw", st.dataset.starTw); render0050(); renderTwAll(); return; }
+    var c = e.target.closest("[data-open-tw]"); if (c) populateModal("tw", c.dataset.openTw);
+  });
+
+  // Settings wiring for tw_all_data.json
+  document.getElementById("inpTwAllJsonUrl").value = state.twAllJsonUrl;
+  document.getElementById("btnImportTwAllJson").addEventListener("click", function() { document.getElementById("fileImportTwAll").click(); });
+  document.getElementById("fileImportTwAll").addEventListener("change", function(e) {
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function(ev) { try { var c = applyTwAllPayload(JSON.parse(String(ev.target.result)), "local_json"); renderAll(); showToast("已匯入台股全市場 " + c + " 檔", "ok"); } catch (err) { showToast("解析失敗：" + err.message, "err"); } e.target.value = ""; };
+    r.readAsText(f, "utf-8");
+  });
+
   // ====== Boot ======
   syncVcpInputs();
   buildDemoTw();
+  buildDemoTwAll();
   buildDemoUs();
   renderAll();
-  // Non-blocking concurrent load of ./data.json & ./us_data.json
+  // Non-blocking concurrent load of ./data.json, ./tw_all_data.json & ./us_data.json
   Promise.all([
-    loadTwJson(2000).catch(function() {}),
-    loadUsJson(2500).catch(function() {})
+    loadTwJson(2500).catch(function() {}),
+    loadTwAllJson(4000).catch(function() {}),
+    loadUsJson(3000).catch(function() {})
   ]).then(function() { renderAll(); });
 })();
 </script>

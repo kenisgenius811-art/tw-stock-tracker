@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-TW-Alpha 台美股領航終端 v5.0 盤後抓取腳本 (fetch_daily_data.py)
+TW-Alpha 台美股領航終端 v7.3 盤後抓取腳本 (fetch_daily_data.py)
 支援執行模式：
   - python fetch_daily_data.py              （預設 --mode all，同時更新台股＋美股）
   - python fetch_daily_data.py --mode tw    （僅更新台股 data.json 與主動 ETF 快照）
@@ -54,15 +54,22 @@ except ImportError:
 TZ_TW = timezone(timedelta(hours=8))
 DATA_PATH = Path("data.json")
 US_DATA_PATH = Path("us_data.json")
+TW_ALL_DATA_PATH = Path("tw_all_data.json")
 SNAPSHOT_PATH = Path("etf_snapshots.json")
+INST_HIST_PATH = Path("tw_inst_history.json")
 
 FINMIND_TOKEN = os.environ.get("FINMIND_TOKEN", "").strip()
 US_SCAN_LIMIT = int(os.environ.get("US_SCAN_LIMIT", "530"))
+TW_ALL_VCP_LIMIT = int(os.environ.get("TW_ALL_VCP_LIMIT", "800"))
 
 FINMIND_API = "https://api.finmindtrade.com/api/v4/data"
 TWSE_DAY_ALL_URL = "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL"
 TPEX_DAY_ALL_URL = "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes"
 TWSE_T86_URL = "https://www.twse.com.tw/rwd/zh/fund/T86"
+TWSE_MARGIN_OPENAPI_URL = "https://openapi.twse.com.tw/v1/exchangeReport/MI_MARGN"
+TWSE_MARGIN_RWD_URL = "https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN"
+TPEX_MARGIN_OPENAPI_URL = "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_margin_balance"
+TPEX_3INSTI_OPENAPI_URL = "https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading"
 YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
 
 SP500_CSV_URL = "https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv"
@@ -409,6 +416,332 @@ def fetch_twse_t86(session: requests.Session, date_iso: str) -> Dict[str, dict]:
         print(f"[INFO] TWSE T86 ({date_iso}) 成功 {len(out)} 檔法人")
     except Exception as exc:
         print(f"[WARN] TWSE T86 ({date_iso}) 失敗：{exc}")
+    return out
+
+
+
+
+def _pick_key(row: dict, candidates: List[str], contains: Optional[List[str]] = None) -> Optional[str]:
+    for c in candidates:
+        if c in row and row[c] not in (None, ""):
+            return c
+    if contains:
+        for k in row.keys():
+            kl = str(k).lower()
+            if all(sub.lower() in kl for sub in contains):
+                return k
+    return None
+
+
+def fetch_tpex_3insti(session: requests.Session, fallback_date: str) -> Tuple[Dict[str, dict], Optional[str]]:
+    """抓取櫃買中心 TPEx 上櫃三大法人當日買賣超（轉張數）。"""
+    out: Dict[str, dict] = {}
+    data_date: Optional[str] = None
+    try:
+        r = session.get(TPEX_3INSTI_OPENAPI_URL, headers=HEADERS, timeout=20)
+        r.raise_for_status()
+        rows = r.json()
+        if not isinstance(rows, list) or not rows:
+            return out, data_date
+        sample = rows[0] if isinstance(rows[0], dict) else {}
+        k_code = _pick_key(sample, ["SecuritiesCompanyCode", "Code", "代號", "股票代號"], ["code"])
+        k_date = _pick_key(sample, ["Date", "資料日期", "日期"])
+        k_for = _pick_key(
+            sample,
+            ["ForeignInvestorsDiff", "ForeignInvestorsNet", "外資及陸資(不含外資自營商)-買賣超股數", "外資及陸資買賣超股數", "外資買賣超股數"],
+            ["foreign", "diff"],
+        ) or _pick_key(sample, [], ["外資", "買賣超"])
+        k_for_d = _pick_key(sample, ["ForeignDealersDiff", "外資自營商-買賣超股數"], ["外資自營商", "買賣超"])
+        k_trust = _pick_key(
+            sample,
+            ["InvestmentTrustDiff", "InvestmentTrustNet", "投信-買賣超股數", "投信買賣超股數"],
+            ["trust", "diff"],
+        ) or _pick_key(sample, [], ["投信", "買賣超"])
+        k_dealer = _pick_key(
+            sample,
+            ["DealersDiff", "DealerDiff", "自營商-買賣超股數合計", "自營商買賣超股數"],
+            ["dealer", "diff"],
+        ) or _pick_key(sample, [], ["自營商", "買賣超"])
+        k_total = _pick_key(
+            sample,
+            ["TotalDiff", "三大法人買賣超股數合計", "三大法人買賣超股數"],
+            ["三大法人", "買賣超"],
+        )
+
+        # TPEx 3insti OpenAPI 單位多為股數（若欄位名未標張，除以 1000）
+        div = 1.0 if (k_for and "張" in k_for) else 1000.0
+        for row in rows:
+            if not isinstance(row, dict) or not k_code:
+                continue
+            code = str(row.get(k_code, "")).strip()
+            if not re.fullmatch(r"\d{4}", code):
+                continue
+            if data_date is None and k_date and row.get(k_date):
+                data_date = parse_any_date(str(row.get(k_date)))
+            fv = ((safe_float(row.get(k_for)) or 0.0) + (safe_float(row.get(k_for_d)) or 0.0)) / div
+            tv = (safe_float(row.get(k_trust)) or 0.0) / div
+            dv = (safe_float(row.get(k_dealer)) or 0.0) / div
+            tot_raw = safe_float(row.get(k_total)) if k_total else None
+            totv = (tot_raw / div) if tot_raw is not None else (fv + tv + dv)
+            out[code] = {
+                "date": data_date or fallback_date,
+                "foreign": round(fv, 1),
+                "trust": round(tv, 1),
+                "dealer": round(dv, 1),
+                "total": round(totv, 1),
+            }
+        print(f"[INFO] TPEx 三大法人成功 {len(out)} 檔（日期：{data_date or fallback_date}）")
+    except Exception as exc:
+        print(f"[WARN] TPEx 三大法人失敗：{exc}")
+    return out, data_date
+
+
+def fetch_recent_twse_t86_days(
+    session: requests.Session,
+    market_date: str,
+    existing_hist: Dict[str, dict],
+    target_days: int = 5,
+) -> Dict[str, Dict[str, dict]]:
+    """補抓近 5 個交易日 TWSE T86（已存在於 existing_hist 的歷史日不重抓），確保初次部署就有完整連買天數。"""
+    results: Dict[str, Dict[str, dict]] = {}
+    try:
+        cur_d = datetime.strptime(market_date, "%Y-%m-%d")
+    except Exception:
+        cur_d = datetime.now(TZ_TW).replace(tzinfo=None)
+
+    found = 0
+    for offset in range(14):
+        if found >= target_days:
+            break
+        d_obj = cur_d - timedelta(days=offset)
+        if d_obj.weekday() >= 5:
+            continue
+        d_iso = d_obj.strftime("%Y-%m-%d")
+        # 若非今日且本地快照已有該日超過 500 檔法人紀錄，直接跳過節省時間
+        if offset > 0 and isinstance(existing_hist.get(d_iso), dict) and len(existing_hist[d_iso]) >= 500:
+            found += 1
+            continue
+        day_data = fetch_twse_t86(session, d_iso)
+        if day_data:
+            results[d_iso] = day_data
+            found += 1
+            time.sleep(0.4)
+    return results
+
+
+def update_inst_history_and_streaks(
+    existing_hist: Dict[str, dict],
+    t86_by_date: Dict[str, Dict[str, dict]],
+    tpex_inst: Dict[str, dict],
+    tpex_date: Optional[str],
+    stocks_out: Dict[str, dict],
+) -> Tuple[Dict[str, dict], Dict[str, dict]]:
+    """整合 TWSE/TPEx 每日法人並計算全市場外資與投信連續買超天數、近 5 日累計張數。"""
+    hist: Dict[str, Dict[str, list]] = {}
+    for d, day_map in (existing_hist or {}).items():
+        if re.fullmatch(r"20\d{2}-\d{2}-\d{2}", str(d)) and isinstance(day_map, dict):
+            hist[d] = dict(day_map)
+
+    for d_iso, day_map in t86_by_date.items():
+        slot = hist.setdefault(d_iso, {})
+        for code, row in day_map.items():
+            slot[code] = [round(float(row.get("foreign", 0.0)), 1), round(float(row.get("trust", 0.0)), 1)]
+
+    if tpex_inst and tpex_date:
+        slot = hist.setdefault(tpex_date, {})
+        for code, row in tpex_inst.items():
+            slot[code] = [round(float(row.get("foreign", 0.0)), 1), round(float(row.get("trust", 0.0)), 1)]
+
+    # 同時用 stocks_out 的 FinMind 法人紀錄補齊（不覆蓋已有的官方日資料）
+    for code, st in stocks_out.items():
+        for r in (st.get("institutional") or [])[:12]:
+            d = str(r.get("date", ""))[:10]
+            if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}", d):
+                continue
+            slot = hist.setdefault(d, {})
+            if code not in slot:
+                slot[code] = [round(float(r.get("foreign", 0.0)), 1), round(float(r.get("trust", 0.0)), 1)]
+
+    # 只保留最近 15 個交易日，避免檔案膨脹
+    sorted_dates = sorted(hist.keys())[-15:]
+    trimmed_hist = {d: hist[d] for d in sorted_dates}
+
+    # 計算每一檔的連買／連賣天數與近 5 日累計
+    all_codes = set()
+    for d in sorted_dates:
+        all_codes.update(trimmed_hist[d].keys())
+
+    streaks: Dict[str, dict] = {}
+    for code in all_codes:
+        seq_f: List[float] = []
+        seq_t: List[float] = []
+        for d in sorted_dates:
+            pair = trimmed_hist[d].get(code)
+            if isinstance(pair, list) and len(pair) >= 2:
+                seq_f.append(float(pair[0]))
+                seq_t.append(float(pair[1]))
+
+        def calc_streak(vals: List[float]) -> int:
+            if not vals:
+                return 0
+            last = vals[-1]
+            if abs(last) < 0.5:
+                return 0
+            sgn = 1 if last > 0 else -1
+            cnt = 0
+            for v in reversed(vals):
+                if (sgn > 0 and v >= 0.5) or (sgn < 0 and v <= -0.5):
+                    cnt += 1
+                else:
+                    break
+            return cnt * sgn
+
+        streaks[code] = {
+            "foreignStreak": calc_streak(seq_f),
+            "trustStreak": calc_streak(seq_t),
+            "foreign5d": round(sum(seq_f[-5:]), 1),
+            "trust5d": round(sum(seq_t[-5:]), 1),
+            "foreignLots": round(seq_f[-1], 1) if seq_f else None,
+            "trustLots": round(seq_t[-1], 1) if seq_t else None,
+        }
+
+    print(
+        f"[INFO] 法人連續買賣統計完成：{len(streaks)} 檔（累積 {len(sorted_dates)} 日） | "
+        f"投信連買≥2日={sum(1 for x in streaks.values() if x['trustStreak'] >= 2)} | "
+        f"外資連買≥2日={sum(1 for x in streaks.values() if x['foreignStreak'] >= 2)}"
+    )
+    return trimmed_hist, streaks
+
+
+def fetch_twse_margin(session: requests.Session, date_iso: str) -> Dict[str, dict]:
+    """抓取上市 TWSE 融資融券餘額（OpenAPI 為主，RWD 為備援），單位：張。"""
+    out: Dict[str, dict] = {}
+    # 1. OpenAPI MI_MARGN
+    try:
+        r = session.get(TWSE_MARGIN_OPENAPI_URL, headers=HEADERS, timeout=20)
+        r.raise_for_status()
+        rows = r.json()
+        if isinstance(rows, list) and rows:
+            s0 = rows[0] if isinstance(rows[0], dict) else {}
+            k_code = _pick_key(s0, ["股票代號", "Code", "代號"])
+            k_mb = _pick_key(s0, ["融資今日餘額", "MarginPurchaseTodayBalance"], ["融資", "今日餘額"])
+            k_mp = _pick_key(s0, ["融資前日餘額", "MarginPurchasePrevBalance"], ["融資", "前日餘額"])
+            k_ml = _pick_key(s0, ["融資限額", "MarginPurchaseLimit"], ["融資", "限額"])
+            k_sb = _pick_key(s0, ["融券今日餘額", "ShortSaleTodayBalance"], ["融券", "今日餘額"])
+            k_sp = _pick_key(s0, ["融券前日餘額", "ShortSalePrevBalance"], ["融券", "前日餘額"])
+            for row in rows:
+                if not isinstance(row, dict) or not k_code:
+                    continue
+                code = str(row.get(k_code, "")).strip()
+                if not re.fullmatch(r"[0-9A-Z]{4,6}", code):
+                    continue
+                mb = safe_float(row.get(k_mb)) if k_mb else None
+                sb = safe_float(row.get(k_sb)) if k_sb else None
+                if mb is None and sb is None:
+                    continue
+                mb_v = int(round(mb or 0.0))
+                sb_v = int(round(sb or 0.0))
+                mp_v = safe_float(row.get(k_mp)) if k_mp else None
+                sp_v = safe_float(row.get(k_sp)) if k_sp else None
+                ml_v = safe_float(row.get(k_ml)) if k_ml else None
+                out[code] = {
+                    "marginBal": mb_v,
+                    "marginChg": int(round(mb_v - mp_v)) if mp_v is not None else 0,
+                    "shortBal": sb_v,
+                    "shortChg": int(round(sb_v - sp_v)) if sp_v is not None else 0,
+                    "shortRatio": round(sb_v / mb_v * 100.0, 2) if mb_v > 0 else (0.0 if sb_v == 0 else None),
+                    "marginUtil": round(mb_v / ml_v * 100.0, 1) if (ml_v and ml_v > 0) else None,
+                }
+            if out:
+                print(f"[INFO] TWSE MI_MARGN OpenAPI 成功 {len(out)} 檔融資融券")
+                return out
+    except Exception as exc:
+        print(f"[WARN] TWSE MI_MARGN OpenAPI 失敗：{exc}")
+
+    # 2. Fallback: TWSE RWD MI_MARGN
+    try:
+        r = session.get(
+            TWSE_MARGIN_RWD_URL,
+            params={"response": "json", "selectType": "ALL", "date": date_iso.replace("-", "")},
+            headers=HEADERS, timeout=20,
+        )
+        r.raise_for_status()
+        payload = r.json()
+        tables = payload.get("tables") or []
+        for tbl in tables:
+            fields = [str(x) for x in (tbl.get("fields") or [])]
+            data_rows = tbl.get("data") or []
+            if len(fields) < 13 or not data_rows:
+                continue
+            if "代號" not in fields[0] and "股票" not in fields[0]:
+                continue
+            # 標準 TWSE MI_MARGN 欄位順序：[0]代號 [1]名稱 [5]融資前日 [6]融資今日 [7]融資限額 [11]融券前日 [12]融券今日
+            for row in data_rows:
+                code = str(row[0]).strip()
+                if not re.fullmatch(r"[0-9A-Z]{4,6}", code):
+                    continue
+                mp_v = safe_float(row[5]) or 0.0
+                mb_v = int(round(safe_float(row[6]) or 0.0))
+                ml_v = safe_float(row[7])
+                sp_v = safe_float(row[11]) or 0.0
+                sb_v = int(round(safe_float(row[12]) or 0.0))
+                out[code] = {
+                    "marginBal": mb_v,
+                    "marginChg": int(round(mb_v - mp_v)),
+                    "shortBal": sb_v,
+                    "shortChg": int(round(sb_v - sp_v)),
+                    "shortRatio": round(sb_v / mb_v * 100.0, 2) if mb_v > 0 else (0.0 if sb_v == 0 else None),
+                    "marginUtil": round(mb_v / ml_v * 100.0, 1) if (ml_v and ml_v > 0) else None,
+                }
+        if out:
+            print(f"[INFO] TWSE MI_MARGN RWD 備援成功 {len(out)} 檔融資融券")
+    except Exception as exc:
+        print(f"[WARN] TWSE MI_MARGN RWD 備援失敗：{exc}")
+    return out
+
+
+def fetch_tpex_margin(session: requests.Session) -> Dict[str, dict]:
+    """抓取上櫃 TPEx 融資融券餘額（OpenAPI），單位：張。"""
+    out: Dict[str, dict] = {}
+    try:
+        r = session.get(TPEX_MARGIN_OPENAPI_URL, headers=HEADERS, timeout=20)
+        r.raise_for_status()
+        rows = r.json()
+        if not isinstance(rows, list) or not rows:
+            return out
+        s0 = rows[0] if isinstance(rows[0], dict) else {}
+        k_code = _pick_key(s0, ["SecuritiesCompanyCode", "Code", "代號", "股票代號"], ["code"])
+        k_mb = _pick_key(s0, ["MarginPurchaseTodayBalance", "MarginBalance", "資餘額", "融資今日餘額", "融資餘額"], ["margin", "balance"]) or _pick_key(s0, [], ["資", "餘額"])
+        k_mp = _pick_key(s0, ["MarginPurchasePrevBalance", "PrevMarginBalance", "前資餘額", "融資前日餘額"], ["prev", "margin"]) or _pick_key(s0, [], ["前", "資"])
+        k_ml = _pick_key(s0, ["MarginPurchaseLimit", "MarginLimit", "資限額", "融資限額"], ["margin", "limit"]) or _pick_key(s0, [], ["資", "限額"])
+        k_sb = _pick_key(s0, ["ShortSaleTodayBalance", "ShortBalance", "券餘額", "融券今日餘額", "融券餘額"], ["short", "balance"]) or _pick_key(s0, [], ["券", "餘額"])
+        k_sp = _pick_key(s0, ["ShortSalePrevBalance", "PrevShortBalance", "前券餘額", "融券前日餘額"], ["prev", "short"]) or _pick_key(s0, [], ["前", "券"])
+        for row in rows:
+            if not isinstance(row, dict) or not k_code:
+                continue
+            code = str(row.get(k_code, "")).strip()
+            if not re.fullmatch(r"[0-9A-Z]{4,6}", code):
+                continue
+            mb = safe_float(row.get(k_mb)) if k_mb else None
+            sb = safe_float(row.get(k_sb)) if k_sb else None
+            if mb is None and sb is None:
+                continue
+            mb_v = int(round(mb or 0.0))
+            sb_v = int(round(sb or 0.0))
+            mp_v = safe_float(row.get(k_mp)) if k_mp else None
+            sp_v = safe_float(row.get(k_sp)) if k_sp else None
+            ml_v = safe_float(row.get(k_ml)) if k_ml else None
+            out[code] = {
+                "marginBal": mb_v,
+                "marginChg": int(round(mb_v - mp_v)) if mp_v is not None else 0,
+                "shortBal": sb_v,
+                "shortChg": int(round(sb_v - sp_v)) if sp_v is not None else 0,
+                "shortRatio": round(sb_v / mb_v * 100.0, 2) if mb_v > 0 else (0.0 if sb_v == 0 else None),
+                "marginUtil": round(mb_v / ml_v * 100.0, 1) if (ml_v and ml_v > 0) else None,
+            }
+        print(f"[INFO] TPEx 融資融券 OpenAPI 成功 {len(out)} 檔")
+    except Exception as exc:
+        print(f"[WARN] TPEx 融資融券 OpenAPI 失敗：{exc}")
     return out
 
 
@@ -1174,6 +1507,570 @@ def compute_us_metrics(ohlc: List[dict]) -> dict:
     }
 
 
+
+
+
+
+def compute_tw_signals(ohlc: List[dict]) -> dict:
+    """
+    計算台股進階技術篩選訊號：
+      - maBull: 均線多頭排列（收盤 > MA5 > MA10 > MA20 > MA60 且 MA20 較 5 日前上揚）
+      - ma5Riding: 沿著五日線上揚（收盤 >= MA5、MA5 連 3 日上揚、近 5 日至少 4 日收盤 >= 當日 MA5、乖離率 0% ~ +6.5%）
+      - volBreakout: 爆量長紅（收紅 K、單日漲幅 >= 4.0%、成交量 >= 20 日均量 * 2.0）
+    """
+    n = len(ohlc)
+    if n < 22:
+        return {"maBull": False, "ma5Riding": False, "volBreakout": False, "ma5": None, "ma5Bias": None, "volRatio20": None}
+    closes = [b["close"] for b in ohlc]
+    vols = [b["volume"] for b in ohlc]
+    ma5 = calc_sma(closes, 5)
+    ma10 = calc_sma(closes, 10)
+    ma20 = calc_sma(closes, 20)
+    ma60 = calc_sma(closes, 60)
+    vma20 = calc_sma(vols, 20)
+
+    last_b = ohlc[-1]
+    prev_c = closes[-2]
+    c = closes[-1]
+    m5, m10, m20, m60 = ma5[-1], ma10[-1], ma20[-1], ma60[-1]
+
+    # 1. 均線多頭排列
+    m20_prev5 = ma20[-6] if n >= 26 else None
+    ma_bull = bool(
+        m5 and m10 and m20 and m60
+        and c > m5 > m10 > m20 > m60
+        and (m20_prev5 is None or m20 > m20_prev5)
+    )
+
+    # 2. 沿著五日線上揚
+    ma5_bias = round((c / m5 - 1.0) * 100.0, 2) if (m5 and m5 > 0) else None
+    ma5_up3 = bool(ma5[-1] and ma5[-2] and ma5[-3] and ma5[-1] > ma5[-2] > ma5[-3])
+    above5_cnt = sum(
+        1 for i in range(n - 5, n)
+        if ma5[i] is not None and closes[i] >= ma5[i] * 0.995
+    )
+    ma5_riding = bool(
+        m5 and c >= m5 and ma5_up3 and above5_cnt >= 4
+        and ma5_bias is not None and -0.5 <= ma5_bias <= 6.5
+    )
+
+    # 3. 爆量長紅
+    chg_pct = ((c - prev_c) / prev_c * 100.0) if prev_c > 0 else 0.0
+    v20 = vma20[-1] or 0.0
+    vr20 = round(vols[-1] / v20, 2) if v20 > 0 else None
+    vol_breakout = bool(
+        c > last_b["open"]
+        and chg_pct >= 4.0
+        and vr20 is not None and vr20 >= 2.0
+    )
+
+    return {
+        "maBull": ma_bull,
+        "ma5Riding": ma5_riding,
+        "volBreakout": vol_breakout,
+        "ma5": round(m5, 2) if m5 else None,
+        "ma5Bias": ma5_bias,
+        "volRatio20": vr20,
+    }
+
+
+
+
+def compute_weakness_signals(
+    ohlc: List[dict],
+    trust_streak: int = 0,
+    foreign_streak: int = 0,
+) -> dict:
+    """
+    判斷股票轉弱／轉空訊號（結合 2B 假突破、跌破頸線／123 法則、均線空頭與高檔爆量長黑出貨日）：
+      1. falseBreakout (2B 假突破)：近 10 日曾突破前波高點 ([n-65:n-8])，但收盤跌回前高之下且距高點回落。
+      2. necklineBreak (跌破頸線)：收盤跌破近 65 日波段回檔頸線低點（近 15 日內原在頸線之上）。
+      3. maBear / maBearAlign (破月季線／均線轉空)：收盤低於 MA20 與 MA60、月線下彎且均線轉空。
+      4. volDump (爆量長黑／出貨日)：近 3 日出現跌幅 >= 3% 且量能 >= 20 日均量 1.6x 之黑 K，且未站回中值。
+      5. instSell (法人連賣)：投信或外資連續賣超 >= 3 日（台股）。
+    """
+    base = {
+        "isWeak": False, "level": "none", "score": 0,
+        "falseBreakout": False, "necklineBreak": False,
+        "maBear": False, "maBearAlign": False, "volDump": False, "instSell": False,
+        "priorHigh": None, "priorHighDate": None,
+        "neckline": None, "necklineDate": None,
+        "dumpDate": None, "dumpVolRatio": None,
+        "ma20": None, "ma60": None,
+        "tags": [], "reasons": [],
+    }
+    n = len(ohlc)
+    if n < 35:
+        return base
+
+    closes = [b["close"] for b in ohlc]
+    highs = [b["high"] for b in ohlc]
+    lows = [b["low"] for b in ohlc]
+    vols = [b["volume"] for b in ohlc]
+    last_c = closes[-1]
+
+    ma5 = calc_sma(closes, 5)
+    ma10 = calc_sma(closes, 10)
+    ma20 = calc_sma(closes, 20)
+    ma60 = calc_sma(closes, 60)
+    vma20 = calc_sma(vols, 20)
+    m5, m10, m20, m60 = ma5[-1], ma10[-1], ma20[-1], ma60[-1]
+    m20_prev5 = ma20[-6] if n >= 26 else None
+
+    # 1. 突破前高失敗 / 2B 假突破
+    prior_start = max(0, n - 65)
+    prior_end = max(prior_start + 5, n - 8)
+    prior_high = None
+    prior_high_date = None
+    if prior_end > prior_start:
+        ph_idx = max(range(prior_start, prior_end), key=lambda idx: highs[idx])
+        prior_high = round(float(highs[ph_idx]), 2)
+        prior_high_date = ohlc[ph_idx]["date"]
+    recent_slice = ohlc[max(0, n - 10):]
+    rec_max_h = max(b["high"] for b in recent_slice)
+    false_breakout = bool(
+        prior_high is not None and prior_high > 0
+        and rec_max_h >= prior_high * 1.003
+        and last_c < prior_high * 0.992
+        and last_c < rec_max_h * 0.968
+    )
+
+    # 2. 跌破頸線（利用近 90 日 3% ZigZag 波段找出前波高點間之頸線低點）
+    neck_price = None
+    neck_date = None
+    neck_break = False
+    win_start = max(0, n - 90)
+    swings = find_swings(ohlc[win_start:], 0.03)
+    # 找位於兩個高點之間，或位於前波高點之後、距離今日 5~65 根內的波段低點作為頸線
+    cand_necks = []
+    for si, (rel_i, stype, sprice) in enumerate(swings):
+        if stype != "L":
+            continue
+        gi = win_start + rel_i
+        if not (n - 65 <= gi <= n - 5):
+            continue
+        has_prev_h = any(swings[j][1] == "H" for j in range(0, si))
+        has_next_h = any(swings[j][1] == "H" for j in range(si + 1, len(swings)))
+        if has_prev_h and has_next_h:
+            cand_necks.append((gi, sprice, 2))
+        elif has_prev_h:
+            cand_necks.append((gi, sprice, 1))
+    if cand_necks:
+        # 優先取雙頂之間的頸線（priority=2），其次取最新且明確跌破或最接近現價者
+        cand_necks.sort(key=lambda x: (x[2], x[0]), reverse=True)
+        for gi, sp, _ in cand_necks:
+            rec15_max_c = max(closes[max(0, n - 15):n - 1]) if n >= 16 else max(closes[:-1])
+            if rec15_max_c >= sp * 1.015:
+                neck_price = round(float(sp), 2)
+                neck_date = ohlc[gi]["date"]
+                if last_c < sp * 0.992:
+                    neck_break = True
+                break
+    # 若 ZigZag 未命中但有明顯區間支撐跌破（20~55 日低點失守）
+    if not neck_break and n >= 45:
+        box_start = max(0, n - 55)
+        box_end = n - 8
+        box_low_idx = min(range(box_start, box_end), key=lambda idx: lows[idx])
+        box_low = lows[box_low_idx]
+        rec12_high_c = max(closes[max(0, n - 12):n - 1])
+        if box_low > 0 and rec12_high_c >= box_low * 1.04 and last_c < box_low * 0.99:
+            neck_price = round(float(box_low), 2)
+            neck_date = ohlc[box_low_idx]["date"]
+            neck_break = True
+
+    # 3. 跌破月季線／均線空頭
+    ma_bear = bool(
+        m20 is not None and m60 is not None
+        and last_c < m20 and last_c < m60
+        and (m20_prev5 is not None and m20 < m20_prev5)
+        and ((m5 is not None and m5 < m20) or m20 < m60)
+    )
+    ma_bear_align = bool(
+        m5 is not None and m10 is not None and m20 is not None and m60 is not None
+        and last_c < m5 < m10 < m20 < m60
+    )
+
+    # 4. 近 3 日爆量長黑／出貨日 (Distribution Day)
+    vol_dump = False
+    dump_date = None
+    dump_vr = None
+    for off in (1, 2, 3):
+        idx = n - off
+        if idx < 1:
+            continue
+        b = ohlc[idx]
+        pc = closes[idx - 1]
+        v20_i = vma20[idx] or 0.0
+        if pc <= 0 or v20_i <= 0:
+            continue
+        dpct = (b["close"] - pc) / pc * 100.0
+        vr = b["volume"] / v20_i
+        mid_body = (b["open"] + b["close"]) / 2.0
+        if b["close"] < b["open"] and dpct <= -3.0 and vr >= 1.6 and last_c <= mid_body:
+            vol_dump = True
+            dump_date = b["date"]
+            dump_vr = round(vr, 2)
+            break
+
+    # 5. 法人連賣（台股）
+    inst_sell = bool(trust_streak <= -3 or foreign_streak <= -3)
+
+    score = 0
+    tags: List[str] = []
+    reasons: List[str] = []
+    if neck_break:
+        score += 35
+        tags.append("破頸線")
+        reasons.append(f"收盤 {last_c:.2f} 跌破頸線 {neck_price:.2f}（{neck_date}），頭部成型")
+    if false_breakout:
+        score += 30
+        tags.append("假突破")
+        reasons.append(f"近 10 日突破前高 {prior_high:.2f}（{prior_high_date}）後跌回下方（2B 反轉）")
+    if ma_bear:
+        score += 25
+        tags.append("空頭排列" if ma_bear_align else "破月季線")
+        if ma_bear_align:
+            score += 10
+            reasons.append(f"均線空頭排列且跌破月線 {m20:.2f}／季線 {m60:.2f}")
+        else:
+            reasons.append(f"股價跌破月線 {m20:.2f} 與季線 {m60:.2f} 且月線下彎")
+    if vol_dump:
+        score += 20
+        tags.append("爆量長黑")
+        reasons.append(f"{dump_date} 爆量長黑出貨（量比 {dump_vr:.1f}x），尚未站回黑K中值")
+    if inst_sell:
+        score += 15
+        tags.append("法人連賣")
+        parts = []
+        if trust_streak <= -3:
+            parts.append(f"投信連賣 {abs(trust_streak)} 日")
+        if foreign_streak <= -3:
+            parts.append(f"外資連賣 {abs(foreign_streak)} 日")
+        reasons.append("／".join(parts) + "，籌碼鬆動")
+
+    score = min(100, score)
+    level = "high" if score >= 55 else ("warn" if score >= 30 else "none")
+    return {
+        "isWeak": score >= 30,
+        "level": level,
+        "score": score,
+        "falseBreakout": false_breakout,
+        "necklineBreak": neck_break,
+        "maBear": ma_bear,
+        "maBearAlign": ma_bear_align,
+        "volDump": vol_dump,
+        "instSell": inst_sell,
+        "priorHigh": prior_high,
+        "priorHighDate": prior_high_date,
+        "neckline": neck_price,
+        "necklineDate": neck_date,
+        "dumpDate": dump_date,
+        "dumpVolRatio": dump_vr,
+        "ma20": round(float(m20), 2) if m20 is not None else None,
+        "ma60": round(float(m60), 2) if m60 is not None else None,
+        "tags": tags,
+        "reasons": reasons,
+    }
+
+
+def compute_tw_metrics(ohlc: List[dict]) -> dict:
+    """計算台股多週期動能、RS 原始分、52 週位階、ATR% 與均線（台股 volume 單位為張）。"""
+    if not ohlc:
+        return {}
+    closes = [b["close"] for b in ohlc]
+    highs = [b["high"] for b in ohlc]
+    lows = [b["low"] for b in ohlc]
+    vols = [b["volume"] for b in ohlc]
+    n = len(closes)
+    last_c = closes[-1]
+    hi52 = max(highs[-min(n, 252):])
+    lo52 = min(lows[-min(n, 252):])
+
+    def ret_n(days: int) -> Optional[float]:
+        if n <= days or closes[-1 - days] <= 0:
+            return None
+        return round((last_c / closes[-1 - days] - 1.0) * 100.0, 2)
+
+    cur_yr = ohlc[-1]["date"][:4]
+    ytd_base = None
+    for b in ohlc:
+        if b["date"].startswith(cur_yr):
+            break
+        ytd_base = b["close"]
+    ret_ytd = round((last_c / ytd_base - 1.0) * 100.0, 2) if (ytd_base and ytd_base > 0) else None
+
+    atr_pct = None
+    if n >= 16:
+        trs = [
+            max(highs[i] - lows[i], abs(highs[i] - closes[i - 1]), abs(lows[i] - closes[i - 1]))
+            for i in range(n - 14, n)
+        ]
+        atr_pct = round((sum(trs) / len(trs)) / last_c * 100.0, 2) if last_c > 0 else None
+
+    v20 = sum(vols[-min(n, 20):]) / min(n, 20)
+    avg_turn_yi = round(v20 * last_c * 1000.0 / 1e8, 2)
+    ma50_v = sum(closes[-50:]) / 50 if n >= 50 else None
+    ma150_v = sum(closes[-150:]) / 150 if n >= 150 else None
+    ma200_v = sum(closes[-200:]) / 200 if n >= 200 else None
+
+    r1, r3, r6, r12 = ret_n(21), ret_n(63), ret_n(126), ret_n(250)
+    rs_raw = 0.0
+    w_sum = 0.0
+    for val, w in ((r3, 0.40), (r6, 0.20), (r1, 0.20), (r12 if r12 is not None else ret_ytd, 0.20)):
+        if val is not None:
+            rs_raw += val * w
+            w_sum += w
+    rs_raw = round(rs_raw / w_sum, 2) if w_sum > 0 else 0.0
+
+    return {
+        "ret1m": r1, "ret3m": r3, "ret6m": r6, "retYtd": ret_ytd,
+        "rsRaw": rs_raw, "rsRank": None,
+        "hi52": round(hi52, 2), "lo52": round(lo52, 2),
+        "distHi52": round((last_c / hi52 - 1.0) * 100.0, 2) if hi52 > 0 else None,
+        "distLo52": round((last_c / lo52 - 1.0) * 100.0, 2) if lo52 > 0 else None,
+        "atrPct": atr_pct,
+        "avgVol20": int(round(v20)),
+        "avgTurnYi": avg_turn_yi,
+        "ma50": round(ma50_v, 2) if ma50_v else None,
+        "ma150": round(ma150_v, 2) if ma150_v else None,
+        "ma200": round(ma200_v, 2) if ma200_v else None,
+    }
+
+
+def build_tw_all_market_file(
+    session: requests.Session,
+    now_tw: datetime,
+    market_date: str,
+    all_quotes: Dict[str, dict],
+    twse_inst: Dict[str, dict],
+    tpex_inst: Dict[str, dict],
+    inst_streaks: Dict[str, dict],
+    all_margins: Dict[str, dict],
+    stocks_out: Dict[str, dict],
+):
+    """產出 tw_all_data.json：涵蓋全台灣上市(TWSE)與上櫃(TPEx)所有個股＋ETF，並對流動性前段標的自動做嚴格版 VCP 掃描。"""
+    old_all = load_json_file(TW_ALL_DATA_PATH)
+    old_map = old_all.get("stocks") if isinstance(old_all.get("stocks"), dict) else {}
+
+    # 篩出所有上市櫃普通股 (1000~9999) 與 台股 ETF (00xxx)
+    universe: Dict[str, dict] = {}
+    for code, q in all_quotes.items():
+        is_common = bool(re.fullmatch(r"[1-9]\d{3}", code))
+        is_etf = bool(re.fullmatch(r"00\d{2,4}[A-Z]?", code))
+        if not (is_common or is_etf):
+            continue
+        close = float(q.get("close") or 0.0)
+        vol = int(q.get("volume") or 0)
+        turn_yi = round(close * vol * 1000.0 / 1e8, 2) if close > 0 else 0.0
+        inst = twse_inst.get(code) or tpex_inst.get(code) or {}
+        stk_info = inst_streaks.get(code) or {}
+        old_e0 = old_map.get(code) if isinstance(old_map.get(code), dict) else {}
+        mg = all_margins.get(code) or (old_e0.get("margin") if isinstance(old_e0.get("margin"), dict) else None)
+        base_name, base_sec = ETF_0050_STOCKS.get(code, (None, None))
+        universe[code] = {
+            "code": code,
+            "name": base_name or q.get("name") or code,
+            "market": q.get("market") or "TWSE",
+            "sector": base_sec or ("台股ETF" if is_etf else ("上市" if q.get("market") == "TWSE" else "上櫃")),
+            "isEtf": is_etf,
+            "in0050": code in ETF_0050_STOCKS,
+            "price": round(close, 2),
+            "close": round(close, 2),
+            "change": round(float(q.get("change") or 0.0), 2),
+            "changePct": round(float(q.get("changePct") or 0.0), 2),
+            "volume": vol,
+            "turnoverYi": turn_yi,
+            "trustLots": inst.get("trust") if inst.get("trust") is not None else stk_info.get("trustLots"),
+            "foreignLots": inst.get("foreign") if inst.get("foreign") is not None else stk_info.get("foreignLots"),
+            "instTotal": inst.get("total"),
+            "trustStreak": int(stk_info.get("trustStreak") or 0),
+            "foreignStreak": int(stk_info.get("foreignStreak") or 0),
+            "trust5d": stk_info.get("trust5d"),
+            "foreign5d": stk_info.get("foreign5d"),
+            "margin": mg,
+            "dataDate": q.get("date") or market_date,
+        }
+
+    # 找出尚未在 stocks_out 掃描過、但今日成交額最高的上市櫃普通股做並行 VCP 掃描
+    candidates = [
+        (code, u["market"], u["turnoverYi"], u["volume"])
+        for code, u in universe.items()
+        if (not u["isEtf"]) and (code not in stocks_out) and u["volume"] >= 100
+    ]
+    candidates.sort(key=lambda x: (x[2], x[3]), reverse=True)
+    scan_targets = candidates[:TW_ALL_VCP_LIMIT]
+    print(f"[TW-ALL] 全市場收錄 {len(universe)} 檔，準備額外並行 VCP 掃描前 {len(scan_targets)} 檔熱門上市櫃個股...")
+
+    def worker(item):
+        c, mkt = item[0], item[1]
+        suf = ".TWO" if mkt == "TPEx" else ".TW"
+        bars, _ = fetch_yahoo_chart(session, f"{c}{suf}", rng="2y")
+        if len(bars) < 40:
+            alt = ".TW" if suf == ".TWO" else ".TWO"
+            bars, _ = fetch_yahoo_chart(session, f"{c}{alt}", rng="2y")
+        return c, bars
+
+    extra_bars_map: Dict[str, List[dict]] = {}
+    if scan_targets:
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            futs = [ex.submit(worker, it) for it in scan_targets]
+            done_c = 0
+            for fut in as_completed(futs):
+                c, bars = fut.result()
+                if bars:
+                    extra_bars_map[c] = bars
+                done_c += 1
+                if done_c % 100 == 0:
+                    print(f"[TW-ALL] VCP 掃描進度 {done_c}/{len(scan_targets)} (成功 {len(extra_bars_map)})")
+
+    out_stocks: Dict[str, dict] = {}
+    twse_cnt = 0
+    tpex_cnt = 0
+    etf_cnt = 0
+    scanned_cnt = 0
+    s2_cnt = 0
+    brk_cnt = 0
+    wat_cnt = 0
+    embed_cnt = 0
+
+    for code, u in universe.items():
+        if u["isEtf"]:
+            etf_cnt += 1
+        elif u["market"] == "TPEx":
+            tpex_cnt += 1
+        else:
+            twse_cnt += 1
+
+        entry = dict(u)
+        bars: List[dict] = []
+        in_core = code in stocks_out
+
+        if in_core and isinstance(stocks_out[code].get("ohlc"), list) and stocks_out[code]["ohlc"]:
+            bars = stocks_out[code]["ohlc"]
+        elif code in extra_bars_map:
+            bars = list(extra_bars_map[code])
+            # 確保最後一根為今日 TWSE/TPEx 官方收盤價
+            q = all_quotes.get(code)
+            if q and bars:
+                if bars[-1]["date"] == q["date"]:
+                    bars[-1] = {
+                        "date": q["date"], "open": q["open"], "high": q["high"],
+                        "low": q["low"], "close": q["close"], "volume": q["volume"],
+                    }
+                elif q["date"] > bars[-1]["date"]:
+                    bars.append({
+                        "date": q["date"], "open": q["open"], "high": q["high"],
+                        "low": q["low"], "close": q["close"], "volume": q["volume"],
+                    })
+                    bars = bars[-260:]
+
+        if len(bars) >= 60:
+            vcp = analyze_strict_vcp(bars, VCP_PARAMS, include_checks=True)
+            metrics = compute_tw_metrics(bars)
+            signals = compute_tw_signals(bars)
+            weakness = compute_weakness_signals(
+                bars,
+                trust_streak=int(entry.get("trustStreak") or 0),
+                foreign_streak=int(entry.get("foreignStreak") or 0),
+            )
+            scanned_cnt += 1
+            if vcp.get("stage2"):
+                s2_cnt += 1
+            if vcp.get("status") == "breakout":
+                brk_cnt += 1
+            elif vcp.get("status") == "watch":
+                wat_cnt += 1
+            entry["vcp"] = vcp
+            entry["metrics"] = metrics
+            entry["signals"] = signals
+            entry["weakness"] = weakness
+            entry["scanned"] = True
+            # 若為突破/蓄勢或高度轉弱（假突破/破頸線）且不在核心池中，內嵌精簡 K 線供手機秒開畫圖
+            need_weak_embed = bool(weakness.get("falseBreakout") or weakness.get("necklineBreak")) and embed_cnt < 180
+            if (not in_core) and (vcp.get("status") in ("breakout", "watch") or need_weak_embed):
+                entry["ohlcC"] = [[b["date"], b["open"], b["high"], b["low"], b["close"], b["volume"]] for b in bars]
+                entry["hasOhlc"] = True
+                embed_cnt += 1
+            else:
+                entry["hasOhlc"] = bool(in_core)
+        else:
+            old_e = old_map.get(code) if isinstance(old_map.get(code), dict) else None
+            if old_e and old_e.get("scanned"):
+                entry["vcp"] = old_e.get("vcp")
+                entry["metrics"] = old_e.get("metrics") or {}
+                entry["signals"] = old_e.get("signals") or {"maBull": False, "ma5Riding": False, "volBreakout": False}
+                entry["weakness"] = old_e.get("weakness") or compute_weakness_signals([])
+                entry["scanned"] = True
+                entry["hasOhlc"] = bool(old_e.get("hasOhlc"))
+                if old_e.get("ohlcC"):
+                    entry["ohlcC"] = old_e["ohlcC"]
+                    embed_cnt += 1
+                scanned_cnt += 1
+                if (entry["vcp"] or {}).get("stage2"):
+                    s2_cnt += 1
+                if (entry["vcp"] or {}).get("status") == "breakout":
+                    brk_cnt += 1
+                elif (entry["vcp"] or {}).get("status") == "watch":
+                    wat_cnt += 1
+            else:
+                entry["vcp"] = {"status": "none", "label": "未掃描", "stage2": False, "contractions": []}
+                entry["metrics"] = {}
+                entry["signals"] = {"maBull": False, "ma5Riding": False, "volBreakout": False}
+                entry["weakness"] = compute_weakness_signals([])
+                entry["scanned"] = False
+                entry["hasOhlc"] = False
+
+        out_stocks[code] = entry
+
+    # 計算全市場已掃描標的之 RS 相對強度百分位 (1~99)
+    rs_list = sorted(
+        [
+            (c, float((st.get("metrics") or {}).get("rsRaw", 0.0)))
+            for c, st in out_stocks.items()
+            if st.get("scanned") and not st.get("isEtf")
+        ],
+        key=lambda x: x[1],
+    )
+    tot_rs = max(1, len(rs_list))
+    for i, (c, _) in enumerate(rs_list):
+        out_stocks[c]["metrics"]["rsRank"] = max(1, min(99, int(round((i + 1) / tot_rs * 99))))
+
+    tw_all_payload = {
+        "version": "7.3",
+        "date": market_date,
+        "updated_at": now_tw.strftime("%Y-%m-%d %H:%M:%S"),
+        "source": f"TWSE({twse_cnt}) + TPEx({tpex_cnt}) + ETF({etf_cnt}) | VCP掃描 {scanned_cnt}檔",
+        "tw_all_meta": {
+            "total": len(out_stocks),
+            "commonCount": twse_cnt + tpex_cnt,
+            "twseCount": twse_cnt,
+            "tpexCount": tpex_cnt,
+            "etfCount": etf_cnt,
+            "scannedCount": scanned_cnt,
+            "stage2Count": s2_cnt,
+            "vcpBreakoutCount": brk_cnt,
+            "vcpWatchCount": wat_cnt,
+            "ohlcEmbeddedCount": embed_cnt,
+            "maBullCount": sum(1 for x in out_stocks.values() if (x.get("signals") or {}).get("maBull")),
+            "ma5RidingCount": sum(1 for x in out_stocks.values() if (x.get("signals") or {}).get("ma5Riding")),
+            "volBreakoutCount": sum(1 for x in out_stocks.values() if (x.get("signals") or {}).get("volBreakout")),
+            "trustStreakCount": sum(1 for x in out_stocks.values() if (x.get("trustStreak") or 0) >= 2),
+            "foreignStreakCount": sum(1 for x in out_stocks.values() if (x.get("foreignStreak") or 0) >= 2),
+            "marginCount": sum(1 for x in out_stocks.values() if x.get("margin")),
+            "weakCount": sum(1 for x in out_stocks.values() if (x.get("weakness") or {}).get("isWeak")),
+            "falseBreakoutCount": sum(1 for x in out_stocks.values() if (x.get("weakness") or {}).get("falseBreakout")),
+            "necklineBreakCount": sum(1 for x in out_stocks.values() if (x.get("weakness") or {}).get("necklineBreak")),
+        },
+        "stocks": out_stocks,
+    }
+    with TW_ALL_DATA_PATH.open("w", encoding="utf-8") as f:
+        json.dump(tw_all_payload, f, ensure_ascii=False, separators=(",", ":"))
+    print(
+        f"[DONE-TW-ALL] tw_all_data.json={TW_ALL_DATA_PATH.stat().st_size / 1024:.1f}KB | "
+        f"上市={twse_cnt}/上櫃={tpex_cnt}/ETF={etf_cnt} | VCP掃描={scanned_cnt} (突破={brk_cnt}/蓄勢={wat_cnt})"
+    )
+
+
 def merge_ohlc(existing: List[dict], new_bars: List[dict], max_bars: int = 260) -> List[dict]:
     by_date = {b["date"]: b for b in existing if isinstance(b, dict) and b.get("date")}
     for b in new_bars:
@@ -1340,6 +2237,7 @@ def run_us_pipeline(session: requests.Session, now_tw: datetime):
                 market_date = last_b["date"]
             vcp = analyze_strict_vcp(bars, VCP_PARAMS, include_checks=True)
             metrics = compute_us_metrics(bars)
+            weakness = compute_weakness_signals(bars)
             if vcp["status"] == "breakout":
                 vcp_brk_cnt += 1
             elif vcp["status"] == "watch":
@@ -1352,13 +2250,14 @@ def run_us_pipeline(session: requests.Session, now_tw: datetime):
                 or ("SOXX" in info["pools"])
                 or (sym in US_EMBED_CORE_SET)
                 or (vcp["status"] in ("breakout", "watch"))
+                or bool(weakness.get("falseBreakout") or weakness.get("necklineBreak"))
             )
             entry = {
                 "code": sym, "name": info["name"], "sector": info["sector"],
                 "pools": info["pools"], "isEtf": info["isEtf"],
                 "price": price, "close": price, "change": chg, "changePct": chg_pct,
                 "volume": vol, "dataDate": last_b["date"],
-                "vcp": vcp, "metrics": metrics, "hasOhlc": bool(embed_ohlc),
+                "vcp": vcp, "metrics": metrics, "weakness": weakness, "hasOhlc": bool(embed_ohlc),
             }
             if embed_ohlc:
                 entry["ohlcC"] = [[b["date"], b["open"], b["high"], b["low"], b["close"], b["volume"]] for b in bars]
@@ -1385,7 +2284,7 @@ def run_us_pipeline(session: requests.Session, now_tw: datetime):
             us_stocks_out[sym]["metrics"]["rsRank"] = pct
 
     us_payload = {
-        "version": "5.0",
+        "version": "7.3",
         "date": market_date or now_tw.strftime("%Y-%m-%d"),
         "updated_at": now_tw.strftime("%Y-%m-%d %H:%M:%S"),
         "fx": {"usdTwd": fx_rate, "date": fx_date or now_tw.strftime("%Y-%m-%d")},
@@ -1398,6 +2297,9 @@ def run_us_pipeline(session: requests.Session, now_tw: datetime):
             "stage2Count": s2_cnt,
             "vcpBreakoutCount": vcp_brk_cnt,
             "vcpWatchCount": vcp_wat_cnt,
+            "weakCount": sum(1 for x in us_stocks_out.values() if (x.get("weakness") or {}).get("isWeak")),
+            "falseBreakoutCount": sum(1 for x in us_stocks_out.values() if (x.get("weakness") or {}).get("falseBreakout")),
+            "necklineBreakCount": sum(1 for x in us_stocks_out.values() if (x.get("weakness") or {}).get("necklineBreak")),
             "ohlcEmbeddedCount": sum(1 for x in us_stocks_out.values() if x.get("hasOhlc")),
             "sp500Source": sp500_src,
             "soxxSource": soxx_src,
@@ -1434,7 +2336,13 @@ def run_tw_pipeline(session: requests.Session, now_tw: datetime):
     for code, q in all_quotes.items():
         if re.fullmatch(r"[0-9A-Z]{4,6}", code):
             market_quotes_compact[code] = [q["close"], q["changePct"], q["name"]]
-    twse_inst = fetch_twse_t86(session, market_date)
+    inst_hist_old = load_json_file(INST_HIST_PATH)
+    t86_by_date = fetch_recent_twse_t86_days(session, market_date, inst_hist_old, target_days=5)
+    twse_inst = t86_by_date.get(market_date) or (t86_by_date[max(t86_by_date.keys())] if t86_by_date else {})
+    tpex_inst, tpex_inst_date = fetch_tpex_3insti(session, market_date)
+    twse_margins = fetch_twse_margin(session, market_date)
+    tpex_margins = fetch_tpex_margin(session)
+    all_margins: Dict[str, dict] = {**tpex_margins, **twse_margins}
 
     active_etfs_out: Dict[str, dict] = {}
     new_snapshots: Dict[str, dict] = dict(snapshots)
@@ -1607,16 +2515,34 @@ def run_tw_pipeline(session: requests.Session, now_tw: datetime):
             vol = old_s.get("volume", 0)
 
         vcp = analyze_strict_vcp(merged_ohlc, VCP_PARAMS)
+        sigs = compute_tw_signals(merged_ohlc)
+        mg_item = all_margins.get(code) or (old_s.get("margin") if isinstance(old_s.get("margin"), dict) else None)
         stocks_out[code] = {
             "code": code, "name": name, "sector": sector,
             "market": (q.get("market") if q else old_s.get("market", "TWSE")),
             "in0050": in_0050, "price": price, "close": price,
             "change": chg, "changePct": chg_pct, "volume": vol,
-            "vcp": vcp, "ohlc": merged_ohlc,
+            "vcp": vcp, "signals": sigs, "margin": mg_item,
+            "ohlc": merged_ohlc,
             "institutional": merged_inst, "financials": new_fin, "monthlyRevenue": new_rev,
         }
         if (idx + 1) % 25 == 0:
             print(f"[TW] 進度 {idx + 1}/{len(target_codes_full)} (FM={fm_hits}, YH={yh_hits})")
+
+    new_inst_hist, inst_streaks = update_inst_history_and_streaks(
+        inst_hist_old, t86_by_date, tpex_inst, tpex_inst_date or market_date, stocks_out
+    )
+    for sc, st in stocks_out.items():
+        sk = inst_streaks.get(sc) or {}
+        st["trustStreak"] = int(sk.get("trustStreak") or 0)
+        st["foreignStreak"] = int(sk.get("foreignStreak") or 0)
+        st["trust5d"] = sk.get("trust5d")
+        st["foreign5d"] = sk.get("foreign5d")
+        st["weakness"] = compute_weakness_signals(
+            st.get("ohlc") or [],
+            trust_streak=st["trustStreak"],
+            foreign_streak=st["foreignStreak"],
+        )
 
     active_etf_union = []
     vcp_brk_pool, vcp_watch_pool = 0, 0
@@ -1686,7 +2612,7 @@ def run_tw_pipeline(session: requests.Session, now_tw: datetime):
     source_desc = " + ".join(src_parts) if src_parts else "沿用既有快取（外部 API 暫無回應）"
 
     payload = {
-        "version": "5.0",
+        "version": "7.3",
         "date": market_date,
         "updated_at": now_tw.strftime("%Y-%m-%d %H:%M:%S"),
         "source": source_desc,
@@ -1702,10 +2628,15 @@ def run_tw_pipeline(session: requests.Session, now_tw: datetime):
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
     with SNAPSHOT_PATH.open("w", encoding="utf-8") as f:
         json.dump(new_snapshots, f, ensure_ascii=False, separators=(",", ":"))
+    with INST_HIST_PATH.open("w", encoding="utf-8") as f:
+        json.dump(new_inst_hist, f, ensure_ascii=False, separators=(",", ":"))
     print(
         f"[DONE-TW] data.json={DATA_PATH.stat().st_size / 1024:.1f}KB | "
         f"ETF異動池={len(active_etf_union)} (VCP突破={vcp_brk_pool}/蓄勢={vcp_watch_pool})"
     )
+
+    # 產出台股全市場（上市＋上櫃＋ETF）資料檔 tw_all_data.json
+    build_tw_all_market_file(session, now_tw, market_date, all_quotes, twse_inst, tpex_inst, inst_streaks, all_margins, stocks_out)
 
 
 def main():
