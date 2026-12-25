@@ -1,0 +1,65 @@
+name: Scan TW VCP Breakouts (H2 Backtest)
+
+on:
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: '起算日期 (YYYY-MM-DD)'
+        required: false
+        default: '2026-07-01'
+        type: string
+      end_date:
+        description: '結束日期 (YYYY-MM-DD，留空為今日)'
+        required: false
+        default: ''
+        type: string
+      min_vol:
+        description: '突破日最低成交張數 (建議 300，設 0 不過濾)'
+        required: false
+        default: '300'
+        type: string
+      cooldown:
+        description: '同股兩次訊號冷卻交易日 (預設 15)'
+        required: false
+        default: '15'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  scan-vcp:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Run VCP H2 Historical Scan
+        run: |
+          END_ARG=""
+          if [ -n "${{ inputs.end_date }}" ]; then
+            END_ARG="--end ${{ inputs.end_date }}"
+          fi
+          python scan_vcp_h2.py \
+            --start "${{ inputs.start_date || '2026-07-01' }}" \
+            $END_ARG \
+            --min-vol "${{ inputs.min_vol || '300' }}" \
+            --cooldown "${{ inputs.cooldown || '15' }}"
+
+      - name: Commit scan results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in vcp_breakouts_h2.csv vcp_breakouts_h2.md; do
+            [ -f "$f" ] && git add "$f"
+          done
+          git diff --staged --quiet || git commit -m "chore: scan TW VCP breakouts since ${{ inputs.start_date || '2026-07-01' }}"
+          git push
