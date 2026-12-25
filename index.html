@@ -1528,9 +1528,18 @@ tr:last-child td { border-bottom: none; }
           <div class="sub-h" style="margin-top:0;">主動型 ETF 持股買賣明細</div>
           <div id="mActiveEtfList" class="cfg-card" style="padding:10px 12px;margin:0;"></div>
         </div>
-        <div class="sub-h" style="margin-top:0;">近 20 日三大法人買賣超（張）</div>
-        <div class="canvas-wrap sm"><canvas id="instCanvas"></canvas></div>
-        <div class="tbl-wrap"><table id="instTable"></table></div>
+        <div class="chart-toolbar">
+          <div id="instRangeBtns" style="display:flex;gap:5px;">
+            <button class="chip sm" data-inst-range="20" type="button">20日</button>
+            <button class="chip sm active" data-inst-range="65" type="button">近3個月(65日)</button>
+          </div>
+          <button id="btnFetchInst3m" class="chip sm" style="color:var(--accent);border-color:rgba(56,189,248,0.4);" type="button">⟳ 補抓 3 個月法人</button>
+        </div>
+        <div id="instReadout" class="crosshair-readout num">滑動或點擊圖表檢視近 3 個月三大法人每日買賣超明細（張）</div>
+        <div class="canvas-wrap rev-tall"><canvas id="instCanvas"></canvas></div>
+        <div id="instLegend" class="rev-legend"></div>
+        <div id="instTableTitle" class="sub-h" style="margin-top:10px;">近 3 個月三大法人買賣超明細（張）</div>
+        <div class="tbl-wrap" style="max-height:360px;overflow-y:auto;"><table id="instTable"></table></div>
       </div>
 
       <!-- TW 5-Year Financials (All TWSE + TPEx Quarterly & Annual) -->
@@ -2021,6 +2030,11 @@ tr:last-child td { border-bottom: none; }
     finRange: 20,
     finCrossIdx: -1,
     finAutoFetched: {},
+    twInstHistUrl: safeGet("twa_tw_inst_url", "./tw_inst_history.json"),
+    twInstHistMap: null,
+    instRange: 65,
+    instCrossIdx: -1,
+    instAutoFetched: {},
     revMode: "monthly",
     revRange: 12,
     revCrossIdx: -1,
@@ -2115,7 +2129,7 @@ tr:last-child td { border-bottom: none; }
   }
 
   function genInstSeries(stock) {
-    var rng = makeRng(hashSeed(stock.code + "_inst")), dates = genDates(state.twDate, 20), bv = Number(stock.volume || 8000), bull = stock._pattern !== "range", out = [];
+    var rng = makeRng(hashSeed(stock.code + "_inst")), dates = genDates(state.twDate, 65), bv = Number(stock.volume || 8000), bull = stock._pattern !== "range", out = [];
     for (var i = dates.length - 1; i >= 0; i--) {
       var f = Math.round((rng() * 0.22 - (bull ? 0.05 : 0.11)) * bv * 10) / 10;
       var t = Math.round((rng() * 0.09 - (bull ? 0.02 : 0.04)) * bv * 10) / 10;
@@ -2959,6 +2973,33 @@ tr:last-child td { border-bottom: none; }
     return fetchWithTimeout(b + (b.indexOf("?") >= 0 ? "&" : "?") + "t=" + Date.now(), ms).then(function(r) { return r.json(); }).then(function(j) { return applyTwFinPayload(j, "json"); });
   }
 
+  function loadTwInstHistJson(ms) {
+    var b = (state.twInstHistUrl || "./tw_inst_history.json").trim();
+    return fetchWithTimeout(b + (b.indexOf("?") >= 0 ? "&" : "?") + "t=" + Date.now(), ms).then(function(r) { return r.json(); }).then(function(j) {
+      if (!j || typeof j !== "object") throw new Error("法人歷史檔格式無效");
+      state.twInstHistMap = j;
+      state.lazyCacheTw = {};
+      return Object.keys(j).length;
+    });
+  }
+
+  function extractInstFromHist(code) {
+    var hist = state.twInstHistMap;
+    if (!hist || typeof hist !== "object") return [];
+    var dates = Object.keys(hist).sort().reverse(), out = [];
+    for (var i = 0; i < dates.length; i++) {
+      var d = dates[i], dm = hist[d];
+      if (!dm || typeof dm !== "object") continue;
+      var v = dm[code];
+      if (Array.isArray(v) && v.length >= 2) {
+        var f = Number(v[0]) || 0, t = Number(v[1]) || 0, dl = v.length >= 3 ? (Number(v[2]) || 0) : 0;
+        out.push({ date: d, foreign: Math.round(f * 10) / 10, trust: Math.round(t * 10) / 10, dealer: Math.round(dl * 10) / 10, total: Math.round((f + t + dl) * 10) / 10, _has3: v.length >= 3 });
+        if (out.length >= 65) break;
+      }
+    }
+    return out;
+  }
+
   function loadTwAllJson(ms) {
     var b = (state.twAllJsonUrl || "./tw_all_data.json").trim();
     return fetchWithTimeout(b + (b.indexOf("?") >= 0 ? "&" : "?") + "t=" + Date.now(), ms).then(function(r) { return r.json(); }).then(function(j) { return applyTwAllPayload(j, "json"); });
@@ -3203,6 +3244,78 @@ tr:last-child td { border-bottom: none; }
     });
   }
 
+  function fetchSingleStockInst3m(code, silent) {
+    if (!code) return;
+    var btn = document.getElementById("btnFetchInst3m");
+    if (btn) { btn.disabled = true; btn.textContent = "抓取 3 個月法人中..."; }
+    var applyInstList = function(instList, srcLbl) {
+      if (state.stocksMap[code]) state.stocksMap[code]._rawInst = instList;
+      if (state.twAllMap[code]) state.twAllMap[code]._rawInst = instList;
+      if (state.lazyCacheTw[code]) state.lazyCacheTw[code].inst = instList;
+      state.instAutoFetched[code] = true;
+      if (state.modalCode === code && state.modalMarket === "tw") {
+        renderInstSection(instList);
+      }
+      if (!silent) showToast("已更新 " + code + " 近 " + instList.length + " 日三大法人（" + srcLbl + "）", "ok");
+    };
+    var fetchFinMindInst = function() {
+      var sd = new Date(Date.now() - 115 * 86400000).toISOString().slice(0, 10);
+      var tok = state.finmindToken ? "&token=" + encodeURIComponent(state.finmindToken) : "";
+      var url = "https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInstitutionalInvestorsBuySell&data_id=" + encodeURIComponent(code) + "&start_date=" + sd + tok;
+      var parseFmInst = function(rows) {
+        var byDate = {};
+        rows.forEach(function(r) {
+          var d = String(r.date || "").slice(0, 10);
+          if (!d) return;
+          if (!byDate[d]) byDate[d] = { date: d, foreign: 0, trust: 0, dealer: 0, total: 0 };
+          var net = ((Number(r.buy) || 0) - (Number(r.sell) || 0)) / 1000;
+          var nm = String(r.name || "");
+          if (nm === "Foreign_Investor" || nm === "Foreign_Dealer_Self") byDate[d].foreign += net;
+          else if (nm === "Investment_Trust") byDate[d].trust += net;
+          else byDate[d].dealer += net;
+        });
+        return Object.keys(byDate).sort().reverse().slice(0, 65).map(function(d) {
+          var it = byDate[d];
+          var fv = Math.round(it.foreign * 10) / 10, tv = Math.round(it.trust * 10) / 10, dv = Math.round(it.dealer * 10) / 10;
+          return { date: d, foreign: fv, trust: tv, dealer: dv, total: Math.round((fv + tv + dv) * 10) / 10 };
+        });
+      };
+      var doReq = function(u) {
+        return fetchWithTimeout(u, 6500).then(function(r) { return r.json(); }).then(function(body) {
+          var rows = (body && body.data) || [];
+          if (!rows.length) throw new Error((body && body.msg) || "查無三大法人資料");
+          return parseFmInst(rows);
+        });
+      };
+      return doReq(url).catch(function() { return doReq(wrapProxy(url)); });
+    };
+
+    var tryHistFirst = state.twInstHistMap
+      ? Promise.resolve(extractInstFromHist(code))
+      : loadTwInstHistJson(4500).then(function() { return extractInstFromHist(code); }).catch(function() { return []; });
+
+    tryHistFirst.then(function(hList) {
+      var hasFull3 = hList && hList.length >= 20 && hList.every(function(x) { return x._has3; });
+      if (hasFull3) {
+        applyInstList(hList, "全市場日結檔");
+        return;
+      }
+      return fetchFinMindInst().then(function(fmList) {
+        if (fmList && fmList.length) {
+          applyInstList(fmList, "FinMind");
+        } else if (hList && hList.length) {
+          applyInstList(hList, "快取");
+        } else {
+          throw new Error("查無近 3 個月法人資料");
+        }
+      });
+    }).catch(function(err) {
+      if (!silent) showToast("3 個月法人補抓失敗：" + err.message, "err");
+    }).finally(function() {
+      if (btn) { btn.disabled = false; btn.textContent = "⟳ 補抓 3 個月法人"; }
+    });
+  }
+
   function getDetailData(market, code) {
     var cache = market === "us" ? state.lazyCacheUs : state.lazyCacheTw;
     if (cache[code]) return cache[code];
@@ -3230,7 +3343,36 @@ tr:last-child td { border-bottom: none; }
       var coreS = state.stocksMap[code], allS = state.twAllMap[code];
       var rawO = (coreS && coreS._rawOhlc && coreS._rawOhlc.length) ? coreS._rawOhlc : ((allS && allS._rawOhlc && allS._rawOhlc.length) ? allS._rawOhlc : null);
       var ohlcT = rawO ? rawO : (s._src === "demo" ? genOhlcSeries(s, state.twDate) : []);
-      var instT = (coreS && coreS._rawInst && coreS._rawInst.length) ? coreS._rawInst : (s._src === "demo" ? genInstSeries(s) : (s.trustLots != null ? [{ date: s.dataDate || state.twAllDate, foreign: s.foreignLots || 0, trust: s.trustLots || 0, dealer: 0, total: s.instTotal || 0 }] : []));
+      var instMergeMap = {};
+      var addInstList = function(arr, overwrite) {
+        if (!Array.isArray(arr)) return;
+        arr.forEach(function(r) {
+          if (!r || !r.date) return;
+          var d = String(r.date).slice(0, 10);
+          if (overwrite || !instMergeMap[d]) {
+            instMergeMap[d] = {
+              date: d,
+              foreign: Math.round((Number(r.foreign) || 0) * 10) / 10,
+              trust: Math.round((Number(r.trust) || 0) * 10) / 10,
+              dealer: Math.round((Number(r.dealer) || 0) * 10) / 10,
+              total: Math.round((Number(r.total != null ? r.total : ((Number(r.foreign) || 0) + (Number(r.trust) || 0) + (Number(r.dealer) || 0))) || 0) * 10) / 10
+            };
+          }
+        });
+      };
+      var histInst = extractInstFromHist(code);
+      addInstList(histInst, false);
+      addInstList(allS && allS._rawInst, true);
+      addInstList(coreS && coreS._rawInst, true);
+      // 若全市場歷史快取有完整 3 欄（含修正後自營商），優先補齊未在 _rawInst 或自營商異常為 0 的日期
+      histInst.forEach(function(r) {
+        if (r._has3) {
+          var ex = instMergeMap[r.date];
+          if (!ex || (ex.dealer === 0 && r.dealer !== 0)) instMergeMap[r.date] = { date: r.date, foreign: r.foreign, trust: r.trust, dealer: r.dealer, total: r.total };
+        }
+      });
+      var instKeys = Object.keys(instMergeMap).sort().reverse().slice(0, 65);
+      var instT = instKeys.length ? instKeys.map(function(k) { return instMergeMap[k]; }) : (s._src === "demo" ? genInstSeries(s) : (s.trustLots != null ? [{ date: s.dataDate || state.twAllDate, foreign: s.foreignLots || 0, trust: s.trustLots || 0, dealer: 0, total: s.instTotal || 0 }] : []));
       var finMergeMap = {};
       var addFinList = function(arr) {
         if (!Array.isArray(arr)) return;
@@ -4412,22 +4554,130 @@ tr:last-child td { border-bottom: none; }
     });
   }
 
-  function drawInstChart(inst) {
-    var canvas = document.getElementById("instCanvas"); if (!canvas || !inst || !inst.length) return;
-    var rows = inst.slice().reverse(), cInfo = prepCanvas(canvas), ctx = cInfo.ctx, W = cInfo.w, H = cInfo.h;
-    var padL = 8, padR = 44, padT = 18, padB = 22, plotW = W - padL - padR, plotH = H - padT - padB;
-    ctx.fillStyle = "#0d1320"; ctx.fillRect(0, 0, W, H);
-    var maxA = 1; rows.forEach(function(r) { maxA = Math.max(maxA, Math.abs(r.foreign || 0), Math.abs(r.trust || 0), Math.abs(r.dealer || 0)); });
-    var zeroY = padT + plotH / 2;
-    ctx.strokeStyle = "rgba(148,163,184,0.35)"; ctx.beginPath(); ctx.moveTo(padL, zeroY); ctx.lineTo(W - padR, zeroY); ctx.stroke();
-    var slot = plotW / rows.length, bw = Math.max(1.5, slot * 0.26);
-    rows.forEach(function(r, i) {
-      var bx = padL + i * slot + slot * 0.11;
-      [[r.foreign || 0, 0, "#38bdf8"], [r.trust || 0, bw + 0.6, "#ef4444"], [r.dealer || 0, (bw + 0.6) * 2, "#a3e635"]].forEach(function(b) {
-        var h = (Math.abs(b[0]) / maxA) * (plotH / 2 - 4); ctx.fillStyle = b[2];
-        ctx.fillRect(bx + b[1], b[0] >= 0 ? zeroY - h : zeroY, bw, Math.max(1, h));
-      });
+  function renderInstSection(inst) {
+    document.querySelectorAll("#instRangeBtns [data-inst-range]").forEach(function(b) {
+      b.classList.toggle("active", Number(b.dataset.instRange) === state.instRange);
     });
+    var list = Array.isArray(inst) ? inst.slice(0, state.instRange) : [];
+    var legEl = document.getElementById("instLegend");
+    var ttlEl = document.getElementById("instTableTitle");
+    var tblEl = document.getElementById("instTable");
+    var rdEl = document.getElementById("instReadout");
+
+    if (!list.length) {
+      if (legEl) legEl.innerHTML = "";
+      if (ttlEl) ttlEl.textContent = "尚無三大法人資料";
+      if (rdEl) rdEl.textContent = "查無三大法人紀錄，請點上方「⟳ 補抓 3 個月法人」";
+      if (tblEl) tblEl.innerHTML = "<tbody><tr><td style='text-align:center;padding:18px;color:var(--text-sec);'>尚無資料，請點上方「⟳ 補抓 3 個月法人」</td></tr></tbody>";
+      drawInstChart([]);
+      return;
+    }
+
+    var sumF = 0, sumT = 0, sumD = 0, sumTot = 0;
+    list.forEach(function(r) {
+      sumF += Number(r.foreign) || 0;
+      sumT += Number(r.trust) || 0;
+      sumD += Number(r.dealer) || 0;
+      sumTot += Number(r.total) || 0;
+    });
+    if (legEl) {
+      legEl.innerHTML =
+        '<span class="rev-leg-pill num"><span class="rev-leg-line" style="background:#38bdf8;"></span>外資 <strong class="' + chgClass(sumF) + '">' + fmtSignedLots(sumF) + '</strong></span>' +
+        '<span class="rev-leg-pill num"><span class="rev-leg-line" style="background:#ef4444;"></span>投信 <strong class="' + chgClass(sumT) + '">' + fmtSignedLots(sumT) + '</strong></span>' +
+        '<span class="rev-leg-pill num"><span class="rev-leg-line" style="background:#a3e635;"></span>自營 <strong class="' + chgClass(sumD) + '">' + fmtSignedLots(sumD) + '</strong></span>' +
+        '<span class="rev-leg-pill latest num">區間合計 <strong class="' + chgClass(sumTot) + '">' + fmtSignedLots(sumTot) + ' 張</strong></span>';
+    }
+    var rangeLbl = state.instRange >= 60 ? ("近 3 個月（實際 " + list.length + " 個交易日）") : ("近 " + list.length + " 個交易日");
+    if (ttlEl) ttlEl.textContent = rangeLbl + "三大法人買賣超明細（張）";
+    if (tblEl) {
+      tblEl.innerHTML = "<thead><tr><th>日期</th><th>外資</th><th>投信</th><th>自營</th><th>合計</th></tr></thead><tbody>" + list.map(function(r) {
+        return "<tr><td class='num'>" + r.date.slice(5) + "</td><td class='num " + chgClass(r.foreign) + "'>" + fmtSignedLots(r.foreign) + "</td><td class='num " + chgClass(r.trust) + "'>" + fmtSignedLots(r.trust) + "</td><td class='num " + chgClass(r.dealer) + "'>" + fmtSignedLots(r.dealer) + "</td><td class='num " + chgClass(r.total) + "' style='font-weight:700;'>" + fmtSignedLots(r.total) + "</td></tr>";
+      }).join("") + "</tbody>";
+    }
+    drawInstChart(inst);
+  }
+
+  function drawInstChart(inst) {
+    var canvas = document.getElementById("instCanvas"); if (!canvas) return;
+    var cInfo = prepCanvas(canvas), ctx = cInfo.ctx, W = cInfo.w, H = cInfo.h;
+    ctx.fillStyle = "#0d1320"; ctx.fillRect(0, 0, W, H);
+    if (!inst || !inst.length) {
+      ctx.fillStyle = "#64748b"; ctx.font = "12px -apple-system, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("尚無三大法人資料，請點上方「⟳ 補抓 3 個月法人」", W / 2, H / 2);
+      return;
+    }
+
+    var rows = inst.slice(0, state.instRange).reverse();
+    var padL = 8, padR = 48, padT = 16, padB = 24, plotW = W - padL - padR, plotH = H - padT - padB;
+    var maxA = 1;
+    rows.forEach(function(r) {
+      maxA = Math.max(maxA, Math.abs(r.foreign || 0), Math.abs(r.trust || 0), Math.abs(r.dealer || 0));
+    });
+    maxA *= 1.12;
+    var zeroY = padT + plotH / 2;
+    var halfH = plotH / 2 - 4;
+    var yOf = function(v) { return zeroY - (v / maxA) * halfH; };
+    var slot = plotW / rows.length;
+    var xCenter = function(i) { return padL + (i + 0.5) * slot; };
+
+    // Grid & Y-axis labels
+    var fmtY = function(v) {
+      var av = Math.abs(v), sg = v > 0 ? "+" : (v < 0 ? "-" : "");
+      if (av >= 10000) return sg + (av / 1000).toFixed(0) + "K";
+      if (av >= 1000) return sg + (av / 1000).toFixed(1) + "K";
+      return sg + Math.round(av);
+    };
+    ctx.strokeStyle = "rgba(148,163,184,0.12)"; ctx.lineWidth = 1;
+    ctx.font = "9.5px ui-monospace, monospace"; ctx.fillStyle = "#64748b"; ctx.textAlign = "left";
+    [maxA, maxA / 2, 0, -maxA / 2, -maxA].forEach(function(gv) {
+      var gy = Math.round(yOf(gv)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W - padR, gy); ctx.stroke();
+      ctx.fillText(gv === 0 ? "0" : fmtY(gv), W - padR + 4, gy + 3);
+    });
+    ctx.strokeStyle = "rgba(148,163,184,0.38)";
+    ctx.beginPath(); ctx.moveTo(padL, zeroY); ctx.lineTo(W - padR, zeroY); ctx.stroke();
+
+    // Bars (Foreign / Trust / Dealer)
+    var gap = rows.length > 35 ? 0.35 : 0.7;
+    var bw = Math.max(1.1, Math.min(9, (slot * 0.82 - gap * 2) / 3));
+    var groupW = bw * 3 + gap * 2;
+    var tickStep = Math.max(1, Math.ceil(rows.length / 5));
+
+    rows.forEach(function(r, i) {
+      var cx = xCenter(i), bx = cx - groupW / 2;
+      if (state.instCrossIdx === i) {
+        ctx.fillStyle = "rgba(56,189,248,0.12)";
+        ctx.fillRect(padL + i * slot, padT, slot, plotH);
+      }
+      [[r.foreign || 0, 0, "#38bdf8"], [r.trust || 0, bw + gap, "#ef4444"], [r.dealer || 0, (bw + gap) * 2, "#a3e635"]].forEach(function(b) {
+        if (Math.abs(b[0]) < 0.05) return;
+        var bh = Math.max(1.2, (Math.abs(b[0]) / maxA) * halfH);
+        ctx.fillStyle = b[2];
+        ctx.fillRect(bx + b[1], b[0] >= 0 ? zeroY - bh : zeroY, bw, bh);
+      });
+      if (i % tickStep === 0 || i === rows.length - 1) {
+        ctx.fillStyle = "#94a3b8"; ctx.textAlign = "center";
+        ctx.fillText(r.date.slice(5), cx, H - 7);
+      }
+    });
+
+    // Crosshair & Readout
+    var activeI = (state.instCrossIdx >= 0 && state.instCrossIdx < rows.length) ? state.instCrossIdx : (rows.length - 1);
+    if (state.instCrossIdx >= 0 && state.instCrossIdx < rows.length) {
+      var xC = xCenter(activeI);
+      ctx.save(); ctx.strokeStyle = "rgba(241,245,249,0.45)"; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(xC, padT); ctx.lineTo(xC, padT + plotH); ctx.stroke(); ctx.restore();
+    }
+    var ar = rows[activeI];
+    var rd = document.getElementById("instReadout");
+    if (rd && ar) {
+      rd.innerHTML =
+        '<span style="color:#f8fafc;font-weight:800;">' + ar.date + '</span>' +
+        '<span>外資 <strong style="color:#38bdf8;">' + fmtSignedLots(ar.foreign) + '</strong></span>' +
+        '<span>投信 <strong style="color:#ef4444;">' + fmtSignedLots(ar.trust) + '</strong></span>' +
+        '<span>自營 <strong style="color:#a3e635;">' + fmtSignedLots(ar.dealer) + '</strong></span>' +
+        '<span>合計 <strong class="' + chgClass(ar.total) + '">' + fmtSignedLots(ar.total) + ' 張</strong></span>';
+    }
   }
   function buildAnnualFinData(fin) {
     var byYear = {};
@@ -5231,9 +5481,12 @@ tr:last-child td { border-bottom: none; }
         }).join("");
       } else { subLine.style.display = "none"; document.getElementById("mActiveEtfBox").style.display = "none"; }
 
-      document.getElementById("instTable").innerHTML = "<thead><tr><th>日期</th><th>外資</th><th>投信</th><th>自營</th><th>合計</th></tr></thead><tbody>" + det.inst.map(function(r) {
-        return "<tr><td class='num'>" + r.date.slice(5) + "</td><td class='num " + chgClass(r.foreign) + "'>" + fmtSignedLots(r.foreign) + "</td><td class='num " + chgClass(r.trust) + "'>" + fmtSignedLots(r.trust) + "</td><td class='num " + chgClass(r.dealer) + "'>" + fmtSignedLots(r.dealer) + "</td><td class='num " + chgClass(r.total) + "' style='font-weight:700;'>" + fmtSignedLots(r.total) + "</td></tr>";
-      }).join("") + "</tbody>";
+      state.instCrossIdx = -1;
+      renderInstSection(det.inst);
+      if (state.modalTab === "inst" && s._src !== "demo" && (!det.inst || det.inst.length < 40) && !state.instAutoFetched[code]) {
+        state.instAutoFetched[code] = true;
+        fetchSingleStockInst3m(code, true);
+      }
       state.finCrossIdx = -1;
       renderFinSection(det.fin);
       state.revCrossIdx = -1;
@@ -5253,7 +5506,7 @@ tr:last-child td { border-bottom: none; }
     var det = getDetailData(state.modalMarket, state.modalCode); if (!det) return;
     if (state.modalTab === "tech") drawKlineChart();
     else if (state.modalTab === "usdata") drawUsRetChart(det.metrics || {});
-    else if (state.modalTab === "inst") drawInstChart(det.inst);
+    else if (state.modalTab === "inst") renderInstSection(det.inst);
     else if (state.modalTab === "fin") renderFinSection(det.fin);
     else if (state.modalTab === "rev") renderRevSection(det.rev);
   }
@@ -5278,8 +5531,9 @@ tr:last-child td { border-bottom: none; }
     });
     var pTwAll = loadTwAllJson(5500).then(function(c) { msgs.push("全市場 " + c + " 檔"); }).catch(function() {});
     var pTwFin = loadTwFinJson(6000).then(function(c) { msgs.push("財報 " + c + " 家"); }).catch(function() {});
+    var pTwInst = loadTwInstHistJson(5000).catch(function() {});
     var pUs = loadUsJson(4500).then(function(c) { msgs.push("美股 " + c + " 檔"); }).catch(function() {});
-    Promise.all([pTw, pTwAll, pTwFin, pUs]).then(function() {
+    Promise.all([pTw, pTwAll, pTwFin, pTwInst, pUs]).then(function() {
       renderAll();
       if (msgs.length) showToast("已更新：" + msgs.join(" / "), "ok");
       else showToast("尚未偵測到 data.json / us_data.json，維持目前資料", "err");
@@ -5349,6 +5603,14 @@ tr:last-child td { border-bottom: none; }
       state.modalTab = t.dataset.mtab;
       document.querySelectorAll(".mtab").forEach(function(x) { x.classList.toggle("active", x === t); });
       document.querySelectorAll(".mpanel").forEach(function(p) { p.classList.toggle("active", p.id === "mp-" + state.modalTab); });
+      if (state.modalTab === "inst" && state.modalMarket === "tw" && state.modalCode) {
+        var detI = getDetailData("tw", state.modalCode);
+        var stI = getTwStock(state.modalCode);
+        if (detI && stI && stI._src !== "demo" && (!detI.inst || detI.inst.length < 40) && !state.instAutoFetched[state.modalCode]) {
+          state.instAutoFetched[state.modalCode] = true;
+          fetchSingleStockInst3m(state.modalCode, true);
+        }
+      }
       if (state.modalTab === "fin" && state.modalMarket === "tw" && state.modalCode) {
         var detF = getDetailData("tw", state.modalCode);
         var stF = getTwStock(state.modalCode);
@@ -5369,6 +5631,36 @@ tr:last-child td { border-bottom: none; }
     });
   });
 
+
+  // 3-Month Institutional range / fetch / crosshair handlers
+  document.getElementById("instRangeBtns").addEventListener("click", function(e) {
+    var b = e.target.closest("[data-inst-range]"); if (!b) return;
+    state.instRange = Number(b.dataset.instRange); state.instCrossIdx = -1;
+    if (state.modalCode && state.modalMarket === "tw") {
+      var d = getDetailData("tw", state.modalCode);
+      if (d) renderInstSection(d.inst);
+    }
+  });
+  document.getElementById("btnFetchInst3m").addEventListener("click", function() {
+    if (state.modalCode && state.modalMarket === "tw") fetchSingleStockInst3m(state.modalCode, false);
+  });
+  var iCanvas = document.getElementById("instCanvas");
+  function handleInstCross(clientX) {
+    if (!state.modalCode || state.modalMarket !== "tw") return;
+    var det = getDetailData("tw", state.modalCode); if (!det || !det.inst || !det.inst.length) return;
+    var cnt = Math.min(state.instRange, det.inst.length); if (!cnt) return;
+    var rect = iCanvas.getBoundingClientRect(), relX = clientX - rect.left - 8, plotW = rect.width - 56;
+    if (relX < 0 || relX > plotW) return;
+    var idx = Math.max(0, Math.min(cnt - 1, Math.floor(relX / plotW * cnt)));
+    if (idx !== state.instCrossIdx) { state.instCrossIdx = idx; drawInstChart(det.inst); }
+  }
+  iCanvas.addEventListener("mousemove", function(e) { handleInstCross(e.clientX); });
+  iCanvas.addEventListener("touchmove", function(e) { if (e.touches && e.touches.length) handleInstCross(e.touches[0].clientX); }, { passive: true });
+  iCanvas.addEventListener("touchstart", function(e) { if (e.touches && e.touches.length) handleInstCross(e.touches[0].clientX); }, { passive: true });
+  iCanvas.addEventListener("mouseleave", function() {
+    state.instCrossIdx = -1;
+    if (state.modalCode && state.modalMarket === "tw") { var d = getDetailData("tw", state.modalCode); if (d) drawInstChart(d.inst); }
+  });
 
   // 5-Year Financials mode / metric / range / fetch / crosshair handlers
   document.getElementById("finModeQuarterly").addEventListener("click", function() {
@@ -6878,6 +7170,7 @@ tr:last-child td { border-bottom: none; }
     loadTwJson(2500).catch(function() {}),
     loadTwAllJson(4000).catch(function() {}),
     loadTwFinJson(6000).catch(function() {}),
+    loadTwInstHistJson(5000).catch(function() {}),
     loadUsJson(3000).catch(function() {})
   ]).then(function() { renderAll(); });
 })();

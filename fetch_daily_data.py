@@ -62,6 +62,7 @@ INST_HIST_PATH = Path("tw_inst_history.json")
 FINMIND_TOKEN = os.environ.get("FINMIND_TOKEN", "").strip()
 US_SCAN_LIMIT = int(os.environ.get("US_SCAN_LIMIT", "530"))
 TW_ALL_VCP_LIMIT = int(os.environ.get("TW_ALL_VCP_LIMIT", "800"))
+INST_TARGET_DAYS = int(os.environ.get("INST_TARGET_DAYS", "65"))  # 近 3 個月（約 65 個交易日）
 
 FINMIND_API = "https://api.finmindtrade.com/api/v4/data"
 TWSE_DAY_ALL_URL = "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL"
@@ -655,26 +656,37 @@ def fetch_twse_t86(session: requests.Session, date_iso: str) -> Dict[str, dict]:
             return out
         fields = [str(x) for x in payload.get("fields", [])]
 
-        def find_col(keywords: List[str], fallback: int) -> int:
+        def find_col(keywords: List[str], fallback: int, exclude: Optional[List[str]] = None) -> int:
             for idx, name in enumerate(fields):
                 if all(kw in name for kw in keywords):
+                    if exclude and any(ex in name for ex in exclude):
+                        continue
                     return idx
             return fallback
 
-        c_foreign = find_col(["外陸資買賣超"], 4)
+        c_foreign = find_col(["外陸資買賣超"], 4, exclude=["自營"])
         c_foreign_dealer = find_col(["外資自營商買賣超"], 7)
         c_trust = find_col(["投信買賣超"], 10)
-        c_dealer = find_col(["自營商買賣超"], 11)
+        c_dealer = find_col(["自營商買賣超"], -1, exclude=["外資", "自行", "避險"])
+        c_dealer_self = find_col(["自營商買賣超", "自行"], -1, exclude=["外資"])
+        c_dealer_hedge = find_col(["自營商買賣超", "避險"], -1, exclude=["外資"])
         c_total = find_col(["三大法人買賣超"], -1)
 
         for row in payload["data"]:
             code = str(row[0]).strip()
-            if not re.fullmatch(r"\d{4}", code):
+            if not (re.fullmatch(r"[1-9]\d{3}", code) or re.fullmatch(r"00\d{2,4}[A-Z]?", code)):
                 continue
             name = str(row[1]).strip() if len(row) > 1 else code
             f_net = ((safe_float(row[c_foreign]) or 0.0) + (safe_float(row[c_foreign_dealer]) or 0.0)) / 1000.0
             t_net = (safe_float(row[c_trust]) or 0.0) / 1000.0
-            d_net = (safe_float(row[c_dealer]) or 0.0) / 1000.0
+            if 0 <= c_dealer < len(row):
+                d_net = (safe_float(row[c_dealer]) or 0.0) / 1000.0
+            elif (0 <= c_dealer_self < len(row)) or (0 <= c_dealer_hedge < len(row)):
+                d_s = (safe_float(row[c_dealer_self]) or 0.0) if 0 <= c_dealer_self < len(row) else 0.0
+                d_h = (safe_float(row[c_dealer_hedge]) or 0.0) if 0 <= c_dealer_hedge < len(row) else 0.0
+                d_net = (d_s + d_h) / 1000.0
+            else:
+                d_net = (safe_float(row[11]) or 0.0) / 1000.0 if len(row) > 11 else 0.0
             tot_val = safe_float(row[c_total]) if 0 <= c_total < len(row) else None
             tot_net = (tot_val / 1000.0) if tot_val is not None else (f_net + t_net + d_net)
             out[code] = {
@@ -743,7 +755,7 @@ def fetch_tpex_3insti(session: requests.Session, fallback_date: str) -> Tuple[Di
             if not isinstance(row, dict) or not k_code:
                 continue
             code = str(row.get(k_code, "")).strip()
-            if not re.fullmatch(r"\d{4}", code):
+            if not (re.fullmatch(r"[1-9]\d{3}", code) or re.fullmatch(r"00\d{2,4}[A-Z]?", code)):
                 continue
             if data_date is None and k_date and row.get(k_date):
                 data_date = parse_any_date(str(row.get(k_date)))
@@ -765,13 +777,27 @@ def fetch_tpex_3insti(session: requests.Session, fallback_date: str) -> Tuple[Di
     return out, data_date
 
 
+def _day_map_has_complete_3inst(day_map, min_cnt: int = 500) -> bool:
+    """檢查本地快取某日是否已有完整 3 欄位 [外資, 投信, 自營]（舊版僅 2 欄位會自動重抓補齊自營商）。"""
+    if not isinstance(day_map, dict) or len(day_map) < min_cnt:
+        return False
+    checked = 0
+    for v in day_map.values():
+        if not (isinstance(v, list) and len(v) >= 3):
+            return False
+        checked += 1
+        if checked >= 30:
+            break
+    return checked > 0
+
+
 def fetch_recent_twse_t86_days(
     session: requests.Session,
     market_date: str,
     existing_hist: Dict[str, dict],
-    target_days: int = 5,
+    target_days: int = INST_TARGET_DAYS,
 ) -> Dict[str, Dict[str, dict]]:
-    """補抓近 5 個交易日 TWSE T86（已存在於 existing_hist 的歷史日不重抓），確保初次部署就有完整連買天數。"""
+    """補抓近 3 個月（預設 65 個交易日）TWSE T86；本地已完整快取 [外資,投信,自營] 之歷史日自動跳過。"""
     results: Dict[str, Dict[str, dict]] = {}
     try:
         cur_d = datetime.strptime(market_date, "%Y-%m-%d")
@@ -779,33 +805,135 @@ def fetch_recent_twse_t86_days(
         cur_d = datetime.now(TZ_TW).replace(tzinfo=None)
 
     found = 0
-    for offset in range(14):
+    skipped = 0
+    consec_empty = 0
+    max_lookback = max(115, int(target_days * 1.85))
+    for offset in range(max_lookback):
         if found >= target_days:
             break
         d_obj = cur_d - timedelta(days=offset)
         if d_obj.weekday() >= 5:
             continue
         d_iso = d_obj.strftime("%Y-%m-%d")
-        # 若非今日且本地快照已有該日超過 500 檔法人紀錄，直接跳過節省時間
-        if offset > 0 and isinstance(existing_hist.get(d_iso), dict) and len(existing_hist[d_iso]) >= 500:
+        # 若非今日且本地快照已有該日超過 500 檔「含自營商 3 欄位」法人紀錄，直接跳過節省時間
+        if offset > 0 and _day_map_has_complete_3inst(existing_hist.get(d_iso), 500):
             found += 1
+            skipped += 1
+            consec_empty = 0
             continue
         day_data = fetch_twse_t86(session, d_iso)
         if day_data:
             results[d_iso] = day_data
             found += 1
-            time.sleep(0.4)
+            consec_empty = 0
+            time.sleep(0.5)
+        else:
+            consec_empty += 1
+            time.sleep(0.25)
+            # 若連續 10 個平日都失敗（例如遇 TWSE 暫時限流），提前結束保留已抓進度
+            if consec_empty >= 10:
+                print(f"[WARN] TWSE T86 連續 {consec_empty} 日無資料，暫停回補（本次已補 {len(results)} 日 / 快取 {skipped} 日）")
+                break
+    print(f"[INFO] TWSE T86 近 3 個月回補完成：新抓 {len(results)} 日 + 沿用快取 {skipped} 日 = 共 {found} 個交易日")
     return results
 
 
-def update_inst_history_and_streaks(
+def fetch_tpex_3insti_by_date(session: requests.Session, date_iso: str) -> Tuple[Dict[str, dict], bool]:
+    """嘗試抓取指定日期之櫃買 TPEx 上櫃三大法人買賣超；回傳 (data_map, had_network_error)。"""
+    out: Dict[str, dict] = {}
+    try:
+        d_slash = date_iso.replace("-", "/")
+        r = session.get(
+            "https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade",
+            params={"type": "Daily", "sect": "EW", "date": d_slash, "response": "json"},
+            headers=HEADERS, timeout=15,
+        )
+        if r.status_code != 200:
+            return out, True
+        payload = r.json()
+        tables = payload.get("tables") or []
+        for tbl in tables:
+            fields = [str(x) for x in (tbl.get("fields") or [])]
+            rows = tbl.get("data") or []
+            if not rows:
+                continue
+
+            def _fcol(kws: List[str], fb: int, excl: Optional[List[str]] = None) -> int:
+                for idx, nm in enumerate(fields):
+                    if all(k in nm for k in kws):
+                        if excl and any(ex in nm for ex in excl):
+                            continue
+                        return idx
+                return fb
+
+            i_for = _fcol(["外資及陸資", "買賣超"], 4, ["自營"])
+            i_ford = _fcol(["外資自營商", "買賣超"], 7)
+            i_tr = _fcol(["投信", "買賣超"], 13)
+            i_dl = _fcol(["自營商", "買賣超", "合計"], -1, ["外資"])
+            if i_dl < 0:
+                i_dl = _fcol(["自營商", "買賣超"], 22, ["外資", "自行", "避險"])
+            i_tot = _fcol(["三大法人", "買賣超"], -1)
+            for row in rows:
+                if not isinstance(row, list) or len(row) < 14:
+                    continue
+                code = str(row[0]).strip()
+                if not (re.fullmatch(r"[1-9]\d{3}", code) or re.fullmatch(r"00\d{2,4}[A-Z]?", code)):
+                    continue
+                fv = ((safe_float(row[i_for]) if 0 <= i_for < len(row) else 0.0) or 0.0)
+                if 0 <= i_ford < len(row):
+                    fv += (safe_float(row[i_ford]) or 0.0)
+                fv /= 1000.0
+                tv = ((safe_float(row[i_tr]) if 0 <= i_tr < len(row) else 0.0) or 0.0) / 1000.0
+                dv = ((safe_float(row[i_dl]) if 0 <= i_dl < len(row) else 0.0) or 0.0) / 1000.0
+                tot_raw = safe_float(row[i_tot]) if 0 <= i_tot < len(row) else None
+                totv = (tot_raw / 1000.0) if tot_raw is not None else (fv + tv + dv)
+                out[code] = {
+                    "date": date_iso,
+                    "foreign": round(fv, 1), "trust": round(tv, 1),
+                    "dealer": round(dv, 1), "total": round(totv, 1),
+                }
+        return out, False
+    except Exception:
+        return out, True
+
+
+def fetch_recent_tpex_3insti_days(
+    session: requests.Session,
+    target_dates: List[str],
+    existing_hist: Dict[str, dict],
+) -> Dict[str, Dict[str, dict]]:
+    """補抓指定交易日清單之上櫃三大法人（若遭 Cloudflare 阻擋會於連續 2 次失敗後自動快速略過）。"""
+    results: Dict[str, Dict[str, dict]] = {}
+    consec_err = 0
+    for d_iso in sorted(target_dates, reverse=True):
+        # 若該日已有超過 1300 檔完整 3 欄位（上市+上櫃皆齊），直接跳過
+        if _day_map_has_complete_3inst(existing_hist.get(d_iso), 1300):
+            continue
+        day_map, err = fetch_tpex_3insti_by_date(session, d_iso)
+        if err:
+            consec_err += 1
+            if consec_err >= 2:
+                print("[INFO] TPEx 歷史法人接口暫時無法連線（可能受 Cloudflare 限制），上櫃歷史將改由 FinMind 補齊")
+                break
+        else:
+            consec_err = 0
+            if day_map:
+                results[d_iso] = day_map
+        time.sleep(0.35)
+    if results:
+        print(f"[INFO] TPEx 歷史三大法人成功補回 {len(results)} 日")
+    return results
+
+
+def build_live_inst_history(
     existing_hist: Dict[str, dict],
     t86_by_date: Dict[str, Dict[str, dict]],
+    tpex_by_date: Dict[str, Dict[str, dict]],
     tpex_inst: Dict[str, dict],
     tpex_date: Optional[str],
-    stocks_out: Dict[str, dict],
-) -> Tuple[Dict[str, dict], Dict[str, dict]]:
-    """整合 TWSE/TPEx 每日法人並計算全市場外資與投信連續買超天數、近 5 日累計張數。"""
+    max_days: int = INST_TARGET_DAYS,
+) -> Dict[str, Dict[str, list]]:
+    """先行整併既有快取與本次新抓之上市/上櫃官方三大法人（儲存 [外資, 投信, 自營]），供個股直接讀取近 3 個月明細。"""
     hist: Dict[str, Dict[str, list]] = {}
     for d, day_map in (existing_hist or {}).items():
         if re.fullmatch(r"20\d{2}-\d{2}-\d{2}", str(d)) and isinstance(day_map, dict):
@@ -814,25 +942,78 @@ def update_inst_history_and_streaks(
     for d_iso, day_map in t86_by_date.items():
         slot = hist.setdefault(d_iso, {})
         for code, row in day_map.items():
-            slot[code] = [round(float(row.get("foreign", 0.0)), 1), round(float(row.get("trust", 0.0)), 1)]
+            slot[code] = [
+                round(float(row.get("foreign", 0.0)), 1),
+                round(float(row.get("trust", 0.0)), 1),
+                round(float(row.get("dealer", 0.0)), 1),
+            ]
+
+    for d_iso, day_map in tpex_by_date.items():
+        slot = hist.setdefault(d_iso, {})
+        for code, row in day_map.items():
+            slot[code] = [
+                round(float(row.get("foreign", 0.0)), 1),
+                round(float(row.get("trust", 0.0)), 1),
+                round(float(row.get("dealer", 0.0)), 1),
+            ]
 
     if tpex_inst and tpex_date:
         slot = hist.setdefault(tpex_date, {})
         for code, row in tpex_inst.items():
-            slot[code] = [round(float(row.get("foreign", 0.0)), 1), round(float(row.get("trust", 0.0)), 1)]
+            slot[code] = [
+                round(float(row.get("foreign", 0.0)), 1),
+                round(float(row.get("trust", 0.0)), 1),
+                round(float(row.get("dealer", 0.0)), 1),
+            ]
 
-    # 同時用 stocks_out 的 FinMind 法人紀錄補齊（不覆蓋已有的官方日資料）
+    sorted_dates = sorted(hist.keys())[-max_days:]
+    return {d: hist[d] for d in sorted_dates}
+
+
+def extract_inst_rows_from_hist(hist: Dict[str, Dict[str, list]], code: str, max_days: int = INST_TARGET_DAYS) -> List[dict]:
+    """從全市場歷史法人快取提取單檔近 3 個月三大法人明細（僅提取具完整 3 欄之紀錄）。"""
+    rows: List[dict] = []
+    for d in sorted(hist.keys(), reverse=True):
+        val = hist[d].get(code)
+        if isinstance(val, list) and len(val) >= 3:
+            fv, tv, dv = round(float(val[0]), 1), round(float(val[1]), 1), round(float(val[2]), 1)
+            rows.append({
+                "date": d,
+                "foreign": fv,
+                "trust": tv,
+                "dealer": dv,
+                "total": round(fv + tv + dv, 1),
+            })
+            if len(rows) >= max_days:
+                break
+    return rows
+
+
+def update_inst_history_and_streaks(
+    live_hist: Dict[str, Dict[str, list]],
+    stocks_out: Dict[str, dict],
+    max_days: int = INST_TARGET_DAYS,
+) -> Tuple[Dict[str, dict], Dict[str, dict]]:
+    """整合 TWSE/TPEx 與 FinMind 每日法人並計算全市場外資與投信連續買超天數、近 5 日累計張數。"""
+    hist: Dict[str, Dict[str, list]] = {d: dict(day_map) for d, day_map in (live_hist or {}).items()}
+
+    # 同時用 stocks_out 的 FinMind 法人紀錄補齊（不覆蓋已有的官方 3 欄日資料）
     for code, st in stocks_out.items():
-        for r in (st.get("institutional") or [])[:12]:
+        for r in (st.get("institutional") or [])[:max_days]:
             d = str(r.get("date", ""))[:10]
             if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}", d):
                 continue
             slot = hist.setdefault(d, {})
-            if code not in slot:
-                slot[code] = [round(float(r.get("foreign", 0.0)), 1), round(float(r.get("trust", 0.0)), 1)]
+            cur = slot.get(code)
+            if not (isinstance(cur, list) and len(cur) >= 3):
+                slot[code] = [
+                    round(float(r.get("foreign", 0.0)), 1),
+                    round(float(r.get("trust", 0.0)), 1),
+                    round(float(r.get("dealer", 0.0)), 1),
+                ]
 
-    # 只保留最近 15 個交易日，避免檔案膨脹
-    sorted_dates = sorted(hist.keys())[-15:]
+    # 保留最近 65 個交易日（近 3 個月）
+    sorted_dates = sorted(hist.keys())[-max_days:]
     trimmed_hist = {d: hist[d] for d in sorted_dates}
 
     # 計算每一檔的連買／連賣天數與近 5 日累計
@@ -1511,7 +1692,7 @@ def parse_finmind_ohlc(rows):
     return out
 
 
-def parse_finmind_inst(rows):
+def parse_finmind_inst(rows, max_days: int = INST_TARGET_DAYS):
     by_date: Dict[str, dict] = {}
     for r in rows:
         d = str(r.get("date", ""))[:10]
@@ -1527,7 +1708,7 @@ def parse_finmind_inst(rows):
         else:
             by_date[d]["dealer"] += net_lots
     result = []
-    for d in sorted(by_date.keys(), reverse=True)[:20]:
+    for d in sorted(by_date.keys(), reverse=True)[:max_days]:
         it = by_date[d]
         fv, tv, dv = round(it["foreign"], 1), round(it["trust"], 1), round(it["dealer"], 1)
         result.append({"date": d, "foreign": fv, "trust": tv, "dealer": dv, "total": round(fv + tv + dv, 1)})
@@ -2429,7 +2610,7 @@ def merge_ohlc(existing: List[dict], new_bars: List[dict], max_bars: int = 260) 
     return [by_date[d] for d in sorted(by_date.keys())][-max_bars:]
 
 
-def merge_inst(existing: List[dict], new_rows: List[dict], max_days: int = 20) -> List[dict]:
+def merge_inst(existing: List[dict], new_rows: List[dict], max_days: int = INST_TARGET_DAYS) -> List[dict]:
     by_date = {r["date"]: r for r in existing if isinstance(r, dict) and r.get("date")}
     for r in new_rows:
         if r.get("date"):
@@ -2685,7 +2866,7 @@ def run_us_pipeline(session: requests.Session, now_tw: datetime):
 def run_tw_pipeline(session: requests.Session, now_tw: datetime):
     today_iso = now_tw.strftime("%Y-%m-%d")
     start_price_full = (now_tw - timedelta(days=390)).strftime("%Y-%m-%d")
-    start_inst_short = (now_tw - timedelta(days=40)).strftime("%Y-%m-%d")
+    start_inst_3m = (now_tw - timedelta(days=110)).strftime("%Y-%m-%d")
     start_fin = f"{now_tw.year - 5}-01-01"
     start_rev = f"{now_tw.year - 6}-01-01"
 
@@ -2704,9 +2885,14 @@ def run_tw_pipeline(session: requests.Session, now_tw: datetime):
         if re.fullmatch(r"[0-9A-Z]{4,6}", code):
             market_quotes_compact[code] = [q["close"], q["changePct"], q["name"]]
     inst_hist_old = load_json_file(INST_HIST_PATH)
-    t86_by_date = fetch_recent_twse_t86_days(session, market_date, inst_hist_old, target_days=5)
+    t86_by_date = fetch_recent_twse_t86_days(session, market_date, inst_hist_old, target_days=INST_TARGET_DAYS)
     twse_inst = t86_by_date.get(market_date) or (t86_by_date[max(t86_by_date.keys())] if t86_by_date else {})
     tpex_inst, tpex_inst_date = fetch_tpex_3insti(session, market_date)
+    tpex_target_dates = sorted(set(list(t86_by_date.keys()) + list(inst_hist_old.keys())))[-INST_TARGET_DAYS:]
+    tpex_by_date = fetch_recent_tpex_3insti_days(session, tpex_target_dates, inst_hist_old)
+    live_inst_hist = build_live_inst_history(
+        inst_hist_old, t86_by_date, tpex_by_date, tpex_inst, tpex_inst_date or market_date, max_days=INST_TARGET_DAYS
+    )
     twse_margins = fetch_twse_margin(session, market_date)
     tpex_margins = fetch_tpex_margin(session)
     all_margins: Dict[str, dict] = {**tpex_margins, **twse_margins}
@@ -2825,13 +3011,15 @@ def run_tw_pipeline(session: requests.Session, now_tw: datetime):
                 new_ohlc = parse_finmind_ohlc(p_rows)
                 fm_hits += 1
 
+            hist_inst_rows = extract_inst_rows_from_hist(live_inst_hist, code, max_days=INST_TARGET_DAYS)
+            if not fm_rate_limited and len(hist_inst_rows) < 45 and len(old_inst) < 45:
+                i_rows = fetch_finmind(session, "TaiwanStockInstitutionalInvestorsBuySell", code, start_inst_3m)
+                if i_rows is None:
+                    fm_rate_limited = True
+                elif i_rows:
+                    new_inst = parse_finmind_inst(i_rows, max_days=INST_TARGET_DAYS)
+
             if not fm_rate_limited and (in_0050 or FINMIND_TOKEN):
-                if len(old_inst) < 15 or not twse_inst.get(code):
-                    i_rows = fetch_finmind(session, "TaiwanStockInstitutionalInvestorsBuySell", code, start_inst_short)
-                    if i_rows is None:
-                        fm_rate_limited = True
-                    elif i_rows:
-                        new_inst = parse_finmind_inst(i_rows)
                 if not fm_rate_limited and in_0050 and (len(old_fin) < 16 or is_monday_or_first):
                     f_rows = fetch_finmind(session, "TaiwanStockFinancialStatements", code, start_fin)
                     if f_rows is None:
@@ -2860,11 +3048,26 @@ def run_tw_pipeline(session: requests.Session, now_tw: datetime):
             })
         merged_ohlc = merge_ohlc(old_ohlc, new_ohlc, max_bars=260)
 
+        # 直接從全市場近 3 個月官方法人快取（含修復後之自營商欄位）覆寫並補齊至 65 個交易日
+        hist_inst_final = extract_inst_rows_from_hist(live_inst_hist, code, max_days=INST_TARGET_DAYS)
+        if hist_inst_final:
+            new_inst.extend(hist_inst_final)
+        elif not fm_rate_limited and len(old_inst) < 45 and not new_inst:
+            # 若不在官方快取（例如上櫃個股且遭 TPEx Cloudflare 擋）則再嘗試 FinMind 補抓近 3 個月
+            i_rows = fetch_finmind(session, "TaiwanStockInstitutionalInvestorsBuySell", code, start_inst_3m)
+            if i_rows is None:
+                fm_rate_limited = True
+            elif i_rows:
+                new_inst = parse_finmind_inst(i_rows, max_days=INST_TARGET_DAYS)
         if twse_inst.get(code):
             inst_row = dict(twse_inst[code])
             inst_row.pop("name", None)
             new_inst.append(inst_row)
-        merged_inst = merge_inst(old_inst, new_inst, max_days=20)
+        elif tpex_inst.get(code):
+            inst_row = dict(tpex_inst[code])
+            inst_row.pop("name", None)
+            new_inst.append(inst_row)
+        merged_inst = merge_inst(old_inst, new_inst, max_days=INST_TARGET_DAYS)
 
         if q:
             price, chg, chg_pct, vol = q["close"], q["change"], q["changePct"], q["volume"]
@@ -2900,7 +3103,7 @@ def run_tw_pipeline(session: requests.Session, now_tw: datetime):
             print(f"[TW] 進度 {idx + 1}/{len(target_codes_full)} (FM={fm_hits}, YH={yh_hits})")
 
     new_inst_hist, inst_streaks = update_inst_history_and_streaks(
-        inst_hist_old, t86_by_date, tpex_inst, tpex_inst_date or market_date, stocks_out
+        live_inst_hist, stocks_out, max_days=INST_TARGET_DAYS
     )
     for sc, st in stocks_out.items():
         sk = inst_streaks.get(sc) or {}
