@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-TW-Alpha 台美股領航終端 v7.5 盤後抓取腳本 (fetch_daily_data.py)
+TW-Alpha 台美股領航終端 v7.9 盤後抓取腳本 (fetch_daily_data.py)
 支援執行模式：
   - python fetch_daily_data.py              （預設 --mode all，同時更新台股＋美股）
   - python fetch_daily_data.py --mode tw    （僅更新台股 data.json 與主動 ETF 快照）
@@ -55,6 +55,7 @@ TZ_TW = timezone(timedelta(hours=8))
 DATA_PATH = Path("data.json")
 US_DATA_PATH = Path("us_data.json")
 TW_ALL_DATA_PATH = Path("tw_all_data.json")
+TW_FIN_DATA_PATH = Path("tw_fin_data.json")
 SNAPSHOT_PATH = Path("etf_snapshots.json")
 INST_HIST_PATH = Path("tw_inst_history.json")
 
@@ -70,6 +71,18 @@ TWSE_MARGIN_OPENAPI_URL = "https://openapi.twse.com.tw/v1/exchangeReport/MI_MARG
 TWSE_MARGIN_RWD_URL = "https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN"
 TPEX_MARGIN_OPENAPI_URL = "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_margin_balance"
 TPEX_3INSTI_OPENAPI_URL = "https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading"
+MOPS_INCOME_URLS = [
+    "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
+    "https://mops.twse.com.tw/mops/web/ajax_t163sb04",
+]
+TWSE_FIN_OPENAPI_URLS = [
+    "https://openapi.twse.com.tw/v1/opendata/t187ap06_L_ci",
+    "https://openapi.twse.com.tw/v1/opendata/t187ap06_L_basi",
+    "https://openapi.twse.com.tw/v1/opendata/t187ap06_L_fh",
+    "https://openapi.twse.com.tw/v1/opendata/t187ap06_L_ins",
+    "https://openapi.twse.com.tw/v1/opendata/t187ap06_L_bd",
+    "https://openapi.twse.com.tw/v1/opendata/t187ap06_L_mim",
+]
 YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
 
 SP500_CSV_URL = "https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv"
@@ -1536,14 +1549,21 @@ def parse_finmind_financials(rows):
         if d and t and v is not None:
             by_date.setdefault(d, {})[t] = v
     out = []
-    for d in sorted(by_date.keys(), reverse=True)[:6]:
+    for d in sorted(by_date.keys(), reverse=True)[:20]:
         vals = by_date[d]
-        rev, gp, oi, eps = vals.get("Revenue"), vals.get("GrossProfit"), vals.get("OperatingIncome"), vals.get("EPS")
+        rev = vals.get("Revenue")
+        gp = vals.get("GrossProfit")
+        oi = vals.get("OperatingIncome")
+        ni = vals.get("EquityAttributableToOwnersOfParent")
+        if ni is None:
+            ni = vals.get("IncomeAfterTaxes")
+        eps = vals.get("EPS")
         out.append({
             "quarter": date_to_quarter(d),
             "revenue": round(rev / 1e8, 2) if rev else None,
             "grossMargin": round(gp / rev * 100.0, 2) if (rev and gp is not None) else None,
             "opMargin": round(oi / rev * 100.0, 2) if (rev and oi is not None) else None,
+            "netMargin": round(ni / rev * 100.0, 2) if (rev and ni is not None) else None,
             "eps": round(eps, 2) if eps is not None else None,
         })
     return out
@@ -1561,8 +1581,9 @@ def parse_finmind_monthly_rev(rows):
         rev_map[ym] = rev
         parsed.append((yi, mi, ym, rev))
     parsed.sort(key=lambda x: x[2])
+    # 保留最近 72 個月（至少 5 年完整年度＋當年度累計），並附帶單月 YoY/MoM
     out = []
-    for yi, mi, ym, rev in reversed(parsed[-12:]):
+    for yi, mi, ym, rev in reversed(parsed[-72:]):
         prev_y = f"{yi - 1:04d}-{mi:02d}"
         prev_m = f"{yi - 1:04d}-12" if mi == 1 else f"{yi:04d}-{mi - 1:02d}"
         yoy = round((rev / rev_map[prev_y] - 1.0) * 100.0, 2) if rev_map.get(prev_y) else None
@@ -2365,7 +2386,7 @@ def build_tw_all_market_file(
     print(f"[TW-ALL] 當日分時走勢補齊：{len(intra_map)}/{len(intra_jobs)} 檔")
 
     tw_all_payload = {
-        "version": "7.5",
+        "version": "7.9",
         "date": market_date,
         "updated_at": now_tw.strftime("%Y-%m-%d %H:%M:%S"),
         "source": f"TWSE({twse_cnt}) + TPEx({tpex_cnt}) + ETF({etf_cnt}) | VCP掃描 {scanned_cnt}檔",
@@ -2630,7 +2651,7 @@ def run_us_pipeline(session: requests.Session, now_tw: datetime):
     print(f"[US] 當日分時走勢補齊：{len(us_intra_map)}/{len(us_intra_jobs)} 檔")
 
     us_payload = {
-        "version": "7.5",
+        "version": "7.9",
         "date": market_date or now_tw.strftime("%Y-%m-%d"),
         "updated_at": now_tw.strftime("%Y-%m-%d %H:%M:%S"),
         "fx": {"usdTwd": fx_rate, "date": fx_date or now_tw.strftime("%Y-%m-%d")},
@@ -2665,8 +2686,8 @@ def run_tw_pipeline(session: requests.Session, now_tw: datetime):
     today_iso = now_tw.strftime("%Y-%m-%d")
     start_price_full = (now_tw - timedelta(days=390)).strftime("%Y-%m-%d")
     start_inst_short = (now_tw - timedelta(days=40)).strftime("%Y-%m-%d")
-    start_fin = (now_tw - timedelta(days=760)).strftime("%Y-%m-%d")
-    start_rev = (now_tw - timedelta(days=800)).strftime("%Y-%m-%d")
+    start_fin = f"{now_tw.year - 5}-01-01"
+    start_rev = f"{now_tw.year - 6}-01-01"
 
     existing = load_json_file(DATA_PATH)
     snapshots = load_json_file(SNAPSHOT_PATH)
@@ -2811,13 +2832,13 @@ def run_tw_pipeline(session: requests.Session, now_tw: datetime):
                         fm_rate_limited = True
                     elif i_rows:
                         new_inst = parse_finmind_inst(i_rows)
-                if not fm_rate_limited and in_0050 and (len(old_fin) < 4 or is_monday_or_first):
+                if not fm_rate_limited and in_0050 and (len(old_fin) < 16 or is_monday_or_first):
                     f_rows = fetch_finmind(session, "TaiwanStockFinancialStatements", code, start_fin)
                     if f_rows is None:
                         fm_rate_limited = True
                     elif f_rows:
                         new_fin = parse_finmind_financials(f_rows)
-                if not fm_rate_limited and in_0050 and (len(old_rev) < 6 or is_monday_or_first):
+                if not fm_rate_limited and in_0050 and (len(old_rev) < 60 or is_monday_or_first):
                     r_rows = fetch_finmind(session, "TaiwanStockMonthRevenue", code, start_rev)
                     if r_rows is None:
                         fm_rate_limited = True
@@ -2972,7 +2993,7 @@ def run_tw_pipeline(session: requests.Session, now_tw: datetime):
     print(f"[TW] 核心池當日分時走勢成功：{len(tw_core_intra)}/{len(tw_core_jobs)} 檔")
 
     payload = {
-        "version": "7.5",
+        "version": "7.9",
         "date": market_date,
         "updated_at": now_tw.strftime("%Y-%m-%d %H:%M:%S"),
         "source": source_desc,
@@ -2998,16 +3019,431 @@ def run_tw_pipeline(session: requests.Session, now_tw: datetime):
     # 產出台股全市場（上市＋上櫃＋ETF）資料檔 tw_all_data.json
     build_tw_all_market_file(session, now_tw, market_date, all_quotes, twse_inst, tpex_inst, inst_streaks, all_margins, stocks_out)
 
+    # 增量更新全台灣上市櫃公司近五年財報資料檔 tw_fin_data.json
+    extra_fin_map = {c: st.get("financials") for c, st in stocks_out.items() if st.get("financials")}
+    run_tw_fin_pipeline(session, now_tw, extra_fin_by_code=extra_fin_map)
+
+
+
+
+# ============================================================
+# 5. 全市場上市櫃近五年財報資料 (tw_fin_data.json)
+#    主來源：MOPS 公開資訊觀測站綜合損益表彙總 (ajax_t163sb04)
+#    一次 POST 抓整個上市 (sii) 或上櫃 (otc) 單季所有公司，並將 YTD 累計換算為單季
+# ============================================================
+
+def _norm_hdr(text: str) -> str:
+    return re.sub(r"\s+", "", str(text or "")).replace("(", "（").replace(")", "）")
+
+
+def _find_col_idx(headers: List[str], exact_list: List[str], sub_list: Optional[List[str]] = None) -> Optional[int]:
+    for cand in exact_list:
+        nc = _norm_hdr(cand)
+        for i, h in enumerate(headers):
+            if h == nc:
+                return i
+    if sub_list:
+        for cand in sub_list:
+            nc = _norm_hdr(cand)
+            for i, h in enumerate(headers):
+                if nc in h:
+                    return i
+    return None
+
+
+def parse_mops_income_html(html: str) -> Dict[str, dict]:
+    """解析 MOPS ajax_t163sb04 回傳的多張產業綜合損益彙總表（一般業／金控／銀行／保險／證券／異業）。"""
+    out: Dict[str, dict] = {}
+    if not HAS_BS4 or not html:
+        return out
+    if any(k in html for k in ("查無資料", "查詢無資料", "資料庫中查無需求資料", "過於頻繁")):
+        return out
+    soup = BeautifulSoup(html, "html.parser")
+    for tbl in soup.find_all("table"):
+        trs = tbl.find_all("tr")
+        if len(trs) < 2:
+            continue
+        hdr_cells = None
+        data_start = 1
+        for ri, tr in enumerate(trs[:4]):
+            ths = tr.find_all("th")
+            if ths and any("公司代號" in _norm_hdr(th.get_text()) for th in ths):
+                hdr_cells = [_norm_hdr(th.get_text()) for th in ths]
+                data_start = ri + 1
+                break
+        if not hdr_cells:
+            continue
+
+        i_code = _find_col_idx(hdr_cells, ["公司代號"])
+        if i_code is None:
+            continue
+        i_rev = _find_col_idx(
+            hdr_cells,
+            ["營業收入", "淨收益", "收益", "收益合計", "營業收入合計", "營業收益"],
+            ["營業收入", "淨收益"],
+        )
+        i_gp = _find_col_idx(
+            hdr_cells,
+            ["營業毛利（毛損）淨額", "營業毛利（毛損）", "營業毛利"],
+            ["營業毛利"],
+        )
+        i_oi = _find_col_idx(
+            hdr_cells,
+            ["營業利益（損失）", "營業利益", "繼續營業單位稅前淨利（淨損）", "繼續營業單位稅前損益", "稅前淨利（淨損）"],
+            ["營業利益", "繼續營業單位稅前"],
+        )
+        i_ni = _find_col_idx(
+            hdr_cells,
+            ["歸屬於母公司業主之淨利（損）", "母公司業主（淨利／損）", "本期稅後淨利（淨損）", "本期淨利（淨損）", "稅後淨利（淨損）"],
+            ["歸屬於母公司", "本期稅後淨利", "本期淨利"],
+        )
+        i_eps = _find_col_idx(
+            hdr_cells,
+            ["基本每股盈餘（元）", "基本每股盈餘"],
+            ["基本每股盈餘"],
+        )
+
+        for tr in trs[data_start:]:
+            tds = [td.get_text(" ", strip=True) for td in tr.find_all("td")]
+            if not tds or i_code >= len(tds):
+                continue
+            code = tds[i_code].strip()
+            if not re.fullmatch(r"[1-9]\d{3}", code):
+                continue
+
+            def _get(idx: Optional[int]) -> Optional[float]:
+                if idx is None or idx >= len(tds):
+                    return None
+                return safe_float(tds[idx])
+
+            rev_k = _get(i_rev)
+            gp_k = _get(i_gp)
+            oi_k = _get(i_oi)
+            ni_k = _get(i_ni)
+            eps = _get(i_eps)
+            if rev_k is None and eps is None and ni_k is None:
+                continue
+            out[code] = {
+                "revK": rev_k,
+                "gpK": gp_k,
+                "oiK": oi_k,
+                "niK": ni_k,
+                "eps": eps,
+            }
+    return out
+
+
+def fetch_mops_income_quarter(session: requests.Session, typek: str, ad_year: int, season: int) -> Dict[str, dict]:
+    """向 MOPS 抓取單一市場 (sii/otc) 單一季度的全市場綜合損益表（原始為 YTD 累計，單位千元）。"""
+    roc_year = ad_year - 1911
+    payload = {
+        "encodeURIComponent": "1",
+        "step": "1",
+        "firstin": "1",
+        "off": "1",
+        "isQuery": "Y",
+        "TYPEK": typek,
+        "year": str(roc_year),
+        "season": f"{season:02d}",
+    }
+    mops_headers = dict(HEADERS)
+    mops_headers["Content-Type"] = "application/x-www-form-urlencoded"
+    mops_headers["Referer"] = "https://mopsov.twse.com.tw/mops/web/t163sb04"
+
+    for url in MOPS_INCOME_URLS:
+        for attempt in range(2):
+            try:
+                try:
+                    r = session.post(url, data=payload, headers=mops_headers, timeout=28)
+                except requests.exceptions.SSLError:
+                    import urllib3
+                    urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+                    r = session.post(url, data=payload, headers=mops_headers, timeout=28, verify=False)
+                if r.status_code != 200:
+                    time.sleep(1.5)
+                    continue
+                r.encoding = "utf-8"
+                txt = r.text
+                if "過於頻繁" in txt or "查詢過於頻繁" in txt:
+                    time.sleep(4.0)
+                    continue
+                parsed = parse_mops_income_html(txt)
+                if parsed:
+                    return parsed
+                if any(k in txt for k in ("查無資料", "查詢無資料", "資料庫中查無需求資料")):
+                    return {}
+            except Exception as exc:
+                print(f"[WARN] MOPS {typek} {ad_year}Q{season} ({url}) 第{attempt + 1}次失敗：{exc}")
+                time.sleep(2.0)
+    return {}
+
+
+def fetch_twse_openapi_latest_fin(session: requests.Session) -> Tuple[Optional[str], Dict[str, dict]]:
+    """TWSE OpenAPI 最新季綜合損益表備援（當 MOPS 無法連線時使用，僅含最新一季 YTD）。"""
+    out: Dict[str, dict] = {}
+    q_label: Optional[str] = None
+    for url in TWSE_FIN_OPENAPI_URLS:
+        try:
+            r = session.get(url, headers=HEADERS, timeout=20)
+            if r.status_code != 200:
+                continue
+            rows = r.json()
+            if not isinstance(rows, list) or not rows:
+                continue
+            s0 = rows[0] if isinstance(rows[0], dict) else {}
+            k_code = _pick_key(s0, ["公司代號", "Code"])
+            k_yr = _pick_key(s0, ["年度"])
+            k_q = _pick_key(s0, ["季別"])
+            k_rev = _pick_key(s0, ["營業收入", "淨收益", "收益", "收益合計"], ["營業收入"])
+            k_gp = _pick_key(s0, ["營業毛利（毛損）淨額", "營業毛利（毛損）", "營業毛利"], ["營業毛利"])
+            k_oi = _pick_key(s0, ["營業利益（損失）", "營業利益", "繼續營業單位稅前淨利（淨損）"], ["營業利益"])
+            k_ni = _pick_key(s0, ["歸屬於母公司業主之淨利（損）", "本期稅後淨利（淨損）", "本期淨利（淨損）"], ["稅後淨利"])
+            k_eps = _pick_key(s0, ["基本每股盈餘（元）", "基本每股盈餘"], ["基本每股盈餘"])
+            for row in rows:
+                if not isinstance(row, dict) or not k_code:
+                    continue
+                code = str(row.get(k_code) or "").strip()
+                if not re.fullmatch(r"[1-9]\d{3}", code):
+                    continue
+                if q_label is None and k_yr and k_q:
+                    yr_v = safe_float(row.get(k_yr))
+                    q_v = safe_float(row.get(k_q))
+                    if yr_v and q_v:
+                        ad_y = int(yr_v) + 1911 if int(yr_v) < 1900 else int(yr_v)
+                        q_label = f"{ad_y}Q{int(q_v)}"
+                out[code] = {
+                    "revK": safe_float(row.get(k_rev)) if k_rev else None,
+                    "gpK": safe_float(row.get(k_gp)) if k_gp else None,
+                    "oiK": safe_float(row.get(k_oi)) if k_oi else None,
+                    "niK": safe_float(row.get(k_ni)) if k_ni else None,
+                    "eps": safe_float(row.get(k_eps)) if k_eps else None,
+                }
+        except Exception:
+            continue
+    return q_label, out
+
+
+def build_target_quarters(now_tw: datetime, years_back: int = 5) -> List[Tuple[int, int]]:
+    """回傳近 5 年以上已公布（或可能剛公布）之季度清單，依時間由舊到新排序。"""
+    y, m = now_tw.year, now_tw.month
+    if m >= 11:
+        end_y, end_q = y, 3
+    elif m >= 8:
+        end_y, end_q = y, 2
+    elif m >= 5:
+        end_y, end_q = y, 1
+    elif m >= 3:
+        end_y, end_q = y - 1, 4
+    else:
+        end_y, end_q = y - 1, 3
+
+    start_y = end_y - years_back
+    quarters: List[Tuple[int, int]] = []
+    for yr in range(start_y, end_y + 1):
+        max_q = end_q if yr == end_y else 4
+        for q in range(1, max_q + 1):
+            quarters.append((yr, q))
+    return quarters
+
+
+def ytd_to_single_quarter(cur: dict, prev: Optional[dict], season: int) -> Optional[list]:
+    """將 MOPS YTD 累計綜合損益（千元）換算為單季 [revYi, grossMargin, opMargin, netMargin, eps]。"""
+    rev_k = cur.get("revK")
+    gp_k = cur.get("gpK")
+    oi_k = cur.get("oiK")
+    ni_k = cur.get("niK")
+    eps = cur.get("eps")
+
+    if season > 1 and prev is not None:
+        p_rev = prev.get("revK")
+        # 正常曆年制公司累計營收應大於等於前季（留 5% 容差防銷貨退回/重分類）
+        if rev_k is not None and p_rev is not None and (p_rev <= 0 or rev_k >= p_rev * 0.95):
+            rev_k = rev_k - p_rev
+            if gp_k is not None and prev.get("gpK") is not None:
+                gp_k = gp_k - prev["gpK"]
+            if oi_k is not None and prev.get("oiK") is not None:
+                oi_k = oi_k - prev["oiK"]
+            if ni_k is not None and prev.get("niK") is not None:
+                ni_k = ni_k - prev["niK"]
+            if eps is not None and prev.get("eps") is not None:
+                eps = eps - prev["eps"]
+        elif rev_k is None and eps is not None and prev.get("eps") is not None:
+            eps = eps - prev["eps"]
+
+    rev_yi = round(rev_k / 1e5, 2) if rev_k is not None else None
+    gm = round(gp_k / rev_k * 100.0, 2) if (rev_k and rev_k > 0 and gp_k is not None) else None
+    om = round(oi_k / rev_k * 100.0, 2) if (rev_k and rev_k > 0 and oi_k is not None) else None
+    nm = round(ni_k / rev_k * 100.0, 2) if (rev_k and rev_k > 0 and ni_k is not None) else None
+    eps_v = round(eps, 2) if eps is not None else None
+
+    if rev_yi is None and eps_v is None:
+        return None
+    # 防極端異常毛利率/營益率數值破壞圖表座標
+    if gm is not None and abs(gm) > 999:
+        gm = None
+    if om is not None and abs(om) > 999:
+        om = None
+    if nm is not None and abs(nm) > 999:
+        nm = None
+    return [rev_yi, gm, om, nm, eps_v]
+
+
+def run_tw_fin_pipeline(
+    session: requests.Session,
+    now_tw: datetime,
+    extra_fin_by_code: Optional[Dict[str, List[dict]]] = None,
+):
+    """抓取全台灣上市(TWSE)＋上櫃(TPEx)公司近 5 年季報，採增量快取寫入 tw_fin_data.json。"""
+    existing = load_json_file(TW_FIN_DATA_PATH)
+    old_stocks = existing.get("stocks") if isinstance(existing.get("stocks"), dict) else {}
+    old_meta = existing.get("fin_meta") if isinstance(existing.get("fin_meta"), dict) else {}
+    fetched_meta: Dict[str, dict] = dict(old_meta.get("fetchedQuarters") or {})
+
+    # 還原既有快取為 {code: {quarter: [revYi, gm, om, nm, eps]}}
+    fin_by_code: Dict[str, Dict[str, list]] = {}
+    for code, rows in old_stocks.items():
+        if not isinstance(rows, list):
+            continue
+        qmap: Dict[str, list] = {}
+        for row in rows:
+            if isinstance(row, list) and len(row) >= 6:
+                qmap[str(row[0])] = row[1:6]
+        if qmap:
+            fin_by_code[code] = qmap
+
+    target_quarters = build_target_quarters(now_tw, years_back=5)
+    latest_two = {f"{yr}Q{q}" for yr, q in target_quarters[-2:]}
+
+    # 決定本次需要抓取的季度（已完成之歷史季直接沿用快取，僅補缺漏與最新 2 季）
+    to_fetch: Set[Tuple[int, int]] = set()
+    for yr, q in target_quarters:
+        qlbl = f"{yr}Q{q}"
+        fm = fetched_meta.get(qlbl) if isinstance(fetched_meta.get(qlbl), dict) else {}
+        done_both = (fm.get("sii", 0) >= 200 and fm.get("otc", 0) >= 200)
+        if (not done_both) or (qlbl in latest_two):
+            to_fetch.add((yr, q))
+            if q > 1:
+                # 換算單季需用到同年度前一季 YTD
+                to_fetch.add((yr, q - 1))
+
+    fetch_ordered = sorted(to_fetch)
+    print(f"[TW-FIN] 目標近 5 年共 {len(target_quarters)} 季，本次需自 MOPS 抓取 {len(fetch_ordered)} 季（其餘沿用快取）")
+
+    ytd_cache: Dict[Tuple[int, int], Dict[str, dict]] = {}
+    mops_ok_quarters = 0
+    for yr, q in fetch_ordered:
+        qlbl = f"{yr}Q{q}"
+        sii_map = fetch_mops_income_quarter(session, "sii", yr, q)
+        time.sleep(1.1)
+        otc_map = fetch_mops_income_quarter(session, "otc", yr, q)
+        time.sleep(1.1)
+        merged = {**otc_map, **sii_map}
+        if merged:
+            ytd_cache[(yr, q)] = merged
+            mops_ok_quarters += 1
+            fetched_meta[qlbl] = {"sii": len(sii_map), "otc": len(otc_map)}
+            print(f"[TW-FIN] MOPS {qlbl}: 上市 {len(sii_map)} 家 / 上櫃 {len(otc_map)} 家")
+        else:
+            print(f"[TW-FIN] MOPS {qlbl}: 無資料或尚未申報")
+
+    # 將本次抓到的 YTD 轉換成單季並寫入 fin_by_code
+    for yr, q in fetch_ordered:
+        cur_map = ytd_cache.get((yr, q))
+        if not cur_map:
+            continue
+        prev_map = ytd_cache.get((yr, q - 1)) if q > 1 else None
+        # 若為 Q2/Q3/Q4 但前一季沒抓到，就不要錯誤存入累計值當單季（改由備援補齊）
+        if q > 1 and not prev_map:
+            continue
+        qlbl = f"{yr}Q{q}"
+        for code, cur_rec in cur_map.items():
+            prev_rec = prev_map.get(code) if prev_map else None
+            vals = ytd_to_single_quarter(cur_rec, prev_rec, q)
+            if vals is not None:
+                fin_by_code.setdefault(code, {})[qlbl] = vals
+
+    # 若 MOPS 完全失敗，至少嘗試 TWSE OpenAPI 補齊最新季（避免空檔）
+    if mops_ok_quarters == 0 and not fin_by_code:
+        qlbl_fb, fb_map = fetch_twse_openapi_latest_fin(session)
+        if qlbl_fb and fb_map:
+            season_fb = int(qlbl_fb[-1]) if qlbl_fb[-1].isdigit() else 1
+            for code, cur_rec in fb_map.items():
+                if season_fb == 1:
+                    vals = ytd_to_single_quarter(cur_rec, None, 1)
+                    if vals is not None:
+                        fin_by_code.setdefault(code, {})[qlbl_fb] = vals
+            print(f"[TW-FIN] TWSE OpenAPI 備援寫入 {len(fb_map)} 家 ({qlbl_fb})")
+
+    # 合併 0050 / data.json 的 FinMind 季報作為補充（不覆蓋已有 MOPS 資料，若缺才補）
+    if extra_fin_by_code:
+        for code, fin_list in extra_fin_by_code.items():
+            if not isinstance(fin_list, list):
+                continue
+            slot = fin_by_code.setdefault(code, {})
+            for r in fin_list:
+                qlbl = str(r.get("quarter") or "")
+                if not re.fullmatch(r"20\d{2}Q[1-4]", qlbl):
+                    continue
+                if qlbl not in slot:
+                    slot[qlbl] = [
+                        r.get("revenue"),
+                        r.get("grossMargin"),
+                        r.get("opMargin"),
+                        r.get("netMargin"),
+                        r.get("eps"),
+                    ]
+
+    # 依季度新到舊輸出（每檔保留最近 24 季 = 6 年，確保至少 5 年完整年度）
+    out_stocks: Dict[str, List[list]] = {}
+    all_q_seen: Set[str] = set()
+    for code in sorted(fin_by_code.keys()):
+        qmap = fin_by_code[code]
+        sorted_qs = sorted(qmap.keys(), reverse=True)[:24]
+        rows = []
+        for qk in sorted_qs:
+            v = qmap[qk]
+            rows.append([qk, v[0], v[1], v[2], v[3], v[4]])
+            all_q_seen.add(qk)
+        if rows:
+            out_stocks[code] = rows
+
+    sorted_all_qs = sorted(all_q_seen)
+    fin_payload = {
+        "version": "7.9",
+        "date": now_tw.strftime("%Y-%m-%d"),
+        "updated_at": now_tw.strftime("%Y-%m-%d %H:%M:%S"),
+        "source": f"MOPS 公開資訊觀測站全市場綜合損益彙總 ({len(out_stocks)}家 / {len(sorted_all_qs)}季)",
+        "fin_meta": {
+            "stockCount": len(out_stocks),
+            "quarterCount": len(sorted_all_qs),
+            "minQuarter": sorted_all_qs[0] if sorted_all_qs else None,
+            "maxQuarter": sorted_all_qs[-1] if sorted_all_qs else None,
+            "fetchedQuarters": fetched_meta,
+        },
+        "stocks": out_stocks,
+    }
+    with TW_FIN_DATA_PATH.open("w", encoding="utf-8") as f:
+        json.dump(fin_payload, f, ensure_ascii=False, separators=(",", ":"))
+    print(
+        f"[DONE-TW-FIN] tw_fin_data.json={TW_FIN_DATA_PATH.stat().st_size / 1024:.1f}KB | "
+        f"涵蓋上市櫃={len(out_stocks)} 家 | 季度範圍={fin_payload['fin_meta']['minQuarter']}~{fin_payload['fin_meta']['maxQuarter']} ({len(sorted_all_qs)}季)"
+    )
+
 
 def main():
     parser = argparse.ArgumentParser(description="TW-Alpha 台美股盤後抓取與 VCP 分析腳本")
-    parser.add_argument("--mode", choices=["all", "tw", "us"], default="all", help="執行範圍：all / tw / us")
+    parser.add_argument("--mode", choices=["all", "tw", "us", "fin"], default="all", help="執行範圍：all / tw / us / fin")
     args = parser.parse_args()
 
     now_tw = datetime.now(TZ_TW)
     session = requests.Session()
     if args.mode in ("all", "tw"):
         run_tw_pipeline(session, now_tw)
+    elif args.mode == "fin":
+        existing_tw = load_json_file(DATA_PATH)
+        ex_stocks = existing_tw.get("stocks") if isinstance(existing_tw.get("stocks"), dict) else {}
+        extra_fin_map = {c: st.get("financials") for c, st in ex_stocks.items() if isinstance(st, dict) and st.get("financials")}
+        run_tw_fin_pipeline(session, now_tw, extra_fin_by_code=extra_fin_map)
     if args.mode in ("all", "us"):
         run_us_pipeline(session, now_tw)
 

@@ -142,16 +142,17 @@ html, body {
   justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
 }
 
-.search-box { position: relative; margin-bottom: 9px; }
+.search-box { position: relative; margin-bottom: 11px; }
 .search-input {
-  width: 100%; background: var(--bg-elev); color: var(--text); border: 1px solid var(--border);
-  border-radius: 11px; padding: 9px 36px 9px 34px; font-size: 13.5px; outline: none;
+  width: 100%; min-height: 48px; background: var(--bg-elev); color: var(--text); border: 1px solid var(--border);
+  border-radius: 13px; padding: 12px 44px 12px 42px; font-size: 16px; font-weight: 600; outline: none;
 }
-.search-input:focus { border-color: var(--accent); }
-.search-ico { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--text-mut); pointer-events: none; font-size: 14px; }
+.search-input::placeholder { color: var(--text-mut); font-weight: 500; font-size: 14.5px; }
+.search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56,189,248,0.16); }
+.search-ico { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--text-mut); pointer-events: none; font-size: 19px; }
 .search-clear {
-  position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: #273248;
-  color: #cbd5e1; border: none; border-radius: 999px; width: 22px; height: 22px; font-size: 12px; cursor: pointer; display: none;
+  position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: #273248;
+  color: #cbd5e1; border: none; border-radius: 999px; width: 28px; height: 28px; font-size: 16px; cursor: pointer; display: none;
 }
 
 .chip-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
@@ -778,6 +779,41 @@ tr:last-child td { border-bottom: none; }
   background: var(--accent);
 }
 
+
+/* v7.8: 5-Year Monthly & Annual Cumulative Revenue Panel */
+.rev-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 7px 0 4px;
+}
+.rev-leg-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+.rev-leg-pill.latest {
+  border-color: rgba(248,113,113,0.45);
+  background: rgba(239,68,68,0.10);
+  color: #f8fafc;
+}
+.rev-leg-line {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  display: inline-block;
+}
+.canvas-wrap.rev-tall {
+  height: 245px;
+}
+
 </style>
 </head>
 <body>
@@ -1262,6 +1298,8 @@ tr:last-child td { border-bottom: none; }
       <div class="cfg-row"><span class="muted">主動 ETF 最新日</span><span id="cfgEtfDate" class="num">-</span></div>
       <div class="cfg-row"><span class="muted">台股全市場 (tw_all)</span><strong id="cfgTwAllStatus">預覽範例模式</strong></div>
       <div class="cfg-row"><span class="muted">全市場日期 / 檔數</span><span id="cfgTwAllSrc" class="num" style="text-align:right;max-width:65%;">-</span></div>
+      <div class="cfg-row"><span class="muted">全市場 5 年財報 (tw_fin)</span><strong id="cfgTwFinStatus">預覽範例模式</strong></div>
+      <div class="cfg-row"><span class="muted">財報涵蓋 / 季度</span><span id="cfgTwFinSrc" class="num" style="text-align:right;max-width:65%;">-</span></div>
       <div class="cfg-row"><span class="muted">美股 (us_data.json)</span><strong id="cfgUsStatus">預覽範例模式</strong></div>
       <div class="cfg-row"><span class="muted">美股日期 / 樣本</span><span id="cfgUsSrc" class="num" style="text-align:right;max-width:65%;">-</span></div>
     </div>
@@ -1274,15 +1312,19 @@ tr:last-child td { border-bottom: none; }
       <input id="inpUsJsonUrl" class="cfg-input num" type="text" placeholder="./us_data.json">
       <label class="muted" style="font-size:12px;display:block;margin-top:8px;">台股全市場 JSON 網址（GitHub Pages 預設 <code>./tw_all_data.json</code>）</label>
       <input id="inpTwAllJsonUrl" class="cfg-input num" type="text" placeholder="./tw_all_data.json">
+      <label class="muted" style="font-size:12px;display:block;margin-top:8px;">全市場 5 年財報 JSON 網址（GitHub Pages 預設 <code>./tw_fin_data.json</code>）</label>
+      <input id="inpTwFinJsonUrl" class="cfg-input num" type="text" placeholder="./tw_fin_data.json">
       <div class="btn-row">
-        <button id="btnSaveJsonUrl" class="btn primary" type="button">儲存並重讀雙檔</button>
+        <button id="btnSaveJsonUrl" class="btn primary" type="button">儲存並重讀全檔</button>
         <button id="btnImportTwJson" class="btn" type="button">📂 匯入台股 JSON</button>
         <button id="btnImportTwAllJson" class="btn" type="button">📂 匯入台股全市場</button>
+        <button id="btnImportTwFinJson" class="btn" type="button">📂 匯入 5 年財報</button>
         <button id="btnImportUsJson" class="btn" type="button">📂 匯入美股 JSON</button>
         <button id="btnResetDemo" class="btn danger" type="button">重置範例</button>
       </div>
       <input id="fileImportTw" type="file" accept=".json,application/json" style="display:none;">
       <input id="fileImportTwAll" type="file" accept=".json,application/json" style="display:none;">
+      <input id="fileImportTwFin" type="file" accept=".json,application/json" style="display:none;">
       <input id="fileImportUs" type="file" accept=".json,application/json" style="display:none;">
     </div>
 
@@ -1416,7 +1458,7 @@ tr:last-child td { border-bottom: none; }
       <button class="mtab active" data-mtab="tech" type="button">📈 技術線圖</button>
       <button class="mtab" data-mtab="usdata" type="button" style="display:none;">📊 數據分析</button>
       <button class="mtab" data-mtab="inst" type="button">🏦 法人 / 資券</button>
-      <button class="mtab" data-mtab="fin" type="button">📑 季報</button>
+      <button class="mtab" data-mtab="fin" type="button">📑 5年財報</button>
       <button class="mtab" data-mtab="rev" type="button">📊 月營收</button>
     </div>
     <div class="modal-body">
@@ -1491,17 +1533,51 @@ tr:last-child td { border-bottom: none; }
         <div class="tbl-wrap"><table id="instTable"></table></div>
       </div>
 
-      <!-- TW Financials -->
+      <!-- TW 5-Year Financials (All TWSE + TPEx Quarterly & Annual) -->
       <div id="mp-fin" class="mpanel">
-        <div class="sub-h" style="margin-top:0;">近 6 季 EPS (元) 與毛利率 (%)</div>
-        <div class="canvas-wrap sm"><canvas id="finCanvas"></canvas></div>
+        <div class="seg-ctrl" style="margin-bottom:8px;">
+          <button id="finModeQuarterly" class="seg-btn active" type="button">📊 單季財報 (近5年)</button>
+          <button id="finModeAnnual" class="seg-btn" type="button">📈 年度彙總 (5年)</button>
+        </div>
+        <div class="chart-toolbar">
+          <div id="finMetricBtns" style="display:flex;gap:5px;">
+            <button class="chip sm active" data-fin-metric="eps" type="button">EPS</button>
+            <button class="chip sm" data-fin-metric="margins" type="button">三率(%)</button>
+            <button class="chip sm" data-fin-metric="rev" type="button">營收(億)</button>
+          </div>
+          <div id="finRangeBtns" style="display:flex;gap:4px;">
+            <button class="chip sm" data-fin-range="8" type="button">8季</button>
+            <button class="chip sm" data-fin-range="12" type="button">12季</button>
+            <button class="chip sm active" data-fin-range="20" type="button">5年</button>
+          </div>
+          <button id="btnFetchFin5y" class="chip sm" style="color:var(--accent);border-color:rgba(56,189,248,0.4);" type="button">⟳ 補抓 5 年財報</button>
+        </div>
+        <div id="finReadout" class="crosshair-readout num">滑動或點擊圖表檢視近 5 年各季 EPS、三率與營收明細</div>
+        <div class="canvas-wrap rev-tall"><canvas id="finCanvas"></canvas></div>
+        <div id="finLegend" class="rev-legend"></div>
+        <div id="finTableTitle" class="sub-h" style="margin-top:10px;">近 5 年季報明細（億元 / % / 元）</div>
         <div class="tbl-wrap"><table id="finTable"></table></div>
       </div>
 
-      <!-- TW Monthly Revenue -->
+      <!-- TW Monthly & 5-Year Cumulative Revenue -->
       <div id="mp-rev" class="mpanel">
-        <div class="sub-h" style="margin-top:0;">近 12 個月營收 (億元) 與 YoY (%)</div>
-        <div class="canvas-wrap sm"><canvas id="revCanvas"></canvas></div>
+        <div class="seg-ctrl" style="margin-bottom:8px;">
+          <button id="revModeMonthly" class="seg-btn active" type="button">📊 每月營收</button>
+          <button id="revModeCum" class="seg-btn" type="button">📈 每年累積營收線</button>
+        </div>
+        <div class="chart-toolbar">
+          <div id="revRangeBtns" style="display:flex;gap:5px;">
+            <button class="chip sm active" data-rev-range="12" type="button">12月</button>
+            <button class="chip sm" data-rev-range="24" type="button">24月</button>
+            <button class="chip sm" data-rev-range="60" type="button">5年(60月)</button>
+          </div>
+          <span id="revYearsBadge" class="small-note num" style="display:none;margin:0;">追蹤近 5 年以上年度累計營收</span>
+          <button id="btnFetchRev5y" class="chip sm" style="color:var(--accent);border-color:rgba(56,189,248,0.4);" type="button">⟳ 補抓 5 年營收</button>
+        </div>
+        <div id="revReadout" class="crosshair-readout num">滑動或點擊圖表檢視各月營收與 5 年累積營收對照</div>
+        <div class="canvas-wrap rev-tall"><canvas id="revCanvas"></canvas></div>
+        <div id="revLegend" class="rev-legend"></div>
+        <div id="revTableTitle" class="sub-h" style="margin-top:10px;">月營收明細（億元）</div>
         <div class="tbl-wrap"><table id="revTable"></table></div>
       </div>
     </div>
@@ -1886,6 +1962,13 @@ tr:last-child td { border-bottom: none; }
     trustTopBuy: [],
     lazyCacheTw: {},
 
+    twFinMode: "demo",
+    twFinDate: "2026-12-22",
+    twFinUpdatedAt: "範例基準（非即時）",
+    twFinSource: "內建預覽範例（20 季）",
+    twFinMeta: null,
+    twFinMap: {},
+
     twAllMode: "demo",
     twAllDate: "2026-12-22",
     twAllUpdatedAt: "範例基準（非即時）",
@@ -1922,6 +2005,7 @@ tr:last-child td { border-bottom: none; }
     jsonUrl: safeGet("twa_json_url", "./data.json"),
     usJsonUrl: safeGet("twa_us_json_url", "./us_data.json"),
     twAllJsonUrl: safeGet("twa_tw_all_json_url", "./tw_all_data.json"),
+    twFinJsonUrl: safeGet("twa_tw_fin_json_url", "./tw_fin_data.json"),
     colorScheme: safeGet("twa_color", "tw"),
     twseFallback: safeGet("twa_twse_fb", false),
     proxyMode: safeGet("twa_proxy", "corsproxy"),
@@ -1932,6 +2016,15 @@ tr:last-child td { border-bottom: none; }
     modalCode: null,
     modalTab: "tech",
     chartRange: 120,
+    finMode: "quarterly",
+    finMetric: "eps",
+    finRange: 20,
+    finCrossIdx: -1,
+    finAutoFetched: {},
+    revMode: "monthly",
+    revRange: 12,
+    revCrossIdx: -1,
+    revAutoFetched: {},
     chartAnalysisMode: "ma_only",
     subCharts: { vol: true, macd: false, kdj: false },
     maOn: {}, ovOn: {},
@@ -2032,17 +2125,58 @@ tr:last-child td { border-bottom: none; }
     return out;
   }
   function genFinSeries(stock) {
-    var rng = makeRng(hashSeed(stock.code + "_fin")), qs = ["2026Q3","2026Q2","2026Q1","2025Q4","2025Q3","2025Q2"], base = stock._finBase || [300, 20, 12, 3.0];
-    return qs.map(function(q, idx) {
-      var fac = 1 - idx * 0.035 + (rng() - 0.5) * 0.03;
-      return { quarter: q, revenue: Math.round(base[0] * fac * 100) / 100, grossMargin: base[1] === 0 ? null : Math.round((base[1] + (rng() - 0.5) * 2.2) * 100) / 100, opMargin: Math.round((base[2] + (rng() - 0.5) * 1.8) * 100) / 100, eps: Math.round(base[3] * fac * 100) / 100 };
+    var rng = makeRng(hashSeed(stock.code + "_fin5y"));
+    var base = stock._finBase || [Math.max(12, Math.round((stock.price || 50) * 1.2)), 24.5, 13.5, Math.max(0.4, Math.round((stock.price || 50) / 45 * 100) / 100)];
+    var qs = [], y, q;
+    for (y = 2026; y >= 2021; y--) {
+      var maxQ = (y === 2026) ? 3 : 4;
+      for (q = maxQ; q >= 1; q--) {
+        if (qs.length < 20) qs.push(y + "Q" + q);
+      }
+    }
+    return qs.map(function(ql, idx) {
+      var season = [0.94, 0.99, 1.05, 1.02][Number(ql.slice(5)) - 1] || 1.0;
+      var fac = Math.max(0.45, (1 - idx * 0.018) * season + (rng() - 0.5) * 0.05);
+      var gm = base[1] === 0 ? null : Math.round((base[1] + (rng() - 0.5) * 3.0) * 100) / 100;
+      var om = Math.round((base[2] + (rng() - 0.5) * 2.4) * 100) / 100;
+      var nm = Math.round((om * 0.82 + (rng() - 0.5) * 1.8) * 100) / 100;
+      return {
+        quarter: ql,
+        revenue: Math.round(base[0] * fac * 100) / 100,
+        grossMargin: gm,
+        opMargin: om,
+        netMargin: nm,
+        eps: Math.round(base[3] * fac * 100) / 100
+      };
     });
   }
   function genRevSeries(stock) {
-    var rng = makeRng(hashSeed(stock.code + "_rev")), ms = ["2026-11","2026-10","2026-09","2026-08","2026-07","2026-06","2026-05","2026-04","2026-03","2026-02","2026-01","2025-12"], base = stock._revBase || [100, 12];
-    return ms.map(function(m, idx) {
-      return { month: m, revenue: Math.round(base[0] * (1 - idx * 0.016 + (rng() - 0.5) * 0.08) * 100) / 100, yoy: Math.round((base[1] + (rng() - 0.5) * 12) * 100) / 100, mom: Math.round((rng() * 14 - 5) * 100) / 100 };
-    });
+    var rng = makeRng(hashSeed(stock.code + "_rev5y"));
+    var base = stock._revBase || [100, 12];
+    var growth = Math.max(-0.08, Math.min(0.28, (base[1] || 10) / 100));
+    var season = [0.94, 0.84, 0.99, 0.96, 1.00, 1.02, 1.01, 1.04, 1.08, 1.10, 1.06, 1.03];
+    var revMap = {}, asc = [], y, m;
+    for (y = 2021; y <= 2026; y++) {
+      var maxM = (y === 2026) ? 11 : 12;
+      var yrFac = Math.pow(1 + growth * 0.72, y - 2026);
+      for (m = 1; m <= maxM; m++) {
+        var ym = y + "-" + String(m).padStart(2, "0");
+        var rv = Math.max(1, base[0] * yrFac * season[m - 1] * (0.94 + rng() * 0.12));
+        rv = Math.round(rv * 100) / 100;
+        revMap[ym] = rv;
+        asc.push({ y: y, m: m, month: ym, revenue: rv });
+      }
+    }
+    var out = [];
+    for (var i = asc.length - 1; i >= 0; i--) {
+      var it = asc[i];
+      var py = (it.y - 1) + "-" + String(it.m).padStart(2, "0");
+      var pm = it.m === 1 ? ((it.y - 1) + "-12") : (it.y + "-" + String(it.m - 1).padStart(2, "0"));
+      var yoy = revMap[py] ? Math.round((it.revenue / revMap[py] - 1) * 10000) / 100 : null;
+      var mom = revMap[pm] ? Math.round((it.revenue / revMap[pm] - 1) * 10000) / 100 : null;
+      out.push({ month: it.month, revenue: it.revenue, yoy: yoy, mom: mom });
+    }
+    return out;
   }
 
   // ====== Indicators & Strict VCP Engine (Shared TW & US) ======
@@ -2781,6 +2915,50 @@ tr:last-child td { border-bottom: none; }
     return list.length;
   }
 
+
+  function applyTwFinPayload(payload, modeTag) {
+    if (!payload || typeof payload !== "object" || !payload.stocks) throw new Error("全市場財報 JSON 格式無效");
+    var map = {}, inc = payload.stocks, cnt = 0;
+    Object.keys(inc).forEach(function(code) {
+      var rows = inc[code];
+      if (!Array.isArray(rows) || !rows.length) return;
+      var parsed = [];
+      rows.forEach(function(r) {
+        if (Array.isArray(r) && r.length >= 6) {
+          parsed.push({
+            quarter: String(r[0]),
+            revenue: r[1] != null ? Number(r[1]) : null,
+            grossMargin: r[2] != null ? Number(r[2]) : null,
+            opMargin: r[3] != null ? Number(r[3]) : null,
+            netMargin: r[4] != null ? Number(r[4]) : null,
+            eps: r[5] != null ? Number(r[5]) : null
+          });
+        } else if (r && typeof r === "object" && r.quarter) {
+          parsed.push(r);
+        }
+      });
+      if (parsed.length) {
+        parsed.sort(function(a, b) { return String(b.quarter).localeCompare(String(a.quarter)); });
+        map[String(code).trim()] = parsed;
+        cnt++;
+      }
+    });
+    if (!cnt) throw new Error("全市場財報 JSON 內無有效資料");
+    state.twFinMap = map;
+    state.twFinMeta = payload.fin_meta || null;
+    state.twFinMode = modeTag;
+    state.twFinDate = payload.date || state.twFinDate;
+    state.twFinUpdatedAt = payload.updated_at || new Date().toLocaleString("zh-TW", { hour12: false });
+    state.twFinSource = payload.source || "tw_fin_data.json";
+    state.lazyCacheTw = {};
+    return cnt;
+  }
+
+  function loadTwFinJson(ms) {
+    var b = (state.twFinJsonUrl || "./tw_fin_data.json").trim();
+    return fetchWithTimeout(b + (b.indexOf("?") >= 0 ? "&" : "?") + "t=" + Date.now(), ms).then(function(r) { return r.json(); }).then(function(j) { return applyTwFinPayload(j, "json"); });
+  }
+
   function loadTwAllJson(ms) {
     var b = (state.twAllJsonUrl || "./tw_all_data.json").trim();
     return fetchWithTimeout(b + (b.indexOf("?") >= 0 ? "&" : "?") + "t=" + Date.now(), ms).then(function(r) { return r.json(); }).then(function(j) { return applyTwAllPayload(j, "json"); });
@@ -2903,6 +3081,128 @@ tr:last-child td { border-bottom: none; }
     }).finally(function() { btn.disabled = false; btn.textContent = "⟳ 補抓 K 線"; });
   }
 
+
+
+
+  function fetchSingleStockFin5y(code, silent) {
+    if (!code) return;
+    var btn = document.getElementById("btnFetchFin5y");
+    if (btn) { btn.disabled = true; btn.textContent = "抓取 5 年財報中..."; }
+    var startYr = new Date().getFullYear() - 5;
+    var sd = startYr + "-01-01";
+    var tok = state.finmindToken ? "&token=" + encodeURIComponent(state.finmindToken) : "";
+    var url = "https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockFinancialStatements&data_id=" + encodeURIComponent(code) + "&start_date=" + sd + tok;
+    var toQ = function(d) {
+      var p = String(d || "").split("-");
+      if (p.length < 2) return String(d || "").slice(0, 7);
+      var y = parseInt(p[0], 10), m = parseInt(p[1], 10);
+      if (isNaN(y) || isNaN(m)) return String(d || "").slice(0, 7);
+      return y + "Q" + (Math.floor((m - 1) / 3) + 1);
+    };
+    var parseFmFin = function(rows) {
+      var byDate = {};
+      rows.forEach(function(r) {
+        var d = String(r.date || "").slice(0, 10), t = String(r.type || ""), v = Number(r.value);
+        if (!d || !t || isNaN(v)) return;
+        if (!byDate[d]) byDate[d] = {};
+        byDate[d][t] = v;
+      });
+      var dates = Object.keys(byDate).sort().reverse().slice(0, 20);
+      return dates.map(function(d) {
+        var vals = byDate[d];
+        var rev = vals.Revenue != null ? vals.Revenue : null;
+        var gp = vals.GrossProfit != null ? vals.GrossProfit : null;
+        var oi = vals.OperatingIncome != null ? vals.OperatingIncome : null;
+        var ni = vals.EquityAttributableToOwnersOfParent != null ? vals.EquityAttributableToOwnersOfParent : (vals.IncomeAfterTaxes != null ? vals.IncomeAfterTaxes : null);
+        var eps = vals.EPS != null ? vals.EPS : null;
+        return {
+          quarter: toQ(d),
+          revenue: rev != null ? Math.round(rev / 1e6) / 100 : null,
+          grossMargin: (rev && gp != null) ? Math.round(gp / rev * 10000) / 100 : null,
+          opMargin: (rev && oi != null) ? Math.round(oi / rev * 10000) / 100 : null,
+          netMargin: (rev && ni != null) ? Math.round(ni / rev * 10000) / 100 : null,
+          eps: eps != null ? Math.round(eps * 100) / 100 : null
+        };
+      });
+    };
+    var doReq = function(u) {
+      return fetchWithTimeout(u, 6500).then(function(r) { return r.json(); }).then(function(body) {
+        var rows = (body && body.data) || [];
+        if (!rows.length) throw new Error((body && body.msg) || "查無財報資料");
+        return parseFmFin(rows);
+      });
+    };
+    doReq(url).catch(function() { return doReq(wrapProxy(url)); }).then(function(finList) {
+      if (!finList || !finList.length) throw new Error("財報資料為空");
+      state.twFinMap[code] = finList;
+      if (state.stocksMap[code]) state.stocksMap[code]._rawFin = finList;
+      if (state.twAllMap[code]) state.twAllMap[code]._rawFin = finList;
+      if (state.lazyCacheTw[code]) state.lazyCacheTw[code].fin = finList;
+      state.finAutoFetched[code] = true;
+      if (state.modalCode === code && state.modalMarket === "tw") {
+        renderFinSection(finList);
+      }
+      if (!silent) showToast("已更新 " + code + " 近 " + finList.length + " 季財報資料", "ok");
+    }).catch(function(err) {
+      if (!silent) showToast("5 年財報補抓失敗：" + err.message, "err");
+    }).finally(function() {
+      if (btn) { btn.disabled = false; btn.textContent = "⟳ 補抓 5 年財報"; }
+    });
+  }
+
+  function fetchSingleStockRev5y(code, silent) {
+    if (!code) return;
+    var btn = document.getElementById("btnFetchRev5y");
+    if (btn) { btn.disabled = true; btn.textContent = "抓取 5 年營收中..."; }
+    var startYr = new Date().getFullYear() - 6;
+    var sd = startYr + "-01-01";
+    var tok = state.finmindToken ? "&token=" + encodeURIComponent(state.finmindToken) : "";
+    var url = "https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockMonthRevenue&data_id=" + encodeURIComponent(code) + "&start_date=" + sd + tok;
+    var parseFmRev = function(rows) {
+      var revMap = {}, parsed = [];
+      rows.forEach(function(r) {
+        var y = parseInt(r.revenue_year, 10), m = parseInt(r.revenue_month, 10), v = Number(r.revenue);
+        if (isNaN(y) || isNaN(m) || isNaN(v) || v <= 0) return;
+        var ym = y + "-" + String(m).padStart(2, "0");
+        revMap[ym] = v;
+        parsed.push({ y: y, m: m, ym: ym, v: v });
+      });
+      parsed.sort(function(a, b) { return a.ym.localeCompare(b.ym); });
+      var sliced = parsed.slice(-72), out = [];
+      for (var i = sliced.length - 1; i >= 0; i--) {
+        var it = sliced[i];
+        var py = (it.y - 1) + "-" + String(it.m).padStart(2, "0");
+        var pm = it.m === 1 ? ((it.y - 1) + "-12") : (it.y + "-" + String(it.m - 1).padStart(2, "0"));
+        var yoy = revMap[py] ? Math.round((it.v / revMap[py] - 1) * 10000) / 100 : null;
+        var mom = revMap[pm] ? Math.round((it.v / revMap[pm] - 1) * 10000) / 100 : null;
+        out.push({ month: it.ym, revenue: Math.round(it.v / 1e6) / 100, yoy: yoy, mom: mom });
+      }
+      return out;
+    };
+    var doReq = function(u) {
+      return fetchWithTimeout(u, 6500).then(function(r) { return r.json(); }).then(function(body) {
+        var rows = (body && body.data) || [];
+        if (!rows.length) throw new Error((body && body.msg) || "查無月營收資料");
+        return parseFmRev(rows);
+      });
+    };
+    doReq(url).catch(function() { return doReq(wrapProxy(url)); }).then(function(revList) {
+      if (!revList || !revList.length) throw new Error("營收資料為空");
+      if (state.stocksMap[code]) state.stocksMap[code]._rawRev = revList;
+      if (state.twAllMap[code]) state.twAllMap[code]._rawRev = revList;
+      if (state.lazyCacheTw[code]) state.lazyCacheTw[code].rev = revList;
+      state.revAutoFetched[code] = true;
+      if (state.modalCode === code && state.modalMarket === "tw") {
+        renderRevSection(revList);
+      }
+      if (!silent) showToast("已更新 " + code + " 近 " + revList.length + " 個月營收資料", "ok");
+    }).catch(function(err) {
+      if (!silent) showToast("5 年營收補抓失敗：" + err.message, "err");
+    }).finally(function() {
+      if (btn) { btn.disabled = false; btn.textContent = "⟳ 補抓 5 年營收"; }
+    });
+  }
+
   function getDetailData(market, code) {
     var cache = market === "us" ? state.lazyCacheUs : state.lazyCacheTw;
     if (cache[code]) return cache[code];
@@ -2931,8 +3231,31 @@ tr:last-child td { border-bottom: none; }
       var rawO = (coreS && coreS._rawOhlc && coreS._rawOhlc.length) ? coreS._rawOhlc : ((allS && allS._rawOhlc && allS._rawOhlc.length) ? allS._rawOhlc : null);
       var ohlcT = rawO ? rawO : (s._src === "demo" ? genOhlcSeries(s, state.twDate) : []);
       var instT = (coreS && coreS._rawInst && coreS._rawInst.length) ? coreS._rawInst : (s._src === "demo" ? genInstSeries(s) : (s.trustLots != null ? [{ date: s.dataDate || state.twAllDate, foreign: s.foreignLots || 0, trust: s.trustLots || 0, dealer: 0, total: s.instTotal || 0 }] : []));
-      var finT = (coreS && coreS._rawFin && coreS._rawFin.length) ? coreS._rawFin : (s._src === "demo" ? genFinSeries(s) : []);
-      var revT = (coreS && coreS._rawRev && coreS._rawRev.length) ? coreS._rawRev : (s._src === "demo" ? genRevSeries(s) : []);
+      var finMergeMap = {};
+      var addFinList = function(arr) {
+        if (!Array.isArray(arr)) return;
+        arr.forEach(function(r) {
+          if (!r || !r.quarter) return;
+          if (!finMergeMap[r.quarter]) finMergeMap[r.quarter] = r;
+          else {
+            var exF = finMergeMap[r.quarter];
+            finMergeMap[r.quarter] = {
+              quarter: r.quarter,
+              revenue: exF.revenue != null ? exF.revenue : r.revenue,
+              grossMargin: exF.grossMargin != null ? exF.grossMargin : r.grossMargin,
+              opMargin: exF.opMargin != null ? exF.opMargin : r.opMargin,
+              netMargin: exF.netMargin != null ? exF.netMargin : r.netMargin,
+              eps: exF.eps != null ? exF.eps : r.eps
+            };
+          }
+        });
+      };
+      addFinList(state.twFinMap && state.twFinMap[code]);
+      addFinList(coreS && coreS._rawFin);
+      addFinList(allS && allS._rawFin);
+      var mergedFinKeys = Object.keys(finMergeMap).sort().reverse().slice(0, 24);
+      var finT = mergedFinKeys.length ? mergedFinKeys.map(function(k) { return finMergeMap[k]; }) : (s._src === "demo" ? genFinSeries(s) : []);
+      var revT = (coreS && coreS._rawRev && coreS._rawRev.length) ? coreS._rawRev : ((allS && allS._rawRev && allS._rawRev.length) ? allS._rawRev : (s._src === "demo" ? genRevSeries(s) : []));
       var vcpT;
       if (ohlcT.length >= 60) {
         vcpT = analyzeStrictVCP(ohlcT, state.vcpParams);
@@ -3274,6 +3597,10 @@ tr:last-child td { border-bottom: none; }
     document.getElementById("cfgEtfDate").textContent = state.etfMeta ? ((state.etfMeta.latestEtfDate || "無") + " (" + state.etfMeta.freshCount + "/" + state.etfMeta.totalEtfs + " 同步當日)") : "預覽模式";
     document.getElementById("cfgTwAllStatus").textContent = state.twAllMode === "demo" ? "預覽範例模式（" + state.twAllList.length + "檔代表）" : "已載入 tw_all_data.json (" + state.twAllUpdatedAt + ")";
     document.getElementById("cfgTwAllSrc").textContent = state.twAllDate + " · " + state.twAllList.length + " 檔 (" + state.twAllSource + ")";
+    var finCnt = Object.keys(state.twFinMap || {}).length;
+    document.getElementById("cfgTwFinStatus").textContent = state.twFinMode === "demo" ? "預覽範例模式（點開自動補抓或執行 Actions）" : ("已載入 tw_fin_data.json (" + state.twFinUpdatedAt + ")");
+    var fm = state.twFinMeta || {};
+    document.getElementById("cfgTwFinSrc").textContent = state.twFinMode === "demo" ? "尚未載入全市場 5 年財報檔" : (finCnt + " 家 · " + (fm.minQuarter || "?") + "～" + (fm.maxQuarter || "?") + " (" + (fm.quarterCount || 0) + "季)");
     document.getElementById("cfgUsStatus").textContent = state.usMode === "demo" ? "預覽範例模式（46檔代表）" : "已載入 us_data.json (" + state.usUpdatedAt + ")";
     document.getElementById("cfgUsSrc").textContent = state.usDate + " · " + state.usList.length + " 檔 (" + state.usSource + ")";
   }
@@ -4102,31 +4429,564 @@ tr:last-child td { border-bottom: none; }
       });
     });
   }
-  function drawFinChart(fin) {
-    var canvas = document.getElementById("finCanvas"); if (!canvas || !fin || !fin.length) return;
-    var rows = fin.slice().reverse(), cInfo = prepCanvas(canvas), ctx = cInfo.ctx, W = cInfo.w, H = cInfo.h;
-    var padL = 32, padR = 32, padT = 20, padB = 22, plotW = W - padL - padR, plotH = H - padT - padB;
-    ctx.fillStyle = "#0d1320"; ctx.fillRect(0, 0, W, H);
-    var maxEps = 1; rows.forEach(function(r) { if (r.eps > maxEps) maxEps = r.eps; }); maxEps *= 1.15;
-    var slot = plotW / rows.length; ctx.font = "9.5px ui-monospace, monospace"; ctx.textAlign = "center";
-    rows.forEach(function(r, i) {
-      var cx = padL + (i + 0.5) * slot;
-      if (r.eps != null) { var bh = Math.max(2, Math.max(0, r.eps) / maxEps * plotH); ctx.fillStyle = "rgba(56,189,248,0.65)"; ctx.fillRect(cx - slot * 0.24, padT + plotH - bh, slot * 0.48, bh); ctx.fillStyle = "#e2e8f0"; ctx.fillText(Number(r.eps).toFixed(1), cx, padT + plotH - bh - 3); }
-      ctx.fillStyle = "#64748b"; ctx.fillText(r.quarter, cx, H - 6);
+  function buildAnnualFinData(fin) {
+    var byYear = {};
+    (fin || []).forEach(function(r) {
+      if (!r || !r.quarter) return;
+      var y = parseInt(String(r.quarter).slice(0, 4), 10);
+      if (isNaN(y)) return;
+      if (!byYear[y]) byYear[y] = { year: y, qCnt: 0, revSum: 0, hasRev: false, epsSum: 0, hasEps: false, gmW: 0, gmRev: 0, omW: 0, omRev: 0, nmW: 0, nmRev: 0, gmArr: [], omArr: [], nmArr: [] };
+      var g = byYear[y];
+      g.qCnt++;
+      var rv = r.revenue != null ? Number(r.revenue) : null;
+      if (rv != null && !isNaN(rv)) { g.revSum += rv; g.hasRev = true; }
+      if (r.eps != null && !isNaN(r.eps)) { g.epsSum += Number(r.eps); g.hasEps = true; }
+      if (r.grossMargin != null && !isNaN(r.grossMargin)) {
+        g.gmArr.push(Number(r.grossMargin));
+        if (rv && rv > 0) { g.gmW += Number(r.grossMargin) * rv; g.gmRev += rv; }
+      }
+      if (r.opMargin != null && !isNaN(r.opMargin)) {
+        g.omArr.push(Number(r.opMargin));
+        if (rv && rv > 0) { g.omW += Number(r.opMargin) * rv; g.omRev += rv; }
+      }
+      if (r.netMargin != null && !isNaN(r.netMargin)) {
+        g.nmArr.push(Number(r.netMargin));
+        if (rv && rv > 0) { g.nmW += Number(r.netMargin) * rv; g.nmRev += rv; }
+      }
     });
+    var years = Object.keys(byYear).map(Number).sort(function(a, b) { return b - a; }).slice(0, 6);
+    var avg = function(arr) { return arr.length ? (arr.reduce(function(a, b) { return a + b; }, 0) / arr.length) : null; };
+    var out = years.map(function(y) {
+      var g = byYear[y];
+      var gm = g.gmRev > 0 ? (g.gmW / g.gmRev) : avg(g.gmArr);
+      var om = g.omRev > 0 ? (g.omW / g.omRev) : avg(g.omArr);
+      var nm = g.nmRev > 0 ? (g.nmW / g.nmRev) : avg(g.nmArr);
+      return {
+        quarter: g.qCnt < 4 ? (y + "(前" + g.qCnt + "季)") : (y + "年"),
+        year: y,
+        qCnt: g.qCnt,
+        revenue: g.hasRev ? Math.round(g.revSum * 100) / 100 : null,
+        grossMargin: gm != null ? Math.round(gm * 100) / 100 : null,
+        opMargin: om != null ? Math.round(om * 100) / 100 : null,
+        netMargin: nm != null ? Math.round(nm * 100) / 100 : null,
+        eps: g.hasEps ? Math.round(g.epsSum * 100) / 100 : null,
+        revYoy: null
+      };
+    });
+    for (var i = 0; i < out.length - 1; i++) {
+      var cur = out[i], prev = out[i + 1];
+      if (cur.qCnt === 4 && prev.qCnt === 4 && cur.revenue != null && prev.revenue && prev.revenue > 0) {
+        cur.revYoy = Math.round((cur.revenue / prev.revenue - 1) * 10000) / 100;
+      }
+    }
+    return out;
   }
-  function drawRevChart(rev) {
-    var canvas = document.getElementById("revCanvas"); if (!canvas || !rev || !rev.length) return;
-    var rows = rev.slice().reverse(), cInfo = prepCanvas(canvas), ctx = cInfo.ctx, W = cInfo.w, H = cInfo.h;
-    var padL = 12, padR = 36, padT = 20, padB = 24, plotW = W - padL - padR, plotH = H - padT - padB;
-    ctx.fillStyle = "#0d1320"; ctx.fillRect(0, 0, W, H);
-    var maxR = 1; rows.forEach(function(r) { if (r.revenue > maxR) maxR = r.revenue; }); maxR *= 1.15;
-    var slot = plotW / rows.length; ctx.font = "9px ui-monospace, monospace"; ctx.textAlign = "center";
-    rows.forEach(function(r, i) {
-      var cx = padL + (i + 0.5) * slot, bh = Math.max(2, (r.revenue / maxR) * plotH);
-      ctx.fillStyle = "rgba(167,139,250,0.55)"; ctx.fillRect(cx - slot * 0.28, padT + plotH - bh, slot * 0.56, bh);
-      if (i % 2 === 0 || i === rows.length - 1) { ctx.fillStyle = "#64748b"; ctx.fillText(r.month.slice(2), cx, H - 7); }
+
+  function renderFinSection(fin) {
+    var isAnn = state.finMode === "annual";
+    var btnQ = document.getElementById("finModeQuarterly"), btnA = document.getElementById("finModeAnnual");
+    if (btnQ) btnQ.classList.toggle("active", !isAnn);
+    if (btnA) btnA.classList.toggle("active", isAnn);
+    var rngBox = document.getElementById("finRangeBtns");
+    if (rngBox) rngBox.style.display = isAnn ? "none" : "flex";
+    document.querySelectorAll("#finMetricBtns [data-fin-metric]").forEach(function(b) {
+      b.classList.toggle("active", b.dataset.finMetric === state.finMetric);
     });
+    document.querySelectorAll("#finRangeBtns [data-fin-range]").forEach(function(b) {
+      b.classList.toggle("active", Number(b.dataset.finRange) === state.finRange);
+    });
+
+    var legEl = document.getElementById("finLegend");
+    var tblTitle = document.getElementById("finTableTitle");
+    var tbl = document.getElementById("finTable");
+
+    if (!fin || !fin.length) {
+      if (legEl) legEl.innerHTML = "";
+      if (tblTitle) tblTitle.textContent = "尚無財報資料";
+      if (tbl) tbl.innerHTML = "<tbody><tr><td style='text-align:center;padding:18px;color:var(--text-sec);'>此檔尚未載入財報（ETF 無財報，個股可點上方「⟳ 補抓 5 年財報」即時載入）</td></tr></tbody>";
+      drawFinChart([]);
+      return;
+    }
+
+    if (legEl) {
+      if (state.finMetric === "eps") {
+        legEl.innerHTML =
+          '<span class="rev-leg-pill"><span class="rev-leg-line" style="background:#38bdf8;"></span>正 EPS (元)</span>' +
+          '<span class="rev-leg-pill"><span class="rev-leg-line" style="background:' + (cssVar("--down") || "#22c55e") + ';"></span>負 EPS (虧損)</span>';
+      } else if (state.finMetric === "margins") {
+        legEl.innerHTML =
+          '<span class="rev-leg-pill"><span class="rev-leg-line" style="background:#38bdf8;"></span>毛利率(%)</span>' +
+          '<span class="rev-leg-pill"><span class="rev-leg-line" style="background:#f59e0b;"></span>營益率(%)</span>' +
+          '<span class="rev-leg-pill"><span class="rev-leg-line" style="background:#a78bfa;"></span>稅後淨利率(%)</span>';
+      } else {
+        legEl.innerHTML =
+          '<span class="rev-leg-pill"><span class="rev-leg-line" style="background:rgba(167,139,250,0.85);"></span>' + (isAnn ? "年度營收(億)" : "單季營收(億)") + '</span>' +
+          '<span class="rev-leg-pill"><span class="rev-leg-line" style="background:#f59e0b;"></span>營收 YoY(%)</span>';
+      }
+    }
+
+    if (isAnn) {
+      var ann = buildAnnualFinData(fin);
+      if (tblTitle) tblTitle.textContent = "近 " + ann.length + " 年度財報彙總（億元 / % / 元）";
+      if (tbl) {
+        tbl.innerHTML = "<thead><tr><th>年度</th><th>營收(億)</th><th>營收YoY</th><th>毛利率</th><th>營益率</th><th>淨利率</th><th>EPS</th></tr></thead><tbody>" + ann.map(function(r) {
+          var epsCls = r.eps != null ? (r.eps < 0 ? "down" : "") : "muted";
+          return "<tr><td class='num' style='font-weight:800;'>" + r.quarter + "</td>" +
+            "<td class='num'>" + (r.revenue != null ? r.revenue.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "—") + "</td>" +
+            "<td class='num " + (r.revYoy != null ? chgClass(r.revYoy) : "muted") + "'>" + (r.revYoy != null ? fmtSigned(r.revYoy, "%") : "—") + "</td>" +
+            "<td class='num'>" + (r.grossMargin != null ? r.grossMargin.toFixed(1) + "%" : "—") + "</td>" +
+            "<td class='num'>" + (r.opMargin != null ? r.opMargin.toFixed(1) + "%" : "—") + "</td>" +
+            "<td class='num'>" + (r.netMargin != null ? r.netMargin.toFixed(1) + "%" : "—") + "</td>" +
+            "<td class='num " + epsCls + "' style='font-weight:800;" + (r.eps != null && r.eps >= 0 ? "color:var(--accent);" : "") + "'>" + (r.eps != null ? r.eps.toFixed(2) : "—") + "</td></tr>";
+        }).join("") + "</tbody>";
+      }
+    } else {
+      var shown = fin.slice(0, state.finRange);
+      if (tblTitle) tblTitle.textContent = "近 " + shown.length + " 季財報明細（共收錄 " + fin.length + " 季）";
+      if (tbl) {
+        tbl.innerHTML = "<thead><tr><th>季度</th><th>營收(億)</th><th>毛利率</th><th>營益率</th><th>淨利率</th><th>EPS</th></tr></thead><tbody>" + shown.map(function(r) {
+          var epsCls = r.eps != null ? (r.eps < 0 ? "down" : "") : "muted";
+          return "<tr><td class='num' style='font-weight:700;'>" + r.quarter + "</td>" +
+            "<td class='num'>" + (r.revenue != null ? r.revenue.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "—") + "</td>" +
+            "<td class='num'>" + (r.grossMargin != null ? r.grossMargin.toFixed(1) + "%" : "—") + "</td>" +
+            "<td class='num'>" + (r.opMargin != null ? r.opMargin.toFixed(1) + "%" : "—") + "</td>" +
+            "<td class='num'>" + (r.netMargin != null ? r.netMargin.toFixed(1) + "%" : "—") + "</td>" +
+            "<td class='num " + epsCls + "' style='font-weight:800;" + (r.eps != null && r.eps >= 0 ? "color:var(--accent);" : "") + "'>" + (r.eps != null ? r.eps.toFixed(2) : "—") + "</td></tr>";
+        }).join("") + "</tbody>";
+      }
+    }
+    drawFinChart(fin);
+  }
+
+  function getActiveFinRows(fin) {
+    if (!fin || !fin.length) return [];
+    if (state.finMode === "annual") return buildAnnualFinData(fin).reverse();
+    var qMap = {};
+    fin.forEach(function(r) { if (r && r.quarter) qMap[r.quarter] = r; });
+    return fin.slice(0, state.finRange).map(function(r) {
+      var y = parseInt(String(r.quarter).slice(0, 4), 10), qPart = String(r.quarter).slice(4);
+      var prev = (!isNaN(y) && qMap[(y - 1) + qPart]) ? qMap[(y - 1) + qPart] : null;
+      var ry = (r.revenue != null && prev && prev.revenue && prev.revenue > 0) ? Math.round((r.revenue / prev.revenue - 1) * 10000) / 100 : null;
+      return Object.assign({}, r, { revYoy: ry });
+    }).reverse();
+  }
+
+  function drawFinChart(fin) {
+    var canvas = document.getElementById("finCanvas"); if (!canvas) return;
+    var cInfo = prepCanvas(canvas), ctx = cInfo.ctx, W = cInfo.w, H = cInfo.h;
+    ctx.fillStyle = "#0d1320"; ctx.fillRect(0, 0, W, H);
+    var rows = getActiveFinRows(fin);
+    if (!rows.length) {
+      ctx.fillStyle = "#64748b"; ctx.font = "12px -apple-system, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("尚無財報資料，請點上方「⟳ 補抓 5 年財報」", W / 2, H / 2);
+      return;
+    }
+
+    var padL = 10, padR = 48, padT = 20, padB = 26, plotW = W - padL - padR, plotH = H - padT - padB;
+    var slot = plotW / rows.length;
+    var xOf = function(i) { return padL + (i + 0.5) * slot; };
+    var bw = Math.max(4, Math.min(26, slot * 0.56));
+    var dnCol = cssVar("--down") || "#22c55e";
+    var tickStep = Math.max(1, Math.ceil(rows.length / 6));
+
+    if (state.finMetric === "eps") {
+      var minE = 0, maxE = 0.5;
+      rows.forEach(function(r) { if (r.eps != null) { if (r.eps < minE) minE = r.eps; if (r.eps > maxE) maxE = r.eps; } });
+      var spanE = Math.max(1, maxE - minE);
+      if (maxE > 0) maxE += spanE * 0.14;
+      if (minE < 0) minE -= spanE * 0.14;
+      var yOfE = function(v) { return padT + (1 - (v - minE) / Math.max(0.1, maxE - minE)) * plotH; };
+      var zeroY = yOfE(0);
+
+      ctx.strokeStyle = "rgba(148,163,184,0.12)"; ctx.lineWidth = 1;
+      ctx.font = "9.5px ui-monospace, monospace"; ctx.fillStyle = "#64748b"; ctx.textAlign = "left";
+      for (var g = 0; g <= 4; g++) {
+        var gv = minE + (maxE - minE) * (g / 4), gy = Math.round(yOfE(gv)) + 0.5;
+        ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W - padR, gy); ctx.stroke();
+        ctx.fillText(gv.toFixed(1), W - padR + 4, gy + 3);
+      }
+      ctx.strokeStyle = "rgba(148,163,184,0.35)";
+      ctx.beginPath(); ctx.moveTo(padL, zeroY); ctx.lineTo(W - padR, zeroY); ctx.stroke();
+
+      ctx.textAlign = "center";
+      rows.forEach(function(r, i) {
+        var cx = xOf(i);
+        if (r.eps != null) {
+          var ye = yOfE(r.eps), bh = Math.max(2, Math.abs(ye - zeroY));
+          var isSel = (state.finCrossIdx === i);
+          ctx.fillStyle = r.eps >= 0 ? (isSel ? "#7dd3fc" : "rgba(56,189,248,0.72)") : (isSel ? "#4ade80" : dnCol);
+          ctx.fillRect(cx - bw / 2, r.eps >= 0 ? ye : zeroY, bw, bh);
+          if (rows.length <= 10 || isSel) {
+            ctx.fillStyle = "#e2e8f0";
+            ctx.fillText(r.eps.toFixed(1), cx, r.eps >= 0 ? (ye - 4) : (zeroY + bh + 10));
+          }
+        }
+        if (i % tickStep === 0 || i === rows.length - 1) {
+          ctx.fillStyle = "#94a3b8";
+          ctx.fillText(state.finMode === "annual" ? r.quarter.replace("年", "") : r.quarter.slice(2), cx, H - 7);
+        }
+      });
+    } else if (state.finMetric === "margins") {
+      var minM = Infinity, maxM = -Infinity;
+      rows.forEach(function(r) {
+        [r.grossMargin, r.opMargin, r.netMargin].forEach(function(v) {
+          if (v != null && !isNaN(v)) { if (v < minM) minM = v; if (v > maxM) maxM = v; }
+        });
+      });
+      if (!isFinite(minM)) { minM = 0; maxM = 50; }
+      var spanM = Math.max(10, maxM - minM);
+      minM -= spanM * 0.14; maxM += spanM * 0.14;
+      var yOfM = function(v) { return padT + (1 - (v - minM) / Math.max(1, maxM - minM)) * plotH; };
+
+      ctx.strokeStyle = "rgba(148,163,184,0.12)"; ctx.lineWidth = 1;
+      ctx.font = "9.5px ui-monospace, monospace"; ctx.fillStyle = "#64748b"; ctx.textAlign = "left";
+      for (var gm = 0; gm <= 4; gm++) {
+        var gvm = minM + (maxM - minM) * (gm / 4), gym = Math.round(yOfM(gvm)) + 0.5;
+        ctx.beginPath(); ctx.moveTo(padL, gym); ctx.lineTo(W - padR, gym); ctx.stroke();
+        ctx.fillText(gvm.toFixed(0) + "%", W - padR + 4, gym + 3);
+      }
+      if (minM < 0 && maxM > 0) {
+        ctx.strokeStyle = "rgba(148,163,184,0.35)";
+        ctx.beginPath(); ctx.moveTo(padL, yOfM(0)); ctx.lineTo(W - padR, yOfM(0)); ctx.stroke();
+      }
+      var drawLine = function(key, col) {
+        ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2.0; ctx.beginPath(); var st = false;
+        rows.forEach(function(r, i) {
+          var v = r[key]; if (v == null || isNaN(v)) return;
+          if (!st) { ctx.moveTo(xOf(i), yOfM(v)); st = true; } else ctx.lineTo(xOf(i), yOfM(v));
+        });
+        ctx.stroke();
+        rows.forEach(function(r, i) {
+          var v = r[key]; if (v == null || isNaN(v)) return;
+          ctx.fillStyle = col; ctx.beginPath(); ctx.arc(xOf(i), yOfM(v), state.finCrossIdx === i ? 3.8 : 2.1, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.restore();
+      };
+      drawLine("grossMargin", "#38bdf8");
+      drawLine("opMargin", "#f59e0b");
+      drawLine("netMargin", "#a78bfa");
+
+      ctx.textAlign = "center"; ctx.fillStyle = "#94a3b8";
+      rows.forEach(function(r, i) {
+        if (i % tickStep === 0 || i === rows.length - 1) {
+          ctx.fillText(state.finMode === "annual" ? r.quarter.replace("年", "") : r.quarter.slice(2), xOf(i), H - 7);
+        }
+      });
+    } else {
+      var maxR = 1, minY = -10, maxY = 10, hasY = false;
+      rows.forEach(function(r) {
+        if (r.revenue != null && r.revenue > maxR) maxR = r.revenue;
+        if (r.revYoy != null) { hasY = true; if (r.revYoy < minY) minY = r.revYoy; if (r.revYoy > maxY) maxY = r.revYoy; }
+      });
+      maxR *= 1.15;
+      var spY = Math.max(20, maxY - minY); minY -= spY * 0.14; maxY += spY * 0.14;
+      var yOfR = function(v) { return padT + (1 - v / maxR) * plotH; };
+      var yOfY = function(v) { return padT + (1 - (v - minY) / Math.max(1, maxY - minY)) * plotH; };
+
+      ctx.strokeStyle = "rgba(148,163,184,0.12)"; ctx.lineWidth = 1;
+      ctx.font = "9.5px ui-monospace, monospace"; ctx.fillStyle = "#64748b"; ctx.textAlign = "left";
+      for (var gr = 0; gr <= 3; gr++) {
+        var gvr = maxR * (gr / 3), gyr = Math.round(yOfR(gvr)) + 0.5;
+        ctx.beginPath(); ctx.moveTo(padL, gyr); ctx.lineTo(W - padR, gyr); ctx.stroke();
+        ctx.fillText(gvr >= 100 ? Math.round(gvr).toLocaleString() : gvr.toFixed(1), W - padR + 4, gyr + 3);
+      }
+      ctx.textAlign = "center";
+      rows.forEach(function(r, i) {
+        var cx = xOf(i);
+        if (r.revenue != null) {
+          var bh = Math.max(2, (r.revenue / maxR) * plotH);
+          ctx.fillStyle = state.finCrossIdx === i ? "rgba(56,189,248,0.88)" : "rgba(167,139,250,0.60)";
+          ctx.fillRect(cx - bw / 2, padT + plotH - bh, bw, bh);
+        }
+        if (i % tickStep === 0 || i === rows.length - 1) {
+          ctx.fillStyle = "#94a3b8";
+          ctx.fillText(state.finMode === "annual" ? r.quarter.replace("年", "") : r.quarter.slice(2), cx, H - 7);
+        }
+      });
+      if (hasY) {
+        ctx.save(); ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1.8; ctx.beginPath(); var stY = false;
+        rows.forEach(function(r, i) {
+          if (r.revYoy == null) return;
+          if (!stY) { ctx.moveTo(xOf(i), yOfY(r.revYoy)); stY = true; } else ctx.lineTo(xOf(i), yOfY(r.revYoy));
+        });
+        ctx.stroke(); ctx.restore();
+      }
+    }
+
+    var activeI = (state.finCrossIdx >= 0 && state.finCrossIdx < rows.length) ? state.finCrossIdx : (rows.length - 1);
+    if (state.finCrossIdx >= 0 && state.finCrossIdx < rows.length) {
+      var cxA = xOf(activeI);
+      ctx.save(); ctx.strokeStyle = "rgba(241,245,249,0.45)"; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(cxA, padT); ctx.lineTo(cxA, padT + plotH); ctx.stroke(); ctx.restore();
+    }
+    var ar = rows[activeI];
+    var frd = document.getElementById("finReadout");
+    if (frd && ar) {
+      frd.innerHTML =
+        '<span style="color:#f8fafc;font-weight:800;">' + ar.quarter + '</span>' +
+        '<span>EPS <strong style="color:var(--accent);">' + (ar.eps != null ? ar.eps.toFixed(2) : "—") + '</strong></span>' +
+        '<span>毛利 ' + (ar.grossMargin != null ? ar.grossMargin.toFixed(1) + '%' : '—') + '</span>' +
+        '<span>營益 ' + (ar.opMargin != null ? ar.opMargin.toFixed(1) + '%' : '—') + '</span>' +
+        '<span>淨利 ' + (ar.netMargin != null ? ar.netMargin.toFixed(1) + '%' : '—') + '</span>' +
+        '<span>營收 ' + (ar.revenue != null ? ar.revenue.toLocaleString("en-US", { maximumFractionDigits: 1 }) + '億' : '—') + '</span>';
+    }
+  }
+  var REV_YEAR_COLORS = ["#ef4444", "#38bdf8", "#f59e0b", "#22c55e", "#a78bfa", "#94a3b8"];
+
+  function buildAnnualCumData(rev) {
+    var byYear = {};
+    (rev || []).forEach(function(r) {
+      if (!r || !r.month || r.revenue == null) return;
+      var parts = String(r.month).split("-");
+      if (parts.length < 2) return;
+      var y = parseInt(parts[0], 10), m = parseInt(parts[1], 10);
+      if (isNaN(y) || isNaN(m) || m < 1 || m > 12) return;
+      if (!byYear[y]) byYear[y] = { year: y, monthly: {}, cum: {}, maxMonth: 0, total: 0 };
+      byYear[y].monthly[m] = Number(r.revenue) || 0;
+    });
+    // Sort years descending and keep latest 6 years (so at least 5 full years + current YTD)
+    var years = Object.keys(byYear).map(Number).sort(function(a, b) { return b - a; }).slice(0, 6);
+    var list = years.map(function(y, idx) {
+      var g = byYear[y], running = 0, lastM = 0;
+      for (var m = 1; m <= 12; m++) {
+        if (g.monthly[m] != null) {
+          running = Math.round((running + g.monthly[m]) * 100) / 100;
+          g.cum[m] = running;
+          lastM = m;
+        }
+      }
+      g.maxMonth = lastM;
+      g.total = running;
+      g.color = REV_YEAR_COLORS[idx % REV_YEAR_COLORS.length];
+      g.isLatest = (idx === 0);
+      return g;
+    });
+    return list;
+  }
+
+  function renderRevSection(rev) {
+    var isCum = state.revMode === "cumulative";
+    var btnM = document.getElementById("revModeMonthly"), btnC = document.getElementById("revModeCum");
+    if (btnM) btnM.classList.toggle("active", !isCum);
+    if (btnC) btnC.classList.toggle("active", isCum);
+    var rngBtns = document.getElementById("revRangeBtns"), yrBadge = document.getElementById("revYearsBadge");
+    if (rngBtns) rngBtns.style.display = isCum ? "none" : "flex";
+    var annual = buildAnnualCumData(rev);
+    if (yrBadge) {
+      yrBadge.style.display = isCum ? "inline-block" : "none";
+      yrBadge.textContent = annual.length ? ("已追蹤 " + annual.length + " 個年度（" + annual[annual.length - 1].year + "～" + annual[0].year + "）") : "尚無多年度資料";
+    }
+
+    var legEl = document.getElementById("revLegend");
+    var tblTitle = document.getElementById("revTableTitle");
+    var tbl = document.getElementById("revTable");
+
+    if (!rev || !rev.length) {
+      if (legEl) legEl.innerHTML = "";
+      if (tblTitle) tblTitle.textContent = "尚無月營收資料";
+      if (tbl) tbl.innerHTML = "<tbody><tr><td style='text-align:center;padding:18px;color:var(--text-sec);'>此檔尚未內嵌月營收，請點上方「⟳ 補抓 5 年營收」即時載入</td></tr></tbody>";
+      drawRevChart([]);
+      return;
+    }
+
+    if (isCum) {
+      if (legEl) {
+        legEl.innerHTML = annual.map(function(g) {
+          return '<span class="rev-leg-pill ' + (g.isLatest ? "latest" : "") + ' num">' +
+            '<span class="rev-leg-line" style="background:' + g.color + ';height:' + (g.isLatest ? 3.5 : 2.5) + 'px;"></span>' +
+            '<span>' + g.year + '年</span>' +
+            '<span class="muted">(' + g.maxMonth + '月 ' + g.total.toLocaleString("en-US", { maximumFractionDigits: 1 }) + '億)</span>' +
+          '</span>';
+        }).join("");
+      }
+      var refMonth = annual[0] ? annual[0].maxMonth : 12;
+      if (tblTitle) tblTitle.textContent = "近 " + annual.length + " 年累積營收對照（億元 · 同期比較至 " + refMonth + " 月）";
+      var rowsHtml = annual.map(function(g, idx) {
+        var prevG = annual[idx + 1];
+        var sameM = g.cum[refMonth] != null ? g.cum[refMonth] : g.total;
+        var prevSameM = (prevG && prevG.cum[refMonth] != null) ? prevG.cum[refMonth] : null;
+        var cumYoy = (prevSameM && prevSameM > 0) ? ((sameM / prevSameM - 1) * 100) : null;
+        var fullStr = g.maxMonth === 12 ? g.total.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : ("累計至 " + g.maxMonth + " 月");
+        return '<tr>' +
+          '<td class="num" style="font-weight:800;"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + g.color + ';margin-right:6px;"></span>' + g.year + '年</td>' +
+          '<td class="num muted">1–' + (g.cum[refMonth] != null ? refMonth : g.maxMonth) + '月</td>' +
+          '<td class="num" style="font-weight:800;color:' + (g.isLatest ? "#f8fafc" : "var(--text)") + ';">' + sameM.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '</td>' +
+          '<td class="num ' + (cumYoy != null ? chgClass(cumYoy) : "muted") + '" style="font-weight:700;">' + (cumYoy != null ? fmtSigned(cumYoy, "%") : "—") + '</td>' +
+          '<td class="num muted">' + fullStr + '</td>' +
+        '</tr>';
+      }).join("");
+      if (tbl) tbl.innerHTML = "<thead><tr><th>年度</th><th>同期區間</th><th>同期累計(億)</th><th>累計YoY</th><th>全年總營收(億)</th></tr></thead><tbody>" + rowsHtml + "</tbody>";
+    } else {
+      if (legEl) {
+        legEl.innerHTML =
+          '<span class="rev-leg-pill"><span class="rev-leg-line" style="background:rgba(167,139,250,0.85);"></span>單月營收(億)</span>' +
+          '<span class="rev-leg-pill"><span class="rev-leg-line" style="background:#f59e0b;"></span>單月 YoY(%)</span>';
+      }
+      // Compute running YTD cumulative for each month row
+      var cumLookup = {};
+      annual.forEach(function(g) {
+        Object.keys(g.cum).forEach(function(m) {
+          cumLookup[g.year + "-" + String(m).padStart(2, "0")] = g.cum[m];
+        });
+      });
+      var shownRev = rev.slice(0, state.revRange);
+      if (tblTitle) tblTitle.textContent = "近 " + shownRev.length + " 個月營收明細（億元）";
+      if (tbl) {
+        tbl.innerHTML = "<thead><tr><th>月份</th><th>單月(億)</th><th>當年累計(億)</th><th>YoY</th><th>MoM</th></tr></thead><tbody>" + shownRev.map(function(r) {
+          var cv = cumLookup[r.month];
+          return "<tr><td class='num'>" + r.month + "</td><td class='num' style='font-weight:700;'>" + (r.revenue != null ? r.revenue.toFixed(2) : "—") + "</td><td class='num muted'>" + (cv != null ? cv.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "—") + "</td><td class='num " + chgClass(r.yoy || 0) + "' style='font-weight:700;'>" + fmtSigned(r.yoy, "%") + "</td><td class='num " + chgClass(r.mom || 0) + "'>" + fmtSigned(r.mom, "%") + "</td></tr>";
+        }).join("") + "</tbody>";
+      }
+    }
+    drawRevChart(rev);
+  }
+
+  function drawRevChart(rev) {
+    var canvas = document.getElementById("revCanvas"); if (!canvas) return;
+    var cInfo = prepCanvas(canvas), ctx = cInfo.ctx, W = cInfo.w, H = cInfo.h;
+    ctx.fillStyle = "#0d1320"; ctx.fillRect(0, 0, W, H);
+    if (!rev || !rev.length) {
+      ctx.fillStyle = "#64748b"; ctx.font = "12px -apple-system, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("尚無月營收資料，請點上方「⟳ 補抓 5 年營收」", W / 2, H / 2);
+      return;
+    }
+
+    if (state.revMode === "cumulative") {
+      var annual = buildAnnualCumData(rev);
+      if (!annual.length) return;
+      var padL = 12, padR = 54, padT = 18, padB = 26, plotW = W - padL - padR, plotH = H - padT - padB;
+      var maxC = 1;
+      annual.forEach(function(g) { if (g.total > maxC) maxC = g.total; });
+      maxC *= 1.12;
+      var xOf = function(m) { return padL + ((m - 1) / 11) * plotW; };
+      var yOf = function(v) { return padT + (1 - v / maxC) * plotH; };
+
+      // Horizontal grid & right Y-axis labels (億元)
+      ctx.strokeStyle = "rgba(148,163,184,0.12)"; ctx.lineWidth = 1;
+      ctx.font = "9.5px ui-monospace, monospace"; ctx.fillStyle = "#64748b"; ctx.textAlign = "left";
+      for (var gi = 0; gi <= 4; gi++) {
+        var gv = maxC * (gi / 4), gy = Math.round(yOf(gv)) + 0.5;
+        ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W - padR, gy); ctx.stroke();
+        var lbl = gv >= 10000 ? (gv / 10000).toFixed(1) + "兆" : (gv >= 100 ? Math.round(gv).toLocaleString() : gv.toFixed(1));
+        ctx.fillText(lbl, W - padR + 4, gy + 3);
+      }
+      // X-axis 1月~12月
+      ctx.textAlign = "center"; ctx.fillStyle = "#94a3b8";
+      for (var mm = 1; mm <= 12; mm++) {
+        ctx.fillText(mm + "月", xOf(mm), H - 7);
+      }
+
+      // Draw older years first, latest year on top
+      var ordered = annual.slice().reverse();
+      ordered.forEach(function(g) {
+        ctx.save();
+        ctx.strokeStyle = g.color;
+        ctx.lineWidth = g.isLatest ? 2.8 : 1.75;
+        ctx.globalAlpha = g.isLatest ? 1.0 : 0.82;
+        ctx.beginPath();
+        var started = false, lastX = 0, lastY = 0;
+        for (var m = 1; m <= 12; m++) {
+          if (g.cum[m] == null) continue;
+          var px = xOf(m), py = yOf(g.cum[m]);
+          if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+          lastX = px; lastY = py;
+        }
+        ctx.stroke();
+        if (g.isLatest) {
+          for (var m2 = 1; m2 <= 12; m2++) {
+            if (g.cum[m2] == null) continue;
+            ctx.fillStyle = "#0d1320"; ctx.strokeStyle = g.color; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(xOf(m2), yOf(g.cum[m2]), 3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          }
+        } else if (started) {
+          ctx.fillStyle = g.color;
+          ctx.beginPath(); ctx.arc(lastX, lastY, 2.3, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      });
+
+      // Active month crosshair (1~12)
+      var selM = (state.revCrossIdx >= 1 && state.revCrossIdx <= 12) ? state.revCrossIdx : (annual[0].maxMonth || 12);
+      if (state.revCrossIdx >= 1 && state.revCrossIdx <= 12) {
+        var cx = xOf(selM);
+        ctx.save(); ctx.strokeStyle = "rgba(241,245,249,0.45)"; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + plotH); ctx.stroke(); ctx.restore();
+        annual.forEach(function(g) {
+          if (g.cum[selM] != null) {
+            ctx.fillStyle = g.color; ctx.beginPath(); ctx.arc(cx, yOf(g.cum[selM]), 4, 0, Math.PI * 2); ctx.fill();
+          }
+        });
+      }
+      var rParts = ['<span style="color:#f8fafc;font-weight:800;">1–' + selM + '月累計</span>'];
+      annual.forEach(function(g) {
+        if (g.cum[selM] != null) {
+          rParts.push('<span style="color:' + g.color + ';font-weight:' + (g.isLatest ? 800 : 700) + ';">' + g.year + ': ' + g.cum[selM].toLocaleString("en-US", { maximumFractionDigits: 1 }) + '億</span>');
+        }
+      });
+      var rd = document.getElementById("revReadout");
+      if (rd) rd.innerHTML = rParts.join(" ");
+      return;
+    }
+
+    // Monthly bar chart + YoY line overlay
+    var rows = rev.slice(0, state.revRange).reverse();
+    var padL2 = 10, padR2 = 46, padT2 = 20, padB2 = 24, plotW2 = W - padL2 - padR2, plotH2 = H - padT2 - padB2;
+    var maxR = 1, minYoy = -10, maxYoy = 10, hasYoy = false;
+    rows.forEach(function(r) {
+      if (r.revenue > maxR) maxR = r.revenue;
+      if (r.yoy != null) { hasYoy = true; if (r.yoy < minYoy) minYoy = r.yoy; if (r.yoy > maxYoy) maxYoy = r.yoy; }
+    });
+    maxR *= 1.15;
+    var ySpan = Math.max(20, maxYoy - minYoy);
+    minYoy -= ySpan * 0.12; maxYoy += ySpan * 0.12;
+    var slot = plotW2 / rows.length;
+    var xOfM = function(i) { return padL2 + (i + 0.5) * slot; };
+    var yOfR = function(v) { return padT2 + (1 - v / maxR) * plotH2; };
+    var yOfYoy = function(v) { return padT2 + (1 - (v - minYoy) / (maxYoy - minYoy)) * plotH2; };
+
+    ctx.strokeStyle = "rgba(148,163,184,0.12)"; ctx.lineWidth = 1;
+    ctx.font = "9.5px ui-monospace, monospace"; ctx.fillStyle = "#64748b"; ctx.textAlign = "left";
+    for (var g2 = 0; g2 <= 3; g2++) {
+      var gv2 = maxR * (g2 / 3), gy2 = Math.round(yOfR(gv2)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(padL2, gy2); ctx.lineTo(W - padR2, gy2); ctx.stroke();
+      ctx.fillText(gv2 >= 100 ? Math.round(gv2).toLocaleString() : gv2.toFixed(1), W - padR2 + 4, gy2 + 3);
+    }
+
+    var bw = Math.max(2, Math.min(22, slot * 0.58));
+    ctx.textAlign = "center";
+    var tickStep = Math.max(1, Math.ceil(rows.length / 6));
+    rows.forEach(function(r, i) {
+      var cx = xOfM(i), bh = Math.max(2, (r.revenue / maxR) * plotH2);
+      var isSel = (state.revCrossIdx === i);
+      ctx.fillStyle = isSel ? "rgba(56,189,248,0.88)" : "rgba(167,139,250,0.58)";
+      ctx.fillRect(cx - bw / 2, padT2 + plotH2 - bh, bw, bh);
+      if (i % tickStep === 0 || i === rows.length - 1) {
+        ctx.fillStyle = "#64748b";
+        ctx.fillText(rows.length > 24 ? r.month.slice(2) : r.month.slice(2), cx, H - 7);
+      }
+    });
+
+    if (hasYoy) {
+      ctx.save(); ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1.6; ctx.beginPath(); var stY = false;
+      rows.forEach(function(r, i) {
+        if (r.yoy == null) return;
+        var px = xOfM(i), py = yOfYoy(r.yoy);
+        if (!stY) { ctx.moveTo(px, py); stY = true; } else ctx.lineTo(px, py);
+      });
+      ctx.stroke(); ctx.restore();
+    }
+
+    var activeI = (state.revCrossIdx >= 0 && state.revCrossIdx < rows.length) ? state.revCrossIdx : (rows.length - 1);
+    if (state.revCrossIdx >= 0 && state.revCrossIdx < rows.length) {
+      var cxA = xOfM(activeI);
+      ctx.save(); ctx.strokeStyle = "rgba(241,245,249,0.45)"; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(cxA, padT2); ctx.lineTo(cxA, padT2 + plotH2); ctx.stroke(); ctx.restore();
+    }
+    var ar = rows[activeI];
+    var rd2 = document.getElementById("revReadout");
+    if (rd2 && ar) {
+      rd2.innerHTML = '<span>' + ar.month + '</span><span>單月 <strong>' + (ar.revenue != null ? ar.revenue.toFixed(2) + '億' : '—') + '</strong></span><span class="' + chgClass(ar.yoy || 0) + '" style="font-weight:800;">YoY ' + fmtSigned(ar.yoy, "%") + '</span><span class="' + chgClass(ar.mom || 0) + '">MoM ' + fmtSigned(ar.mom, "%") + '</span>';
+    }
   }
 
   // ====== Modal Render ======
@@ -4374,12 +5234,10 @@ tr:last-child td { border-bottom: none; }
       document.getElementById("instTable").innerHTML = "<thead><tr><th>日期</th><th>外資</th><th>投信</th><th>自營</th><th>合計</th></tr></thead><tbody>" + det.inst.map(function(r) {
         return "<tr><td class='num'>" + r.date.slice(5) + "</td><td class='num " + chgClass(r.foreign) + "'>" + fmtSignedLots(r.foreign) + "</td><td class='num " + chgClass(r.trust) + "'>" + fmtSignedLots(r.trust) + "</td><td class='num " + chgClass(r.dealer) + "'>" + fmtSignedLots(r.dealer) + "</td><td class='num " + chgClass(r.total) + "' style='font-weight:700;'>" + fmtSignedLots(r.total) + "</td></tr>";
       }).join("") + "</tbody>";
-      document.getElementById("finTable").innerHTML = "<thead><tr><th>季度</th><th>營收(億)</th><th>毛利率</th><th>營益率</th><th>EPS</th></tr></thead><tbody>" + det.fin.map(function(r) {
-        return "<tr><td class='num'>" + r.quarter + "</td><td class='num'>" + (r.revenue != null ? r.revenue.toFixed(1) : "—") + "</td><td class='num'>" + (r.grossMargin != null ? r.grossMargin.toFixed(1) + "%" : "—") + "</td><td class='num'>" + (r.opMargin != null ? r.opMargin.toFixed(1) + "%" : "—") + "</td><td class='num' style='font-weight:700;color:var(--accent);'>" + (r.eps != null ? r.eps.toFixed(2) : "—") + "</td></tr>";
-      }).join("") + "</tbody>";
-      document.getElementById("revTable").innerHTML = "<thead><tr><th>月份</th><th>營收(億)</th><th>YoY</th><th>MoM</th></tr></thead><tbody>" + det.rev.map(function(r) {
-        return "<tr><td class='num'>" + r.month + "</td><td class='num'>" + (r.revenue != null ? r.revenue.toFixed(2) : "—") + "</td><td class='num " + chgClass(r.yoy || 0) + "' style='font-weight:700;'>" + fmtSigned(r.yoy, "%") + "</td><td class='num " + chgClass(r.mom || 0) + "'>" + fmtSigned(r.mom, "%") + "</td></tr>";
-      }).join("") + "</tbody>";
+      state.finCrossIdx = -1;
+      renderFinSection(det.fin);
+      state.revCrossIdx = -1;
+      renderRevSection(det.rev);
     }
 
     renderBbDiag(market, s, det.ohlc);
@@ -4396,8 +5254,8 @@ tr:last-child td { border-bottom: none; }
     if (state.modalTab === "tech") drawKlineChart();
     else if (state.modalTab === "usdata") drawUsRetChart(det.metrics || {});
     else if (state.modalTab === "inst") drawInstChart(det.inst);
-    else if (state.modalTab === "fin") drawFinChart(det.fin);
-    else if (state.modalTab === "rev") drawRevChart(det.rev);
+    else if (state.modalTab === "fin") renderFinSection(det.fin);
+    else if (state.modalTab === "rev") renderRevSection(det.rev);
   }
 
   // ====== Event Listeners ======
@@ -4419,8 +5277,9 @@ tr:last-child td { border-bottom: none; }
       if (state.twseFallback) return tryTwseFallback().then(function(h) { msgs.push("TWSE " + h + " 檔"); }).catch(function() {});
     });
     var pTwAll = loadTwAllJson(5500).then(function(c) { msgs.push("全市場 " + c + " 檔"); }).catch(function() {});
+    var pTwFin = loadTwFinJson(6000).then(function(c) { msgs.push("財報 " + c + " 家"); }).catch(function() {});
     var pUs = loadUsJson(4500).then(function(c) { msgs.push("美股 " + c + " 檔"); }).catch(function() {});
-    Promise.all([pTw, pTwAll, pUs]).then(function() {
+    Promise.all([pTw, pTwAll, pTwFin, pUs]).then(function() {
       renderAll();
       if (msgs.length) showToast("已更新：" + msgs.join(" / "), "ok");
       else showToast("尚未偵測到 data.json / us_data.json，維持目前資料", "err");
@@ -4490,8 +5349,108 @@ tr:last-child td { border-bottom: none; }
       state.modalTab = t.dataset.mtab;
       document.querySelectorAll(".mtab").forEach(function(x) { x.classList.toggle("active", x === t); });
       document.querySelectorAll(".mpanel").forEach(function(p) { p.classList.toggle("active", p.id === "mp-" + state.modalTab); });
+      if (state.modalTab === "fin" && state.modalMarket === "tw" && state.modalCode) {
+        var detF = getDetailData("tw", state.modalCode);
+        var stF = getTwStock(state.modalCode);
+        if (detF && stF && !stF.isEtf && stF._src !== "demo" && (!detF.fin || detF.fin.length < 8) && !state.finAutoFetched[state.modalCode]) {
+          state.finAutoFetched[state.modalCode] = true;
+          fetchSingleStockFin5y(state.modalCode, true);
+        }
+      }
+      if (state.modalTab === "rev" && state.modalMarket === "tw" && state.modalCode) {
+        var detR = getDetailData("tw", state.modalCode);
+        var stR = getTwStock(state.modalCode);
+        if (detR && stR && stR._src !== "demo" && (!detR.rev || detR.rev.length < 24) && !state.revAutoFetched[state.modalCode]) {
+          state.revAutoFetched[state.modalCode] = true;
+          fetchSingleStockRev5y(state.modalCode, true);
+        }
+      }
       requestAnimationFrame(drawActiveModalChart);
     });
+  });
+
+
+  // 5-Year Financials mode / metric / range / fetch / crosshair handlers
+  document.getElementById("finModeQuarterly").addEventListener("click", function() {
+    state.finMode = "quarterly"; state.finCrossIdx = -1;
+    if (state.modalCode) { var d = getDetailData("tw", state.modalCode); if (d) renderFinSection(d.fin); }
+  });
+  document.getElementById("finModeAnnual").addEventListener("click", function() {
+    state.finMode = "annual"; state.finCrossIdx = -1;
+    if (state.modalCode) { var d = getDetailData("tw", state.modalCode); if (d) renderFinSection(d.fin); }
+  });
+  document.getElementById("finMetricBtns").addEventListener("click", function(e) {
+    var b = e.target.closest("[data-fin-metric]"); if (!b) return;
+    state.finMetric = b.dataset.finMetric; state.finCrossIdx = -1;
+    if (state.modalCode) { var d = getDetailData("tw", state.modalCode); if (d) renderFinSection(d.fin); }
+  });
+  document.getElementById("finRangeBtns").addEventListener("click", function(e) {
+    var b = e.target.closest("[data-fin-range]"); if (!b) return;
+    state.finRange = Number(b.dataset.finRange); state.finCrossIdx = -1;
+    if (state.modalCode) { var d = getDetailData("tw", state.modalCode); if (d) renderFinSection(d.fin); }
+  });
+  document.getElementById("btnFetchFin5y").addEventListener("click", function() {
+    if (state.modalCode && state.modalMarket === "tw") fetchSingleStockFin5y(state.modalCode, false);
+  });
+  var fCanvas = document.getElementById("finCanvas");
+  function handleFinCross(clientX) {
+    if (!state.modalCode || state.modalMarket !== "tw") return;
+    var det = getDetailData("tw", state.modalCode); if (!det || !det.fin || !det.fin.length) return;
+    var rows = getActiveFinRows(det.fin); if (!rows.length) return;
+    var rect = fCanvas.getBoundingClientRect(), relX = clientX - rect.left - 10, plotW = rect.width - 58;
+    if (relX < 0 || relX > plotW) return;
+    var idx = Math.max(0, Math.min(rows.length - 1, Math.floor(relX / plotW * rows.length)));
+    if (idx !== state.finCrossIdx) { state.finCrossIdx = idx; drawFinChart(det.fin); }
+  }
+  fCanvas.addEventListener("mousemove", function(e) { handleFinCross(e.clientX); });
+  fCanvas.addEventListener("touchmove", function(e) { if (e.touches && e.touches.length) handleFinCross(e.touches[0].clientX); }, { passive: true });
+  fCanvas.addEventListener("touchstart", function(e) { if (e.touches && e.touches.length) handleFinCross(e.touches[0].clientX); }, { passive: true });
+  fCanvas.addEventListener("mouseleave", function() {
+    state.finCrossIdx = -1;
+    if (state.modalCode && state.modalMarket === "tw") { var d = getDetailData("tw", state.modalCode); if (d) drawFinChart(d.fin); }
+  });
+
+  // Revenue mode / range / 5Y fetch / crosshair handlers
+  document.getElementById("revModeMonthly").addEventListener("click", function() {
+    state.revMode = "monthly"; state.revCrossIdx = -1;
+    if (state.modalCode) { var d = getDetailData("tw", state.modalCode); if (d) renderRevSection(d.rev); }
+  });
+  document.getElementById("revModeCum").addEventListener("click", function() {
+    state.revMode = "cumulative"; state.revCrossIdx = -1;
+    if (state.modalCode) { var d = getDetailData("tw", state.modalCode); if (d) renderRevSection(d.rev); }
+  });
+  document.getElementById("revRangeBtns").addEventListener("click", function(e) {
+    var b = e.target.closest("[data-rev-range]"); if (!b) return;
+    state.revRange = Number(b.dataset.revRange); state.revCrossIdx = -1;
+    document.querySelectorAll("#revRangeBtns .chip").forEach(function(c) { c.classList.toggle("active", c === b); });
+    if (state.modalCode) { var d = getDetailData("tw", state.modalCode); if (d) renderRevSection(d.rev); }
+  });
+  document.getElementById("btnFetchRev5y").addEventListener("click", function() {
+    if (state.modalCode && state.modalMarket === "tw") fetchSingleStockRev5y(state.modalCode, false);
+  });
+  var rCanvas = document.getElementById("revCanvas");
+  function handleRevCross(clientX) {
+    if (!state.modalCode || state.modalMarket !== "tw") return;
+    var det = getDetailData("tw", state.modalCode); if (!det || !det.rev || !det.rev.length) return;
+    var rect = rCanvas.getBoundingClientRect();
+    if (state.revMode === "cumulative") {
+      var relX = clientX - rect.left - 12, plotW = rect.width - 66;
+      if (relX < 0 || relX > plotW) return;
+      var m = Math.max(1, Math.min(12, Math.round(relX / plotW * 11) + 1));
+      if (m !== state.revCrossIdx) { state.revCrossIdx = m; drawRevChart(det.rev); }
+    } else {
+      var rows = det.rev.slice(0, state.revRange), relX2 = clientX - rect.left - 10, plotW2 = rect.width - 56;
+      if (relX2 < 0 || relX2 > plotW2 || !rows.length) return;
+      var idx = Math.max(0, Math.min(rows.length - 1, Math.floor(relX2 / plotW2 * rows.length)));
+      if (idx !== state.revCrossIdx) { state.revCrossIdx = idx; drawRevChart(det.rev); }
+    }
+  }
+  rCanvas.addEventListener("mousemove", function(e) { handleRevCross(e.clientX); });
+  rCanvas.addEventListener("touchmove", function(e) { if (e.touches && e.touches.length) handleRevCross(e.touches[0].clientX); }, { passive: true });
+  rCanvas.addEventListener("touchstart", function(e) { if (e.touches && e.touches.length) handleRevCross(e.touches[0].clientX); }, { passive: true });
+  rCanvas.addEventListener("mouseleave", function() {
+    state.revCrossIdx = -1;
+    if (state.modalCode && state.modalMarket === "tw") { var d = getDetailData("tw", state.modalCode); if (d) drawRevChart(d.rev); }
   });
   document.getElementById("rangeBtns").addEventListener("click", function(e) { var b = e.target.closest("[data-range]"); if (!b) return; state.chartRange = Number(b.dataset.range); state.crossIdx = -1; document.querySelectorAll("#rangeBtns .chip").forEach(function(c) { c.classList.toggle("active", c === b); }); drawKlineChart(); });
   document.getElementById("maToggles").addEventListener("click", function(e) { var b = e.target.closest("[data-ma]"); if (!b) return; var n = Number(b.dataset.ma); state.maOn[n] = !state.maOn[n]; b.classList.toggle("on", state.maOn[n]); drawKlineChart(); });
@@ -4540,7 +5499,8 @@ tr:last-child td { border-bottom: none; }
     state.jsonUrl = document.getElementById("inpJsonUrl").value.trim() || "./data.json";
     state.usJsonUrl = document.getElementById("inpUsJsonUrl").value.trim() || "./us_data.json";
     state.twAllJsonUrl = document.getElementById("inpTwAllJsonUrl").value.trim() || "./tw_all_data.json";
-    safeSet("twa_json_url", state.jsonUrl); safeSet("twa_us_json_url", state.usJsonUrl); safeSet("twa_tw_all_json_url", state.twAllJsonUrl);
+    state.twFinJsonUrl = document.getElementById("inpTwFinJsonUrl").value.trim() || "./tw_fin_data.json";
+    safeSet("twa_json_url", state.jsonUrl); safeSet("twa_us_json_url", state.usJsonUrl); safeSet("twa_tw_all_json_url", state.twAllJsonUrl); safeSet("twa_tw_fin_json_url", state.twFinJsonUrl);
     document.getElementById("btnRefresh").click();
   });
   document.getElementById("btnImportTwJson").addEventListener("click", function() { document.getElementById("fileImportTw").click(); });
@@ -4557,7 +5517,7 @@ tr:last-child td { border-bottom: none; }
     r.onload = function(ev) { try { var c = applyUsPayload(JSON.parse(String(ev.target.result)), "local_json"); renderAll(); showToast("已匯入美股 " + c + " 檔", "ok"); } catch (err) { showToast("解析失敗：" + err.message, "err"); } e.target.value = ""; };
     r.readAsText(f, "utf-8");
   });
-  document.getElementById("btnResetDemo").addEventListener("click", function() { buildDemoTw(); buildDemoTwAll(); buildDemoUs(); renderAll(); showToast("已重置為內建台美股範例", "ok"); });
+  document.getElementById("btnResetDemo").addEventListener("click", function() { state.twFinMap = {}; state.twFinMode = "demo"; state.twFinMeta = null; buildDemoTw(); buildDemoTwAll(); buildDemoUs(); renderAll(); showToast("已重置為內建台美股範例", "ok"); });
   document.getElementById("btnSaveApiCfg").addEventListener("click", function() {
     state.twseFallback = document.getElementById("chkTwseFallback").checked;
     state.proxyMode = document.getElementById("selProxy").value;
@@ -4570,8 +5530,9 @@ tr:last-child td { border-bottom: none; }
     var res = [];
     var p1 = fetchWithTimeout((state.jsonUrl || "./data.json") + "?t=" + Date.now(), 3000).then(function(r) { return r.json().then(function(j) { res.push("🟢 data.json：成功 (日 " + (j.date || "?") + ")"); }); }).catch(function(e) { res.push("⚪ data.json：" + e.message); });
     var p2 = fetchWithTimeout((state.twAllJsonUrl || "./tw_all_data.json") + "?t=" + Date.now(), 3500).then(function(r) { return r.json().then(function(j) { res.push("🟢 tw_all_data.json：成功 (" + Object.keys(j.stocks || {}).length + " 檔)"); }); }).catch(function(e) { res.push("⚪ tw_all_data.json：" + e.message); });
-    var p3 = fetchWithTimeout((state.usJsonUrl || "./us_data.json") + "?t=" + Date.now(), 3000).then(function(r) { return r.json().then(function(j) { res.push("🟢 us_data.json：成功 (" + Object.keys(j.stocks || {}).length + " 檔)"); }); }).catch(function(e) { res.push("⚪ us_data.json：" + e.message); });
-    Promise.all([p1, p2, p3]).then(function() { out.innerHTML = res.join("<br>"); });
+    var p3 = fetchWithTimeout((state.twFinJsonUrl || "./tw_fin_data.json") + "?t=" + Date.now(), 4000).then(function(r) { return r.json().then(function(j) { res.push("🟢 tw_fin_data.json：成功 (" + Object.keys(j.stocks || {}).length + " 家近5年財報)"); }); }).catch(function(e) { res.push("⚪ tw_fin_data.json：" + e.message); });
+    var p4 = fetchWithTimeout((state.usJsonUrl || "./us_data.json") + "?t=" + Date.now(), 3000).then(function(r) { return r.json().then(function(j) { res.push("🟢 us_data.json：成功 (" + Object.keys(j.stocks || {}).length + " 檔)"); }); }).catch(function(e) { res.push("⚪ us_data.json：" + e.message); });
+    Promise.all([p1, p2, p3, p4]).then(function() { out.innerHTML = res.join("<br>"); });
   });
 
   function applyColor(sc) {
@@ -5888,13 +6849,21 @@ tr:last-child td { border-bottom: none; }
     var c = e.target.closest("[data-open-tw]"); if (c) populateModal("tw", c.dataset.openTw);
   });
 
-  // Settings wiring for tw_all_data.json
+  // Settings wiring for tw_all_data.json & tw_fin_data.json
   document.getElementById("inpTwAllJsonUrl").value = state.twAllJsonUrl;
+  document.getElementById("inpTwFinJsonUrl").value = state.twFinJsonUrl;
   document.getElementById("btnImportTwAllJson").addEventListener("click", function() { document.getElementById("fileImportTwAll").click(); });
   document.getElementById("fileImportTwAll").addEventListener("change", function(e) {
     var f = e.target.files && e.target.files[0]; if (!f) return;
     var r = new FileReader();
     r.onload = function(ev) { try { var c = applyTwAllPayload(JSON.parse(String(ev.target.result)), "local_json"); renderAll(); showToast("已匯入台股全市場 " + c + " 檔", "ok"); } catch (err) { showToast("解析失敗：" + err.message, "err"); } e.target.value = ""; };
+    r.readAsText(f, "utf-8");
+  });
+  document.getElementById("btnImportTwFinJson").addEventListener("click", function() { document.getElementById("fileImportTwFin").click(); });
+  document.getElementById("fileImportTwFin").addEventListener("change", function(e) {
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function(ev) { try { var c = applyTwFinPayload(JSON.parse(String(ev.target.result)), "local_json"); renderAll(); showToast("已匯入 " + c + " 家近 5 年財報", "ok"); } catch (err) { showToast("解析失敗：" + err.message, "err"); } e.target.value = ""; };
     r.readAsText(f, "utf-8");
   });
 
@@ -5904,10 +6873,11 @@ tr:last-child td { border-bottom: none; }
   buildDemoTwAll();
   buildDemoUs();
   renderAll();
-  // Non-blocking concurrent load of ./data.json, ./tw_all_data.json & ./us_data.json
+  // Non-blocking concurrent load of ./data.json, ./tw_all_data.json, ./tw_fin_data.json & ./us_data.json
   Promise.all([
     loadTwJson(2500).catch(function() {}),
     loadTwAllJson(4000).catch(function() {}),
+    loadTwFinJson(6000).catch(function() {}),
     loadUsJson(3000).catch(function() {})
   ]).then(function() { renderAll(); });
 })();
