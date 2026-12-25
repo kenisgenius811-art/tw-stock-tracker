@@ -4,11 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       algo:
-        description: '演算法版本 (opt=優化版 / orig=原版對照)'
+        description: '主報告明細版本 (跑一次會同時對決 orig/opt/sepa 三代)'
         required: false
-        default: 'opt'
+        default: 'sepa'
         type: choice
         options:
+          - sepa
           - opt
           - orig
       start_date:
@@ -31,15 +32,20 @@ on:
         required: false
         default: '7'
         type: string
+      min_rs:
+        description: 'SEPA 版最低 RS 強度 (預設 80，即全市場前 20%)'
+        required: false
+        default: '80'
+        type: string
+      max_dry_up:
+        description: 'SEPA 版突破前量縮比上限 (預設 0.95)'
+        required: false
+        default: '0.95'
+        type: string
       max_daily:
-        description: '單日過熱警戒家數 (預設 10，設 0 不過濾)'
+        description: '單日過熱警戒家數 (預設 10，設 0 不標記)'
         required: false
         default: '10'
-        type: string
-      min_vol:
-        description: '突破日最低成交張數 (預設 300)'
-        required: false
-        default: '300'
         type: string
 
 permissions:
@@ -60,20 +66,21 @@ jobs:
       - name: Install dependencies
         run: pip install requests
 
-      - name: Run VCP H2 Optimized Scan & +20% TP Backtest
+      - name: Run VCP v3.0 3-Way Benchmark & +20% TP Backtest
         run: |
           END_ARG=""
           if [ -n "${{ inputs.end_date }}" ]; then
             END_ARG="--end ${{ inputs.end_date }}"
           fi
           python scan_vcp_h2.py \
-            --algo "${{ inputs.algo || 'opt' }}" \
+            --algo "${{ inputs.algo || 'sepa' }}" \
             --start "${{ inputs.start_date || '2026-07-01' }}" \
             $END_ARG \
             --tp "${{ inputs.tp_pct || '20' }}" \
             --sl "${{ inputs.sl_pct || '7' }}" \
-            --max-daily "${{ inputs.max_daily || '10' }}" \
-            --min-vol "${{ inputs.min_vol || '300' }}"
+            --min-rs "${{ inputs.min_rs || '80' }}" \
+            --max-dry-up "${{ inputs.max_dry_up || '0.95' }}" \
+            --max-daily "${{ inputs.max_daily || '10' }}"
 
       - name: Commit scan results
         run: |
@@ -82,5 +89,5 @@ jobs:
           for f in vcp_breakouts_h2.csv vcp_breakouts_h2.md; do
             [ -f "$f" ] && git add "$f"
           done
-          git diff --staged --quiet || git commit -m "chore: VCP ${{ inputs.algo || 'opt' }} backtest TP+${{ inputs.tp_pct || '20' }}% SL-${{ inputs.sl_pct || '7' }}%"
+          git diff --staged --quiet || git commit -m "chore: VCP v3.0 3-way backtest (${{ inputs.algo || 'sepa' }} TP+${{ inputs.tp_pct || '20' }}%)"
           git push
