@@ -1,25 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-TW-Alpha 台股 VCP 突破 v3.0 SEPA 精選優化版回溯與三代演算法對決回測腳本 (scan_vcp_h2.py)
+TW-Alpha 台股 VCP 突破 v4.0：三年多空循環與真實複利投報率回測引擎 (scan_vcp_h2.py)
 
-v3.0 核心升級（跑一次自動產出三代演算法正面對決 + 停利敏感度測試）：
-  1. 新增三道正統 SEPA 關鍵濾網（零未來函數 / Zero Look-Ahead Bias）：
-     - 大盤多空開關：先抓加權指數 (^TWII，備援 0050.TW) 2 年日 K，僅在「大盤收盤 >= 20MA」時允許新突破進場，避開系統性派發
-     - 跨市場當日 RS 相對強度 >= 80：於每個交易日即時計算全上市櫃 IBD 加權相對強度百分位 (1~99)，剔除牛皮股與弱勢股
-     - 右側整理量縮窒息 (Volume Dry-Up)：突破前 4 日均量 <= 50 日均量 × 0.95，確保洗盤乾淨後再放量突破
-
-  2. 一鍵同場對決三代演算法（同一份日 K 記憶體內並行回測）：
-     - [原版 Orig]      ：現行 App 預設 (量比≥1.3x / 無追高上限 / 無量縮 / 無 RS / 無大盤濾網)
-     - [技術優化 v2.0]  ：量比≥2.0x ＋ 距樞紐≤8% ＋ 紅K收前40% ＋ T1≤25% ＋ ≤3段
-     - [SEPA 精選 v3.0] ：v2.0 全部條件 ＋ 右側量縮窒息 ＋ RS≥80 ＋ 大盤站上月線
-
-  3. 逐日路徑出場模擬（四策略＋停利敏感度測試）：
-     - 固定 +20% 停利 / -7% 硬停損（同日觸及保守先判停損，跳空開低以開盤價成交）
-     - +20% 賣半倉＋剩餘保本沿 20MA 移動停利 / -7% 硬停損
-     - 純 20MA 移動停利 / -7% 硬停損
-     - 買進持有至今 (Buy & Hold)
-     - 額外加測 SEPA 精選版在 +15% / +20% / +25% / +30% 四種固定停利門檻下的勝率與獲利因子 (PF)
+v4.0 核心升級：
+  1. 抓取完整 5 年日 K（range=5y，約 1,200 根），支援完整回測近 3 年（預設 2024-01-01 起）
+     且在 2024-01-01 首日即具備完整 252 日歷史資料（零未來函數計算 MA200、52 週位階與跨市場 RS）。
+  2. 真實複利資金曲線與 3 年總投報率模擬（Portfolio Compounding Simulator）：
+     - 假設期初本金 100 萬，預設最多同時持有 5 檔（每檔投入 1/5 總淨值），同日多檔訊號依 RS 強度優先排序
+     - 扣除真實台股交易成本（預設來回 0.585%：買進 0.1425%＋賣出 0.1425%＋證交稅 0.30%）
+     - 逐日依各持股收盤價結算帳面淨值（Mark-to-Market），精準算出「3 年總投報率 (ROI)」、「年化報酬率 (CAGR)」、「最大回撤 (MDD)」
+     - 自動抓取台股加權指數 (^TWII) 與元大台灣 50 (0050.TW 含息還原價) 同期間報酬與最大回撤作為基準對照
+  3. 逐年與半年度績效拆解（2024 / 2025 / 2026H1 / 2026H2），直接驗證多頭年 vs. 修正期的表現差異。
+  4. 一次執行同場對決三代演算法（原版 v1.0 / 技術優化 v2.0 / SEPA 精選 v3.0）與多種出場策略。
 """
 
 import argparse
@@ -236,7 +229,6 @@ def analyze_vcp(ohlc: List[dict], params: dict) -> dict:
     avg_vol50 = vma50[-1] or (sum(vols[-min(n, 20):]) / min(n, 20))
     vol_ratio = (vols[-1] / avg_vol50) if avg_vol50 > 0 else 1.0
 
-    # 右側整理量縮比：突破前 4 個交易日均量 / 50 日均量
     rec_slice = vols[-5:-1] if n >= 6 else vols[-1:]
     recent_vol = sum(rec_slice) / max(1, len(rec_slice))
     dry_up_ratio = (recent_vol / avg_vol50) if avg_vol50 > 0 else 1.0
@@ -289,11 +281,7 @@ def compute_cross_sectional_rs(
     warmup_date: str,
     end_date: str,
 ) -> Dict[str, Dict[str, int]]:
-    """
-    計算每日無未來函數的跨市場 IBD 加權 RS 相對強度百分位 (1~99)。
-    公式：0.40 * 3M報酬 + 0.20 * 6M報酬 + 0.20 * 9M報酬 + 0.20 * 12M報酬（不足區間自動依權重歸一化）。
-    回傳：{code: {date: rs_rank_1_to_99}}
-    """
+    """計算每日無未來函數的跨市場 IBD 加權 RS 相對強度百分位 (1~99)。"""
     date_scores: Dict[str, List[Tuple[float, str]]] = {}
 
     for code, (_, _, bars) in bars_map.items():
@@ -334,10 +322,7 @@ def compute_cross_sectional_rs(
 
 
 def build_market_regime(taiex_bars: List[dict]) -> Dict[str, dict]:
-    """
-    計算台股加權指數每日多空濾網：
-      bull = (收盤 >= 20MA)
-    """
+    """計算大盤每日多空狀態（收盤 >= 20MA）。"""
     if len(taiex_bars) < 25:
         return {}
     closes = [b["close"] for b in taiex_bars]
@@ -395,41 +380,37 @@ def simulate_exits(
     tp_pct: float = 20.0,
     sl_pct: float = 7.0,
 ) -> dict:
-    """
-    真實逐日路徑出場回測：
-      - 策略 A: 固定 +tp_pct% 停利 / -sl_pct% 停損（另計算 +15% / +20% / +25% / +30% 敏感度）
-      - 策略 B: +tp_pct% 賣半倉＋剩餘保本沿 20MA 移動停利 / -sl_pct% 停損
-      - 策略 C: 純 20MA 移動停利（進場滿 3 日起收盤跌破 20MA 出場）/ -sl_pct% 停損
-      - 策略 D: 買進持有至今
-    """
+    """真實逐日路徑出場回測，同時保留每套策略的精確出場日期與價格，以供複利資金曲線使用。"""
     n = len(ohlc)
     entry_px = ohlc[entry_idx]["close"]
     latest_px = ohlc[-1]["close"]
+    latest_date = ohlc[-1]["date"]
 
     tp_px = entry_px * (1.0 + tp_pct / 100.0)
     sl_px = entry_px * (1.0 - sl_pct / 100.0)
 
     a_exit_date, a_exit_px, a_reason, a_days, a_ret = simulate_fixed_tp_sl(ohlc, entry_idx, tp_pct, sl_pct)
-    _, _, _, _, ret_tp15 = simulate_fixed_tp_sl(ohlc, entry_idx, 15.0, sl_pct)
-    _, _, _, _, ret_tp20 = simulate_fixed_tp_sl(ohlc, entry_idx, 20.0, sl_pct)
-    _, _, _, _, ret_tp25 = simulate_fixed_tp_sl(ohlc, entry_idx, 25.0, sl_pct)
-    _, _, _, _, ret_tp30 = simulate_fixed_tp_sl(ohlc, entry_idx, 30.0, sl_pct)
+    tp15_dt, _, _, _, ret_tp15 = simulate_fixed_tp_sl(ohlc, entry_idx, 15.0, sl_pct)
+    tp20_dt, _, _, _, ret_tp20 = simulate_fixed_tp_sl(ohlc, entry_idx, 20.0, sl_pct)
+    tp25_dt, _, _, _, ret_tp25 = simulate_fixed_tp_sl(ohlc, entry_idx, 25.0, sl_pct)
+    tp30_dt, _, _, _, ret_tp30 = simulate_fixed_tp_sl(ohlc, entry_idx, 30.0, sl_pct)
 
     # 策略 B：+TP 賣半倉 + 剩餘保本沿 20MA
     half_taken = False
     half_ret = 0.0
     rem_ret = round((latest_px / entry_px - 1.0) * 100.0, 2) if entry_px > 0 else 0.0
     b_reason = "持有中"
+    b_exit_date = latest_date
     for j in range(entry_idx + 1, n):
         b = ohlc[j]
         if not half_taken:
             if b["open"] <= sl_px:
                 rem_ret = round((b["open"] / entry_px - 1.0) * 100.0, 2)
-                b_reason = "全數跳空停損"
+                b_reason, b_exit_date = "全數跳空停損", b["date"]
                 break
             if b["low"] <= sl_px:
                 rem_ret = -sl_pct
-                b_reason = "全數停損"
+                b_reason, b_exit_date = "全數停損", b["date"]
                 break
             if b["open"] >= tp_px or b["high"] >= tp_px:
                 fill_tp = b["open"] if b["open"] >= tp_px else tp_px
@@ -439,31 +420,32 @@ def simulate_exits(
         else:
             if b["open"] <= entry_px:
                 rem_ret = round((b["open"] / entry_px - 1.0) * 100.0, 2)
-                b_reason = "半倉停利＋半倉保本出"
+                b_reason, b_exit_date = "半倉停利＋半倉保本出", b["date"]
                 break
             if b["low"] <= entry_px:
                 rem_ret = 0.0
-                b_reason = "半倉停利＋半倉保本出"
+                b_reason, b_exit_date = "半倉停利＋半倉保本出", b["date"]
                 break
             if ma20[j] is not None and b["close"] < ma20[j]:
                 rem_ret = round((b["close"] / entry_px - 1.0) * 100.0, 2)
-                b_reason = "半倉停利＋半倉破20MA"
+                b_reason, b_exit_date = "半倉停利＋半倉破20MA", b["date"]
                 break
     b_ret = round((half_ret + rem_ret) / 2.0, 2) if half_taken else round(rem_ret, 2)
 
     # 策略 C：純 20MA 移動停利 / -SL
     c_exit_px = latest_px
     c_reason = "持有中"
+    c_exit_date = latest_date
     for j in range(entry_idx + 1, n):
         b = ohlc[j]
         if b["open"] <= sl_px:
-            c_exit_px, c_reason = b["open"], "跳空停損"
+            c_exit_px, c_reason, c_exit_date = b["open"], "跳空停損", b["date"]
             break
         if b["low"] <= sl_px:
-            c_exit_px, c_reason = sl_px, "觸及停損"
+            c_exit_px, c_reason, c_exit_date = sl_px, "觸及停損", b["date"]
             break
         if (j - entry_idx) >= 3 and ma20[j] is not None and b["close"] < ma20[j]:
-            c_exit_px, c_reason = b["close"], "破20MA出場"
+            c_exit_px, c_reason, c_exit_date = b["close"], "破20MA出場", b["date"]
             break
     c_ret = round((c_exit_px / entry_px - 1.0) * 100.0, 2) if entry_px > 0 else 0.0
 
@@ -478,14 +460,12 @@ def simulate_exits(
         "tpReason": a_reason,
         "tpHoldDays": a_days,
         "tpRetPct": a_ret,
-        "tp15RetPct": ret_tp15,
-        "tp20RetPct": ret_tp20,
-        "tp25RetPct": ret_tp25,
-        "tp30RetPct": ret_tp30,
-        "halfRetPct": b_ret,
-        "halfReason": b_reason,
-        "ma20RetPct": c_ret,
-        "ma20Reason": c_reason,
+        "tp15ExitDate": tp15_dt, "tp15RetPct": ret_tp15,
+        "tp20ExitDate": tp20_dt, "tp20RetPct": ret_tp20,
+        "tp25ExitDate": tp25_dt, "tp25RetPct": ret_tp25,
+        "tp30ExitDate": tp30_dt, "tp30RetPct": ret_tp30,
+        "halfExitDate": b_exit_date, "halfRetPct": b_ret, "halfReason": b_reason,
+        "ma20ExitDate": c_exit_date, "ma20RetPct": c_ret, "ma20Reason": c_reason,
         "curGainPct": cur_gain,
         "maxGainPct": max_gain,
     }
@@ -546,18 +526,15 @@ def scan_stock_breakouts(
         if min_vol_lots > 0 and vols[i] < min_vol_lots:
             continue
 
-        # 預篩 1：大盤多頭濾網（僅限制 start_date 後正式進場，不阻擋預熱期底部去重）
         mkt_info = market_regime.get(d) if market_regime else None
         mkt_bull = True if mkt_info is None else bool(mkt_info["bull"])
         if req_mkt_bull and d >= start_date and not mkt_bull:
             continue
 
-        # 預篩 2：當日 RS 相對強度
         rs_val = rs_map.get(d, 50) if rs_map else 50
         if min_rs > 0 and d >= start_date and rs_val < min_rs:
             continue
 
-        # 預篩 3：強勢紅 K 收高
         b = ohlc[i]
         c = b["close"]
         if params.get("requireStrongClose", False):
@@ -567,7 +544,6 @@ def scan_stock_breakouts(
             if br > 1e-9 and ((c - b["low"]) / br) < params.get("minClosePos", 0.60):
                 continue
 
-        # 預篩 4：Stage 2 五條件 + 突破量比 + 右側量縮
         c50, c150, c200 = ma50[i], ma150[i], ma200[i]
         c200_prev = ma200[i - 20] if i >= 220 else ma200[199]
         if not (c50 and c150 and c200 and c200_prev):
@@ -591,7 +567,7 @@ def scan_stock_breakouts(
         if not (c >= hi52 * 0.75 and c >= lo52 * 1.30):
             continue
 
-        res = analyze_vcp(ohlc[:i + 1], params=params)
+        res = analyze_vcp(ohlc[max(0, i - 259):i + 1], params=params)
         if res["status"] == "breakout":
             base_sig = (res["pivot"], res["lastTroughDate"])
             if base_sig in seen_bases:
@@ -628,11 +604,224 @@ def scan_stock_breakouts(
     return hits
 
 
-def fetch_yahoo_symbol_2y(session: requests.Session, symbol: str, divide_lots: bool = True) -> List[dict]:
+def simulate_portfolio(
+    hits: List[dict],
+    ret_key: str,
+    exit_date_key: str,
+    trading_dates: List[str],
+    price_lookup: Dict[str, Dict[str, float]],
+    initial_capital: float = 1_000_000.0,
+    max_positions: int = 5,
+    fee_pct: float = 0.585,
+) -> dict:
+    """
+    真實資金複利與逐日淨值 (Mark-to-Market) 投報率回測：
+      - 最多同時持有 max_positions 檔，每筆分配 min(可用現金, 當前總淨值 / max_positions)
+      - 同日多筆訊號依 (RS 強度, 量比) 降冪優先進場；已持有同檔不重複加碼
+      - 出場時扣除來回交易稅費 fee_pct%（預設台股 0.585%）
+      - 逐日以收盤價估算未實現淨值，計算精確最大回撤 (MDD) 與逐年投報率
+    """
+    if not trading_dates:
+        return {
+            "executed": 0, "skipped": 0, "totalRoiPct": 0.0, "cagrPct": 0.0,
+            "mddPct": 0.0, "endEquity": initial_capital, "winRate": 0.0,
+            "pf": 0.0, "yearlyRoi": {}, "half2026Roi": {},
+        }
+
+    entries_by_date: Dict[str, List[dict]] = {}
+    for h in hits:
+        entries_by_date.setdefault(h["date"], []).append(h)
+    for d in entries_by_date:
+        entries_by_date[d].sort(key=lambda x: (x.get("rsRank", 50), x.get("volRatio", 1.0)), reverse=True)
+
+    cash = initial_capital
+    open_pos: List[dict] = []
+    executed_rets: List[float] = []
+    skipped = 0
+
+    equity_curve: List[Tuple[str, float]] = []
+    peak_eq = initial_capital
+    max_dd = 0.0
+
+    for d in trading_dates:
+        # 1. 處理當日（或之前）到期出場
+        still_open: List[dict] = []
+        for pos in open_pos:
+            if pos["exitDate"] <= d:
+                net_mult = (1.0 + pos["grossRet"] / 100.0) * (1.0 - fee_pct / 100.0)
+                cash += pos["alloc"] * max(0.0, net_mult)
+                executed_rets.append(round((net_mult - 1.0) * 100.0, 2))
+            else:
+                still_open.append(pos)
+        open_pos = still_open
+
+        def mark_equity(cur_d: str) -> float:
+            eq = cash
+            for p in open_pos:
+                px_map = price_lookup.get(p["code"])
+                cur_px = px_map.get(cur_d) if px_map else None
+                if cur_px is not None and cur_px > 0:
+                    p["lastPx"] = cur_px
+                eq += p["alloc"] * (p["lastPx"] / p["entryPx"])
+            return eq
+
+        # 2. 處理當日新進場
+        day_cands = entries_by_date.get(d)
+        if day_cands:
+            cur_eq = mark_equity(d)
+            held_codes = {p["code"] for p in open_pos}
+            for h in day_cands:
+                if len(open_pos) >= max_positions or h["code"] in held_codes:
+                    skipped += 1
+                    continue
+                target_alloc = cur_eq / max_positions
+                alloc = min(cash, target_alloc)
+                if alloc < cur_eq * 0.02:
+                    skipped += 1
+                    continue
+                cash -= alloc
+                open_pos.append({
+                    "code": h["code"],
+                    "entryDate": d,
+                    "entryPx": h["entryClose"],
+                    "lastPx": h["entryClose"],
+                    "alloc": alloc,
+                    "exitDate": h[exit_date_key],
+                    "grossRet": float(h[ret_key]),
+                })
+                held_codes.add(h["code"])
+
+        # 3. 紀錄當日收盤淨值與最大回撤
+        eq_today = mark_equity(d)
+        if eq_today > peak_eq:
+            peak_eq = eq_today
+        dd = (eq_today / peak_eq - 1.0) * 100.0 if peak_eq > 0 else 0.0
+        if dd < max_dd:
+            max_dd = dd
+        equity_curve.append((d, eq_today))
+
+    final_eq = equity_curve[-1][1] if equity_curve else initial_capital
+    for pos in open_pos:
+        net_mult = (1.0 + pos["grossRet"] / 100.0) * (1.0 - fee_pct / 100.0)
+        executed_rets.append(round((net_mult - 1.0) * 100.0, 2))
+
+    total_roi = (final_eq / initial_capital - 1.0) * 100.0
+    try:
+        dt0 = datetime.strptime(trading_dates[0], "%Y-%m-%d")
+        dt1 = datetime.strptime(trading_dates[-1], "%Y-%m-%d")
+        years_span = max(0.1, (dt1 - dt0).days / 365.25)
+    except Exception:
+        years_span = max(0.1, len(trading_dates) / 245.0)
+    cagr = ((final_eq / initial_capital) ** (1.0 / years_span) - 1.0) * 100.0 if final_eq > 0 else -100.0
+
+    yearly_roi: Dict[str, float] = {}
+    years = sorted({d[:4] for d, _ in equity_curve})
+    prev_yr_end = initial_capital
+    for yr in years:
+        yr_pts = [eq for d, eq in equity_curve if d.startswith(yr)]
+        if yr_pts:
+            yr_end = yr_pts[-1]
+            yearly_roi[yr] = round((yr_end / prev_yr_end - 1.0) * 100.0, 2)
+            prev_yr_end = yr_end
+
+    half2026: Dict[str, float] = {}
+    eq_2025_end = initial_capital
+    pts_2025 = [eq for d, eq in equity_curve if d < "2026-01-01"]
+    if pts_2025:
+        eq_2025_end = pts_2025[-1]
+    pts_26h1 = [eq for d, eq in equity_curve if "2026-01-01" <= d <= "2026-06-30"]
+    pts_26h2 = [eq for d, eq in equity_curve if d >= "2026-07-01"]
+    if pts_26h1:
+        half2026["2026H1"] = round((pts_26h1[-1] / eq_2025_end - 1.0) * 100.0, 2)
+    if pts_26h2:
+        base_h2 = pts_26h1[-1] if pts_26h1 else eq_2025_end
+        half2026["2026H2"] = round((pts_26h2[-1] / base_h2 - 1.0) * 100.0, 2)
+
+    wins = [v for v in executed_rets if v > 0]
+    losses = [v for v in executed_rets if v < 0]
+    gross_w = sum(wins)
+    gross_l = abs(sum(losses))
+    pf = round(gross_w / gross_l, 2) if gross_l > 1e-9 else (99.9 if gross_w > 0 else 0.0)
+    win_rate = round(len(wins) / len(executed_rets) * 100.0, 1) if executed_rets else 0.0
+
+    return {
+        "executed": len(executed_rets),
+        "skipped": skipped,
+        "totalRoiPct": round(total_roi, 2),
+        "cagrPct": round(cagr, 2),
+        "mddPct": round(max_dd, 2),
+        "endEquity": round(final_eq, 0),
+        "winRate": win_rate,
+        "pf": pf,
+        "yearlyRoi": yearly_roi,
+        "half2026Roi": half2026,
+    }
+
+
+def compute_benchmark_stats(bars: List[dict], start_date: str, end_date: str) -> dict:
+    """計算基準指數（^TWII 或 0050.TW）同期間總投報率、CAGR、MDD、逐年與 2026 上下半年報酬。"""
+    sub = [b for b in bars if start_date <= b["date"] <= end_date]
+    if len(sub) < 2:
+        return {"totalRoiPct": 0.0, "cagrPct": 0.0, "mddPct": 0.0, "yearlyRoi": {}, "half2026Roi": {}}
+
+    start_px = sub[0]["close"]
+    end_px = sub[-1]["close"]
+    total_roi = (end_px / start_px - 1.0) * 100.0
+
+    dt0 = datetime.strptime(sub[0]["date"], "%Y-%m-%d")
+    dt1 = datetime.strptime(sub[-1]["date"], "%Y-%m-%d")
+    yrs = max(0.1, (dt1 - dt0).days / 365.25)
+    cagr = ((end_px / start_px) ** (1.0 / yrs) - 1.0) * 100.0
+
+    peak = start_px
+    mdd = 0.0
+    for b in sub:
+        if b["close"] > peak:
+            peak = b["close"]
+        dd = (b["close"] / peak - 1.0) * 100.0
+        if dd < mdd:
+            mdd = dd
+
+    yearly_roi: Dict[str, float] = {}
+    years = sorted({b["date"][:4] for b in sub})
+    prev_end = start_px
+    for yr in years:
+        y_bars = [b for b in sub if b["date"].startswith(yr)]
+        if y_bars:
+            yearly_roi[yr] = round((y_bars[-1]["close"] / prev_end - 1.0) * 100.0, 2)
+            prev_end = y_bars[-1]["close"]
+
+    half2026: Dict[str, float] = {}
+    pre26 = [b for b in sub if b["date"] < "2026-01-01"]
+    base26 = pre26[-1]["close"] if pre26 else start_px
+    h1 = [b for b in sub if "2026-01-01" <= b["date"] <= "2026-06-30"]
+    h2 = [b for b in sub if b["date"] >= "2026-07-01"]
+    if h1:
+        half2026["2026H1"] = round((h1[-1]["close"] / base26 - 1.0) * 100.0, 2)
+    if h2:
+        b_h2 = h1[-1]["close"] if h1 else base26
+        half2026["2026H2"] = round((h2[-1]["close"] / b_h2 - 1.0) * 100.0, 2)
+
+    return {
+        "totalRoiPct": round(total_roi, 2),
+        "cagrPct": round(cagr, 2),
+        "mddPct": round(mdd, 2),
+        "yearlyRoi": yearly_roi,
+        "half2026Roi": half2026,
+    }
+
+
+def fetch_yahoo_symbol(
+    session: requests.Session,
+    symbol: str,
+    range_str: str = "5y",
+    divide_lots: bool = True,
+    use_adjclose: bool = False,
+) -> List[dict]:
     url = YAHOO_CHART_URL.format(symbol=quote(symbol, safe=""))
     for attempt in range(2):
         try:
-            r = session.get(url, params={"range": "2y", "interval": "1d"}, headers=HEADERS, timeout=15)
+            r = session.get(url, params={"range": range_str, "interval": "1d"}, headers=HEADERS, timeout=18)
             if r.status_code == 429:
                 time.sleep(1.2)
                 continue
@@ -645,6 +834,7 @@ def fetch_yahoo_symbol_2y(session: requests.Session, symbol: str, divide_lots: b
             item = res[0]
             ts_list = item.get("timestamp") or []
             quote_d = ((item.get("indicators") or {}).get("quote") or [{}])[0]
+            adj_list = (((item.get("indicators") or {}).get("adjclose") or [{}])[0]).get("adjclose") or []
             opens = quote_d.get("open") or []
             highs = quote_d.get("high") or []
             lows = quote_d.get("low") or []
@@ -652,7 +842,11 @@ def fetch_yahoo_symbol_2y(session: requests.Session, symbol: str, divide_lots: b
             vols = quote_d.get("volume") or []
             bars: List[dict] = []
             for i, ts in enumerate(ts_list):
-                c = closes[i] if i < len(closes) else None
+                c = (
+                    adj_list[i]
+                    if (use_adjclose and i < len(adj_list) and adj_list[i] is not None)
+                    else (closes[i] if i < len(closes) else None)
+                )
                 if c is None or c <= 0:
                     continue
                 o = opens[i] if (i < len(opens) and opens[i] is not None) else c
@@ -677,10 +871,10 @@ def fetch_yahoo_symbol_2y(session: requests.Session, symbol: str, divide_lots: b
     return []
 
 
-def fetch_yahoo_2y(session: requests.Session, code: str, market_hint: str) -> List[dict]:
+def fetch_yahoo_stock(session: requests.Session, code: str, market_hint: str, range_str: str = "5y") -> List[dict]:
     suffixes = [".TWO", ".TW"] if market_hint == "TPEx" else [".TW", ".TWO"]
     for suf in suffixes:
-        bars = fetch_yahoo_symbol_2y(session, f"{code}{suf}", divide_lots=True)
+        bars = fetch_yahoo_symbol(session, f"{code}{suf}", range_str=range_str, divide_lots=True, use_adjclose=False)
         if len(bars) >= 220:
             return bars
     return []
@@ -762,16 +956,6 @@ def calc_strategy_stats(rows: List[dict], key: str) -> dict:
     }
 
 
-def annotate_overheat(hits: List[dict], max_daily: int) -> List[dict]:
-    day_counter = Counter(h["date"] for h in hits)
-    for h in hits:
-        dc = day_counter[h["date"]]
-        h["dayCount"] = dc
-        h["isOverheatDay"] = bool(max_daily > 0 and dc > max_daily)
-    hits.sort(key=lambda x: (x["date"], x["volRatio"]), reverse=True)
-    return hits
-
-
 def write_outputs(
     results_by_mode: Dict[str, List[dict]],
     primary_mode: str,
@@ -781,27 +965,26 @@ def write_outputs(
     total: int,
     tp_pct: float,
     sl_pct: float,
-    max_daily: int,
+    max_pos: int,
+    fee_pct: float,
     taiex_label: str,
     market_regime: Dict[str, dict],
+    trading_dates: List[str],
+    price_lookup: Dict[str, Dict[str, float]],
+    bench_taiex: dict,
+    bench_0050: dict,
 ):
     for m_key in results_by_mode:
-        annotate_overheat(results_by_mode[m_key], max_daily)
+        results_by_mode[m_key].sort(key=lambda x: (x["date"], x["volRatio"]), reverse=True)
 
     primary_hits = results_by_mode[primary_mode]
-    cool_hits = [h for h in primary_hits if not h["isOverheatDay"]]
 
-    mkt_days = [v for d, v in market_regime.items() if start_date <= d <= end_date]
-    bull_days = sum(1 for v in mkt_days if v["bull"])
-    bear_days = len(mkt_days) - bull_days
-
-    # 1. CSV (UTF-8 BOM)
+    # 1. CSV (UTF-8 BOM — 保留 100% 完整交易紀錄)
     fieldnames = [
         "進場日期", "代碼", "股票", "市場", "突破價", "樞紐價", "距樞紐%", "建議停損",
         "突破量(張)", "量比(50日)", "前4日量縮比", "RS強度", "收縮序列", "整理天數",
-        "當日突破家數", "過熱日",
         f"TP{tp_pct:.0f}_出場日", f"TP{tp_pct:.0f}_出場價", f"TP{tp_pct:.0f}_原因", f"TP{tp_pct:.0f}_持有天數", f"TP{tp_pct:.0f}_報酬%",
-        f"半倉TP{tp_pct:.0f}+20MA_報酬%", "純20MA_報酬%", "最新價", "至今報酬%", "期間最高%",
+        "TP25_報酬%", f"半倉TP{tp_pct:.0f}+20MA_報酬%", "純20MA_報酬%", "最新價", "至今報酬%", "期間最高%",
     ]
     with OUT_CSV.open("w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f)
@@ -812,12 +995,24 @@ def write_outputs(
                 h["entryClose"], h["pivot"], h["extPct"], h["stopLoss"],
                 h["volLots"], h["volRatio"], h["dryUpRatio"], h["rsRank"],
                 h["contractions"], h["daysSpan"],
-                h["dayCount"], "是" if h["isOverheatDay"] else "否",
                 h["tpExitDate"], h["tpExitPrice"], h["tpReason"], h["tpHoldDays"], h["tpRetPct"],
-                h["halfRetPct"], h["ma20RetPct"], h["latestClose"], h["curGainPct"], h["maxGainPct"],
+                h["tp25RetPct"], h["halfRetPct"], h["ma20RetPct"], h["latestClose"], h["curGainPct"], h["maxGainPct"],
             ])
 
-    # 2. Markdown 綜合對決報告
+    # 2. 執行所有組合的複利投報率模擬
+    pf_orig_tp = simulate_portfolio(results_by_mode["orig"], "tpRetPct", "tpExitDate", trading_dates, price_lookup, 1_000_000.0, max_pos, fee_pct)
+    pf_opt_tp = simulate_portfolio(results_by_mode["opt"], "tpRetPct", "tpExitDate", trading_dates, price_lookup, 1_000_000.0, max_pos, fee_pct)
+    pf_sepa_tp = simulate_portfolio(results_by_mode["sepa"], "tpRetPct", "tpExitDate", trading_dates, price_lookup, 1_000_000.0, max_pos, fee_pct)
+    pf_sepa_tp15 = simulate_portfolio(results_by_mode["sepa"], "tp15RetPct", "tp15ExitDate", trading_dates, price_lookup, 1_000_000.0, max_pos, fee_pct)
+    pf_sepa_tp25 = simulate_portfolio(results_by_mode["sepa"], "tp25RetPct", "tp25ExitDate", trading_dates, price_lookup, 1_000_000.0, max_pos, fee_pct)
+    pf_sepa_tp30 = simulate_portfolio(results_by_mode["sepa"], "tp30RetPct", "tp30ExitDate", trading_dates, price_lookup, 1_000_000.0, max_pos, fee_pct)
+    pf_sepa_half = simulate_portfolio(results_by_mode["sepa"], "halfRetPct", "halfExitDate", trading_dates, price_lookup, 1_000_000.0, max_pos, fee_pct)
+    pf_sepa_ma20 = simulate_portfolio(results_by_mode["sepa"], "ma20RetPct", "ma20ExitDate", trading_dates, price_lookup, 1_000_000.0, max_pos, fee_pct)
+
+    mkt_days = [v for d, v in market_regime.items() if start_date <= d <= end_date]
+    bull_days = sum(1 for v in mkt_days if v["bull"])
+    bear_days = len(mkt_days) - bull_days
+
     now_str = datetime.now(TZ_TW).strftime("%Y-%m-%d %H:%M:%S")
     mode_titles = {
         "orig": "① 原版 VCP (v1.0)",
@@ -826,113 +1021,131 @@ def write_outputs(
     }
 
     lines = [
-        f"# 🏆 台股 VCP 三代演算法優化對決與 +{tp_pct:.0f}% 停利回測報告（{start_date} ～ {end_date}）",
+        f"# 📈 台股 VCP 三年多空循環與真實複利投報率報告（{start_date} ～ {end_date}）",
         "",
-        f"- 掃描時間：{now_str} (CST) ｜ 成功抓取 `{scanned}/{total}` 檔完整 2 年日 K",
-        f"- 大盤多空濾網基準：`{taiex_label}`（區間內站上 20MA 共 **{bull_days} 天**，跌破 20MA 暫停進場共 **{bear_days} 天**）",
-        f"- 出場回測規則：固定 `+{tp_pct:.0f}%` 停利 ／ `-{sl_pct:.0f}%` 硬停損；同日觸及保守先判停損，跳空開低以實際開盤價計。",
+        f"- 掃描時間：{now_str} (CST) ｜ 成功抓取 `{scanned}/{total}` 檔完整 5 年日 K（含回測期前 1 年預熱）",
+        f"- 大盤多空狀態（`{taiex_label}`）：站上 20MA 共 **{bull_days} 天**（{bull_days / max(1, len(mkt_days)) * 100:.1f}%），跌破 20MA 共 **{bear_days} 天**",
+        f"- 資金複利規則：期初本金 **100 萬**，最多同時持有 **{max_pos} 檔**（每檔投入 1/{max_pos} 總淨值），每筆扣除台股來回稅費 **{fee_pct:.3f}%**；同日多訊號依 RS 強度優先排序。",
         "",
-        f"## 1. 三代演算法正面對決（固定 +{tp_pct:.0f}% 停利 / -{sl_pct:.0f}% 停損）",
+        "## 1. 三年總投報率總對決（vs. 大盤加權指數 & 0050）",
         "",
-        "| 演算法版本 | 訊號筆數 | 獨立檔數 | 勝率 | 平均報酬 | 中位數 | 獲利因子 PF | 買進持有均報酬 | 期間最高≥20% |",
-        "| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        "| 策略 / 基準 | 總訊號 / 實作筆數 | 3年總投報率 (ROI) | 年化報酬 (CAGR) | 最大回撤 (MDD) | 期末淨值 (100萬起) | 單筆勝率 | 獲利因子 PF |",
+        "| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        f"| 🏛 **台股加權指數 ({taiex_label.split()[0]})** | Buy & Hold | **{bench_taiex['totalRoiPct']:+.2f}%** | **{bench_taiex['cagrPct']:+.2f}%** | {bench_taiex['mddPct']:.2f}% | {100 * (1 + bench_taiex['totalRoiPct']/100):.1f} 萬 | — | — |",
     ]
-    for m_key in ("orig", "opt", "sepa"):
-        rows = results_by_mode[m_key]
-        st_tp = calc_strategy_stats(rows, "tpRetPct")
-        st_bh = calc_strategy_stats(rows, "curGainPct")
-        hit20 = (sum(1 for r in rows if r["maxGainPct"] >= 20.0) / len(rows) * 100.0) if rows else 0.0
-        uniq = len(set(r["code"] for r in rows))
+    if bench_0050.get("totalRoiPct", 0.0) != 0.0 or bench_0050.get("mddPct", 0.0) != 0.0:
         lines.append(
-            f"| **{mode_titles[m_key]}** | {len(rows)} | {uniq} | **{st_tp['winRate']:.1f}%** | "
-            f"**{st_tp['avg']:+.2f}%** | {st_tp['med']:+.2f}% | **{st_tp['pf']:.2f}** | "
-            f"{st_bh['avg']:+.2f}% | {hit20:.1f}% |"
+            f"| 🏛 **0050 元大台灣50 (含息還原)** | Buy & Hold | **{bench_0050['totalRoiPct']:+.2f}%** | **{bench_0050['cagrPct']:+.2f}%** | {bench_0050['mddPct']:.2f}% | {100 * (1 + bench_0050['totalRoiPct']/100):.1f} 萬 | — | — |"
         )
 
-    if max_daily > 0 and len(cool_hits) != len(primary_hits):
-        st_c = calc_strategy_stats(cool_hits, "tpRetPct")
-        st_cbh = calc_strategy_stats(cool_hits, "curGainPct")
-        hit20_c = (sum(1 for r in cool_hits if r["maxGainPct"] >= 20.0) / len(cool_hits) * 100.0) if cool_hits else 0.0
+    bench_rows = [
+        (f"① 原版 VCP (TP+{tp_pct:.0f}%/SL-{sl_pct:.0f}%)", len(results_by_mode["orig"]), pf_orig_tp),
+        (f"② 技術優化 v2.0 (TP+{tp_pct:.0f}%/SL-{sl_pct:.0f}%)", len(results_by_mode["opt"]), pf_opt_tp),
+        (f"③ **SEPA 精選 v3.0 (TP+{tp_pct:.0f}%/SL-{sl_pct:.0f}%)**", len(results_by_mode["sepa"]), pf_sepa_tp),
+        (f"③ **SEPA 精選 v3.0 (TP+25%/SL-{sl_pct:.0f}%)**", len(results_by_mode["sepa"]), pf_sepa_tp25),
+        (f"③ **SEPA 精選 v3.0 (半倉TP+{tp_pct:.0f}%+20MA)**", len(results_by_mode["sepa"]), pf_sepa_half),
+        (f"③ **SEPA 精選 v3.0 (純破20MA/SL-{sl_pct:.0f}%)**", len(results_by_mode["sepa"]), pf_sepa_ma20),
+    ]
+    for lbl, tot_sig, pf in bench_rows:
         lines.append(
-            f"| ⭐ **{mode_titles[primary_mode]}（排除過熱>{max_daily}檔日）** | {len(cool_hits)} | "
-            f"{len(set(r['code'] for r in cool_hits))} | **{st_c['winRate']:.1f}%** | "
-            f"**{st_c['avg']:+.2f}%** | {st_c['med']:+.2f}% | **{st_c['pf']:.2f}** | "
-            f"{st_cbh['avg']:+.2f}% | {hit20_c:.1f}% |"
+            f"| {lbl} | {tot_sig} / {pf['executed']} | **{pf['totalRoiPct']:+.2f}%** | **{pf['cagrPct']:+.2f}%** | "
+            f"{pf['mddPct']:.2f}% | {pf['endEquity']/10000:.1f} 萬 | {pf['winRate']:.1f}% | **{pf['pf']:.2f}** |"
         )
 
+    # 2. 逐年與 2026 上下半年績效對比表
+    all_years = sorted({d[:4] for d in trading_dates})
+    yr_cols = all_years + (["2026H1", "2026H2"] if "2026" in all_years else [])
     lines.extend([
         "",
-        f"## 2. {mode_titles[primary_mode]}：四套出場策略比較（全體 {len(primary_hits)} 筆）",
+        "## 2. 逐年度投報率拆解（驗證多頭年 vs. 2026 下半年修正期）",
         "",
-        "| 出場策略 | 筆數 | 勝率 | 平均報酬 | 中位數 | 平均獲利 | 平均虧損 | 獲利因子 PF | 最佳 / 最差 |",
-        "| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        "| 策略 / 基準 | " + " | ".join(yr_cols) + " |",
+        "| :--- | " + " | ".join("---:" for _ in yr_cols) + " |",
     ])
-    strat_defs = [
-        (f"🎯 固定 +{tp_pct:.0f}% 停利 / -{sl_pct:.0f}% 停損", "tpRetPct"),
-        (f"⚖️ +{tp_pct:.0f}% 賣半倉＋剩餘破20MA / -{sl_pct:.0f}% 停損", "halfRetPct"),
-        (f"📈 純破 20MA 移動停利 / -{sl_pct:.0f}% 停損", "ma20RetPct"),
-        ("🪨 買進持有至今（Buy & Hold）", "curGainPct"),
-    ]
-    for label, key in strat_defs:
-        st = calc_strategy_stats(primary_hits, key)
-        lines.append(
-            f"| {label} | {st['n']} | {st['winRate']:.1f}% | **{st['avg']:+.2f}%** | {st['med']:+.2f}% | "
-            f"{st['avgWin']:+.1f}% | {st['avgLoss']:+.1f}% | **{st['pf']:.2f}** | {st['best']:+.1f}% / {st['worst']:+.1f}% |"
-        )
 
+    def fmt_yr_row(title: str, stats_obj: dict) -> str:
+        vals = []
+        for col in yr_cols:
+            if col in ("2026H1", "2026H2"):
+                v = stats_obj.get("half2026Roi", {}).get(col)
+            else:
+                v = stats_obj.get("yearlyRoi", {}).get(col)
+            vals.append(f"**{v:+.1f}%**" if v is not None else "—")
+        return f"| {title} | " + " | ".join(vals) + " |"
+
+    lines.append(fmt_yr_row("🏛 加權指數 (^TWII)", bench_taiex))
+    if bench_0050.get("yearlyRoi"):
+        lines.append(fmt_yr_row("🏛 0050 元大台灣50 (含息)", bench_0050))
+    lines.append(fmt_yr_row(f"③ SEPA v3.0 (固定 +{tp_pct:.0f}% 停利)", pf_sepa_tp))
+    lines.append(fmt_yr_row("③ SEPA v3.0 (固定 +25% 停利)", pf_sepa_tp25))
+    lines.append(fmt_yr_row("③ SEPA v3.0 (純破 20MA 移動停利)", pf_sepa_ma20))
+    lines.append(fmt_yr_row(f"② 技術優化 v2.0 (固定 +{tp_pct:.0f}% 停利)", pf_opt_tp))
+
+    # 3. 單筆統計 & 停利點敏感度（SEPA v3.0 全體訊號）
+    sepa_hits = results_by_mode["sepa"]
     lines.extend([
         "",
-        f"## 3. {mode_titles[primary_mode]}：不同停利點敏感度比較（固定停損 -{sl_pct:.0f}%）",
+        f"## 3. ③ SEPA 精選版 (v3.0)：不同停利點敏感度（全體 {len(sepa_hits)} 筆訊號，SL -{sl_pct:.0f}%）",
         "",
-        "| 固定停利目標 | 勝率 | 平均報酬 | 中位數 | 平均獲利 | 平均虧損 | 獲利因子 PF |",
+        "| 出場設定 | 單筆勝率 | 單筆平均報酬 | 單筆獲利因子 PF | 3年複利總投報率 | 年化 CAGR | 最大回撤 MDD |",
         "| :--- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ])
-    for tp_lbl, tp_key in (("+15% 停利", "tp15RetPct"), ("+20% 停利", "tp20RetPct"), ("+25% 停利", "tp25RetPct"), ("+30% 停利", "tp30RetPct")):
-        st = calc_strategy_stats(primary_hits, tp_key)
+    sens_list = [
+        ("固定 +15% 停利", "tp15RetPct", pf_sepa_tp15),
+        ("固定 +20% 停利", "tp20RetPct", pf_sepa_tp),
+        ("固定 +25% 停利", "tp25RetPct", pf_sepa_tp25),
+        ("固定 +30% 停利", "tp30RetPct", pf_sepa_tp30),
+        (f"半倉 +{tp_pct:.0f}% ＋ 破20MA", "halfRetPct", pf_sepa_half),
+        ("純破 20MA 移動停利", "ma20RetPct", pf_sepa_ma20),
+    ]
+    for lbl, rkey, pf_o in sens_list:
+        st = calc_strategy_stats(sepa_hits, rkey)
         lines.append(
-            f"| {tp_lbl} | {st['winRate']:.1f}% | **{st['avg']:+.2f}%** | {st['med']:+.2f}% | "
-            f"{st['avgWin']:+.1f}% | {st['avgLoss']:+.1f}% | **{st['pf']:.2f}** |"
+            f"| {lbl} | {st['winRate']:.1f}% | {st['avg']:+.2f}% | {st['pf']:.2f} | "
+            f"**{pf_o['totalRoiPct']:+.2f}%** | **{pf_o['cagrPct']:+.2f}%** | {pf_o['mddPct']:.2f}% |"
         )
 
-    reason_cnt = Counter(h["tpReason"] for h in primary_hits)
+    # 4. 各年度單筆訊號品質統計
     lines.extend([
         "",
-        f"## 4. {mode_titles[primary_mode]}：各月份勝率與出場分佈",
+        f"## 4. {mode_titles[primary_mode]}：各年度訊號數與單筆品質",
         "",
-        "- 出場原因統計：" + (" ｜ ".join(f"`{k}`: **{v} 筆**" for k, v in reason_cnt.most_common()) if reason_cnt else "無"),
-        "",
-        f"| 進場月份 | 筆數 | TP{tp_pct:.0f}勝率 | TP{tp_pct:.0f}均報酬 | 半倉20MA均報酬 | 買進持有均報酬 | 達標停利筆數 |",
+        f"| 年度 | 訊號筆數 | TP{tp_pct:.0f}勝率 | TP{tp_pct:.0f}均報酬 | TP25均報酬 | 純20MA均報酬 | 期間最高≥20%比例 |",
         "| :--- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ])
-    months = sorted({h["date"][:7] for h in primary_hits})
-    for m in months:
-        sub = [h for h in primary_hits if h["date"].startswith(m)]
-        st_a = calc_strategy_stats(sub, "tpRetPct")
-        st_b = calc_strategy_stats(sub, "halfRetPct")
-        st_d = calc_strategy_stats(sub, "curGainPct")
-        tp_hits = sum(1 for h in sub if "停利" in h["tpReason"])
+    for yr in sorted({h["date"][:4] for h in primary_hits}):
+        sub = [h for h in primary_hits if h["date"].startswith(yr)]
+        sa = calc_strategy_stats(sub, "tpRetPct")
+        s25 = calc_strategy_stats(sub, "tp25RetPct")
+        sm = calc_strategy_stats(sub, "ma20RetPct")
+        h20 = sum(1 for h in sub if h["maxGainPct"] >= 20.0) / len(sub) * 100.0
         lines.append(
-            f"| {m} | {len(sub)} | {st_a['winRate']:.1f}% | **{st_a['avg']:+.2f}%** | "
-            f"{st_b['avg']:+.2f}% | {st_d['avg']:+.2f}% | {tp_hits} ({tp_hits / len(sub) * 100:.0f}%) |"
+            f"| **{yr}** | {len(sub)} | {sa['winRate']:.1f}% | {sa['avg']:+.2f}% | "
+            f"**{s25['avg']:+.2f}%** | {sm['avg']:+.2f}% | {h20:.1f}% |"
         )
 
+    # 5. 最新 100 筆交易明細
+    show_rows = primary_hits[:100]
     lines.extend([
         "",
-        f"## 5. {mode_titles[primary_mode]} 完整個股進出場明細",
+        f"## 5. {mode_titles[primary_mode]} 最新 {len(show_rows)} 筆進出場明細（共 {len(primary_hits)} 筆，完整清單請見 `vcp_breakouts_h2.csv`）",
         "",
-        f"| 進場日期 | 代碼 | 股票 | 突破價 | 距樞紐 | 量比 | 量縮比 | RS | 收縮序列 | TP{tp_pct:.0f}出場日 | TP{tp_pct:.0f}原因 | TP{tp_pct:.0f}報酬 | 半倉20MA | 期間最高 |",
-        "| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- | :--- | :--- | ---: | ---: | ---: |",
+        f"| 進場日期 | 代碼 | 股票 | 突破價 | 距樞紐 | 量比 | 量縮比 | RS | TP{tp_pct:.0f}出場日 | TP{tp_pct:.0f}原因 | TP{tp_pct:.0f}報酬 | TP25報酬 | 純20MA | 期間最高 |",
+        "| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- | :--- | ---: | ---: | ---: | ---: |",
     ])
-    for h in primary_hits:
-        ov_mark = "⚠️" if h["isOverheatDay"] else ""
+    for h in show_rows:
         lines.append(
-            f"| {h['date']}{ov_mark} | {h['code']} | {h['name']} | "
-            f"{h['entryClose']:.2f} | +{h['extPct']:.1f}% | {h['volRatio']:.2f}x | {h['dryUpRatio']:.2f}x | {h['rsRank']} | "
-            f"{h['contractions']} | {h['tpExitDate']} | {h['tpReason']} | "
-            f"{h['tpRetPct']:+.1f}% | {h['halfRetPct']:+.1f}% | {h['maxGainPct']:+.1f}% |"
+            f"| {h['date']} | {h['code']} | {h['name']} | {h['entryClose']:.2f} | +{h['extPct']:.1f}% | "
+            f"{h['volRatio']:.2f}x | {h['dryUpRatio']:.2f}x | {h['rsRank']} | {h['tpExitDate']} | {h['tpReason']} | "
+            f"{h['tpRetPct']:+.1f}% | {h['tp25RetPct']:+.1f}% | {h['ma20RetPct']:+.1f}% | {h['maxGainPct']:+.1f}% |"
         )
-    if not primary_hits:
+    if not show_rows:
         lines.append("| — | — | 本區間無符合條件之標的 | — | — | — | — | — | — | — | — | — | — | — |")
+
+    lines.extend([
+        "",
+        "> **回測限制說明**：(1) 股票池採現行上市櫃名單，不含 2024～2025 年間已下市標的（具輕微存活者偏差）；(2) Yahoo Finance 日 K 價格採收盤價進場，實盤若改掛樞紐價附近進場通常滑價更低；(3) 複利投報率已扣除每筆來回 `0.585%` 台股手續費與證交稅。",
+    ])
 
     md_text = "\n".join(lines) + "\n"
     OUT_MD.write_text(md_text, encoding="utf-8")
@@ -945,50 +1158,56 @@ def write_outputs(
         except Exception as exc:
             print(f"[WARN] 寫入 GITHUB_STEP_SUMMARY 失敗：{exc}")
 
-    for m_key in ("orig", "opt", "sepa"):
-        st = calc_strategy_stats(results_by_mode[m_key], "tpRetPct")
-        print(f"[SUMMARY] {mode_titles[m_key]} | n={st['n']} | 勝率={st['winRate']}% | 均報酬={st['avg']:+.2f}% | PF={st['pf']}")
+    print(
+        f"[DONE] 3年回測完成 | SEPA TP+{tp_pct:.0f}% ROI={pf_sepa_tp['totalRoiPct']:+.2f}% (CAGR {pf_sepa_tp['cagrPct']:+.2f}%, MDD {pf_sepa_tp['mddPct']:.2f}%) | "
+        f"SEPA TP+25% ROI={pf_sepa_tp25['totalRoiPct']:+.2f}% | SEPA 20MA ROI={pf_sepa_ma20['totalRoiPct']:+.2f}% | "
+        f"TAIEX ROI={bench_taiex['totalRoiPct']:+.2f}%"
+    )
 
 
 def main():
     now_tw = datetime.now(TZ_TW)
-    parser = argparse.ArgumentParser(description="台股 VCP v3.0 SEPA 精選回測與三代對決工具")
-    parser.add_argument("--algo", choices=["sepa", "opt", "orig"], default="sepa", help="主報告輸出模式（仍會自動跑三代對決）")
-    parser.add_argument("--start", default=f"{now_tw.year}-07-01", help="起算日期 YYYY-MM-DD")
+    parser = argparse.ArgumentParser(description="台股 VCP v4.0 三年多空循環與真實複利投報率回測工具")
+    parser.add_argument("--algo", choices=["sepa", "opt", "orig"], default="sepa", help="主報告明細版本")
+    parser.add_argument("--start", default=f"{now_tw.year - 2}-01-01", help="起算日期 YYYY-MM-DD（預設 3 年前年初 2024-01-01）")
     parser.add_argument("--end", default=now_tw.strftime("%Y-%m-%d"), help="結束日期 YYYY-MM-DD")
+    parser.add_argument("--range", dest="yahoo_range", default="5y", help="Yahoo K 線抓取區間（預設 5y）")
     parser.add_argument("--tp", type=float, default=20.0, help="固定停利百分比（預設 20.0）")
     parser.add_argument("--sl", type=float, default=7.0, help="硬停損百分比（預設 7.0）")
+    parser.add_argument("--max-pos", type=int, default=5, help="複利模擬最多同時持股檔數（預設 5 檔，每檔 20% 資金）")
+    parser.add_argument("--fee", type=float, default=0.585, help="單筆來回手續費＋證交稅 %（預設 0.585）")
     parser.add_argument("--min-rs", type=int, default=80, help="SEPA 版最低 RS 強度（預設 80）")
     parser.add_argument("--max-dry-up", type=float, default=0.95, help="SEPA 版突破前 4 日量縮比上限（預設 0.95）")
-    parser.add_argument("--max-daily", type=int, default=10, help="單日過熱警戒家數（預設 10）")
     parser.add_argument("--min-vol", type=int, default=300, help="突破日最低成交張數（預設 300）")
     parser.add_argument("--cooldown", type=int, default=15, help="同股冷卻交易日（預設 15）")
     parser.add_argument("--limit", type=int, default=0, help="限制掃描檔數（0=全市場）")
-    parser.add_argument("--workers", type=int, default=8, help="並行執行緒數（預設 8）")
+    parser.add_argument("--workers", type=int, default=10, help="並行執行緒數（預設 10）")
     args = parser.parse_args()
 
     session = requests.Session()
 
-    # Step 1: 抓取大盤加權指數 (^TWII) 作為多空濾網
     taiex_label = "^TWII (台股加權指數)"
-    taiex_bars = fetch_yahoo_symbol_2y(session, "^TWII", divide_lots=False)
-    if len(taiex_bars) < 200:
+    taiex_bars = fetch_yahoo_symbol(session, "^TWII", range_str=args.yahoo_range, divide_lots=False, use_adjclose=False)
+    etf0050_bars = fetch_yahoo_symbol(session, "0050.TW", range_str=args.yahoo_range, divide_lots=True, use_adjclose=True)
+    if len(taiex_bars) < 200 and len(etf0050_bars) >= 200:
         taiex_label = "0050.TW (元大台灣50 備援)"
-        taiex_bars = fetch_yahoo_symbol_2y(session, "0050.TW", divide_lots=True)
+        taiex_bars = etf0050_bars
     market_regime = build_market_regime(taiex_bars)
-    print(f"[INFO] 大盤基準 {taiex_label} 載入 {len(taiex_bars)} 日 K 線")
+    bench_taiex = compute_benchmark_stats(taiex_bars, args.start, args.end)
+    bench_0050 = compute_benchmark_stats(etf0050_bars, args.start, args.end) if etf0050_bars else {}
+    trading_dates = [b["date"] for b in taiex_bars if args.start <= b["date"] <= args.end]
+    print(f"[INFO] 基準 {taiex_label} 載入 {len(taiex_bars)} 日（回測期 {len(trading_dates)} 個交易日，期間報酬 {bench_taiex['totalRoiPct']:+.2f}%）")
 
-    # Step 2: 抓取全上市櫃普通股 2 年日 K
     universe = load_tw_universe(session)
     if args.limit > 0:
         universe = universe[:args.limit]
-    print(f"[START] 抓取 {len(universe)} 檔台股 2 年日 K | 區間 {args.start}~{args.end} | TP=+{args.tp}% SL=-{args.sl}%")
+    print(f"[START] 抓取 {len(universe)} 檔台股 {args.yahoo_range} 日 K | 區間 {args.start}~{args.end} | maxPos={args.max_pos} fee={args.fee}%")
 
     bars_map: Dict[str, Tuple[str, str, List[dict]]] = {}
 
     def fetch_worker(item: Tuple[str, str, str, float]):
         code, name, mkt, _ = item
-        bars = fetch_yahoo_2y(session, code, mkt)
+        bars = fetch_yahoo_stock(session, code, mkt, range_str=args.yahoo_range)
         return code, name, mkt, bars
 
     with ThreadPoolExecutor(max_workers=args.workers) as ex:
@@ -999,18 +1218,25 @@ def main():
             if bars:
                 bars_map[code] = (name, mkt, bars)
             done += 1
-            if done % 150 == 0 or done == len(universe):
-                print(f"[FETCH] {done}/{len(universe)} (成功取得 2 年 K 線={len(bars_map)})")
+            if done % 200 == 0 or done == len(universe):
+                print(f"[FETCH] {done}/{len(universe)} (成功取得 5 年 K 線={len(bars_map)})")
 
-    # Step 3: 計算每日跨市場 RS 相對強度 (1~99)
+    if not trading_dates and bars_map:
+        all_ds = sorted({b["date"] for _, _, bs in bars_map.values() for b in bs if args.start <= b["date"] <= args.end})
+        trading_dates = all_ds
+
+    price_lookup: Dict[str, Dict[str, float]] = {
+        code: {b["date"]: b["close"] for b in bs if b["date"] >= args.start}
+        for code, (_, _, bs) in bars_map.items()
+    }
+
     try:
         warmup_date = (datetime.strptime(args.start, "%Y-%m-%d") - timedelta(days=45)).strftime("%Y-%m-%d")
     except Exception:
         warmup_date = args.start
-    print("[INFO] 計算每日跨市場 RS 相對強度 (1~99)...")
+    print("[INFO] 計算 3 年每日跨市場 RS 相對強度 (1~99)...")
     rs_by_code = compute_cross_sectional_rs(bars_map, warmup_date, args.end)
 
-    # Step 4: 同場回測三代演算法 (orig / opt / sepa)
     presets = {
         "orig": dict(PRESET_ORIG, stopPct=args.sl),
         "opt": dict(PRESET_OPT, stopPct=args.sl),
@@ -1019,6 +1245,7 @@ def main():
 
     results_by_mode: Dict[str, List[dict]] = {"orig": [], "opt": [], "sepa": []}
     for m_key, p_cfg in presets.items():
+        t0 = time.time()
         mode_hits: List[dict] = []
         for code, (name, mkt, bars) in bars_map.items():
             hits = scan_stock_breakouts(
@@ -1036,12 +1263,12 @@ def main():
             if hits:
                 mode_hits.extend(hits)
         results_by_mode[m_key] = mode_hits
-        print(f"[SCAN] {p_cfg['name']} 完成：{len(mode_hits)} 筆訊號")
+        print(f"[SCAN] {p_cfg['name']} 完成：{len(mode_hits)} 筆訊號（耗時 {time.time() - t0:.1f}s）")
 
     write_outputs(
         results_by_mode, args.algo, args.start, args.end,
-        len(bars_map), len(universe), args.tp, args.sl, args.max_daily,
-        taiex_label, market_regime,
+        len(bars_map), len(universe), args.tp, args.sl, args.max_pos, args.fee,
+        taiex_label, market_regime, trading_dates, price_lookup, bench_taiex, bench_0050,
     )
 
 

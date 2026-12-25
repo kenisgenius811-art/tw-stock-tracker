@@ -1,10 +1,20 @@
-name: Scan TW VCP Breakouts (H2 Backtest)
+name: Scan TW VCP Breakouts (3Y Portfolio Backtest)
 
 on:
   workflow_dispatch:
     inputs:
+      start_date:
+        description: '起算日期 YYYY-MM-DD（預設 2024-01-01，完整回測 3 年）'
+        required: false
+        default: '2024-01-01'
+        type: string
+      end_date:
+        description: '結束日期 YYYY-MM-DD（留空為今日）'
+        required: false
+        default: ''
+        type: string
       algo:
-        description: '主報告明細版本 (跑一次會同時對決 orig/opt/sepa 三代)'
+        description: '明細與 CSV 輸出版本（跑一次自動對決 orig/opt/sepa 三代）'
         required: false
         default: 'sepa'
         type: choice
@@ -12,40 +22,30 @@ on:
           - sepa
           - opt
           - orig
-      start_date:
-        description: '起算日期 (YYYY-MM-DD)'
-        required: false
-        default: '2026-07-01'
-        type: string
-      end_date:
-        description: '結束日期 (YYYY-MM-DD，留空為今日)'
-        required: false
-        default: ''
-        type: string
       tp_pct:
-        description: '固定停利門檻 % (預設 20)'
+        description: '主停利門檻 %（報告會同步對比 +15/+20/+25/+30% 與 20MA）'
         required: false
         default: '20'
         type: string
       sl_pct:
-        description: '硬停損門檻 % (預設 7)'
+        description: '硬停損門檻 %（預設 7）'
         required: false
         default: '7'
         type: string
+      max_pos:
+        description: '複利模擬最多同時持股檔數（預設 5 檔，每檔 20% 資金）'
+        required: false
+        default: '5'
+        type: string
+      fee_pct:
+        description: '單筆來回稅費 %（台股預設 0.585）'
+        required: false
+        default: '0.585'
+        type: string
       min_rs:
-        description: 'SEPA 版最低 RS 強度 (預設 80，即全市場前 20%)'
+        description: 'SEPA 版最低 RS 強度（預設 80）'
         required: false
         default: '80'
-        type: string
-      max_dry_up:
-        description: 'SEPA 版突破前量縮比上限 (預設 0.95)'
-        required: false
-        default: '0.95'
-        type: string
-      max_daily:
-        description: '單日過熱警戒家數 (預設 10，設 0 不標記)'
-        required: false
-        default: '10'
         type: string
 
 permissions:
@@ -66,7 +66,7 @@ jobs:
       - name: Install dependencies
         run: pip install requests
 
-      - name: Run VCP v3.0 3-Way Benchmark & +20% TP Backtest
+      - name: Run VCP v4.0 3-Year Portfolio Compounding Backtest
         run: |
           END_ARG=""
           if [ -n "${{ inputs.end_date }}" ]; then
@@ -74,13 +74,14 @@ jobs:
           fi
           python scan_vcp_h2.py \
             --algo "${{ inputs.algo || 'sepa' }}" \
-            --start "${{ inputs.start_date || '2026-07-01' }}" \
+            --start "${{ inputs.start_date || '2024-01-01' }}" \
             $END_ARG \
+            --range "5y" \
             --tp "${{ inputs.tp_pct || '20' }}" \
             --sl "${{ inputs.sl_pct || '7' }}" \
-            --min-rs "${{ inputs.min_rs || '80' }}" \
-            --max-dry-up "${{ inputs.max_dry_up || '0.95' }}" \
-            --max-daily "${{ inputs.max_daily || '10' }}"
+            --max-pos "${{ inputs.max_pos || '5' }}" \
+            --fee "${{ inputs.fee_pct || '0.585' }}" \
+            --min-rs "${{ inputs.min_rs || '80' }}"
 
       - name: Commit scan results
         run: |
@@ -89,5 +90,5 @@ jobs:
           for f in vcp_breakouts_h2.csv vcp_breakouts_h2.md; do
             [ -f "$f" ] && git add "$f"
           done
-          git diff --staged --quiet || git commit -m "chore: VCP v3.0 3-way backtest (${{ inputs.algo || 'sepa' }} TP+${{ inputs.tp_pct || '20' }}%)"
+          git diff --staged --quiet || git commit -m "chore: VCP v4.0 3-year ROI backtest (${{ inputs.start_date || '2024-01-01' }}~)"
           git push
