@@ -1,0 +1,86 @@
+name: Scan TW VCP Breakouts (H2 Backtest)
+
+on:
+  workflow_dispatch:
+    inputs:
+      algo:
+        description: '演算法版本 (opt=優化版 / orig=原版對照)'
+        required: false
+        default: 'opt'
+        type: choice
+        options:
+          - opt
+          - orig
+      start_date:
+        description: '起算日期 (YYYY-MM-DD)'
+        required: false
+        default: '2026-07-01'
+        type: string
+      end_date:
+        description: '結束日期 (YYYY-MM-DD，留空為今日)'
+        required: false
+        default: ''
+        type: string
+      tp_pct:
+        description: '固定停利門檻 % (預設 20)'
+        required: false
+        default: '20'
+        type: string
+      sl_pct:
+        description: '硬停損門檻 % (預設 7)'
+        required: false
+        default: '7'
+        type: string
+      max_daily:
+        description: '單日過熱警戒家數 (預設 10，設 0 不過濾)'
+        required: false
+        default: '10'
+        type: string
+      min_vol:
+        description: '突破日最低成交張數 (預設 300)'
+        required: false
+        default: '300'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  scan-vcp:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Run VCP H2 Optimized Scan & +20% TP Backtest
+        run: |
+          END_ARG=""
+          if [ -n "${{ inputs.end_date }}" ]; then
+            END_ARG="--end ${{ inputs.end_date }}"
+          fi
+          python scan_vcp_h2.py \
+            --algo "${{ inputs.algo || 'opt' }}" \
+            --start "${{ inputs.start_date || '2026-07-01' }}" \
+            $END_ARG \
+            --tp "${{ inputs.tp_pct || '20' }}" \
+            --sl "${{ inputs.sl_pct || '7' }}" \
+            --max-daily "${{ inputs.max_daily || '10' }}" \
+            --min-vol "${{ inputs.min_vol || '300' }}"
+
+      - name: Commit scan results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in vcp_breakouts_h2.csv vcp_breakouts_h2.md; do
+            [ -f "$f" ] && git add "$f"
+          done
+          git diff --staged --quiet || git commit -m "chore: VCP ${{ inputs.algo || 'opt' }} backtest TP+${{ inputs.tp_pct || '20' }}% SL-${{ inputs.sl_pct || '7' }}%"
+          git push
