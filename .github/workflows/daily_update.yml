@@ -1,4 +1,4 @@
-name: Daily TW & US Stock Data Update (TW-Alpha v8.5)
+name: Daily TW & US Stock Data Update (TW-Alpha v8.6)
 
 on:
   schedule:
@@ -6,20 +6,22 @@ on:
     - cron: '10 7 * * 1-5'
     # 台灣時間 週二至週六 06:30 (UTC 22:30 前一日) 更新美股盤後
     - cron: '30 22 * * 1-5'
+    # 台灣時間 每天 20:00 (UTC 12:00) 增量輪巡更新台美股 20 季財報（含 7 天冷卻跳過）
+    - cron: '0 12 * * *'
   workflow_dispatch:
     inputs:
       mode:
-        description: '更新模式：all(台美+財報) / fin(只補抓台美財報) / tw_fin / us_fin / tw / us'
+        description: '更新模式：all(台美+財報) / fin(只更新台美財報) / tw(台股) / us(美股) / tw_fin / us_fin'
         required: false
-        default: 'fin'
+        default: 'all'
         type: choice
         options:
-          - fin
           - all
-          - tw_fin
-          - us_fin
+          - fin
           - tw
           - us
+          - tw_fin
+          - us_fin
 
 permissions:
   contents: write
@@ -39,7 +41,7 @@ jobs:
       - name: Install dependencies (requests + curl_cffi + yfinance)
         run: pip install requests curl_cffi yfinance
 
-      - name: Fetch TW & US Data + FinMind/SEC/yfinance Financials (v8.5)
+      - name: Fetch TW & US Data + Industry Sectors + 20Q Financials (v8.6)
         env:
           FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
         run: |
@@ -47,6 +49,8 @@ jobs:
           if [ -z "$MODE" ]; then
             if [ "${{ github.event.schedule }}" = "30 22 * * 1-5" ]; then
               MODE="us"
+            elif [ "${{ github.event.schedule }}" = "0 12 * * *" ]; then
+              MODE="fin"
             else
               MODE="tw"
             fi
@@ -65,5 +69,5 @@ jobs:
           for f in tw_all_data.json us_data.json tw_fin_data.json us_fin_data.json; do
             [ -f "$f" ] && git add "$f"
           done
-          git diff --staged --quiet || git commit -m "chore: update TW/US data v8.5 (${{ inputs.mode || github.event.schedule }})"
+          git diff --staged --quiet || git commit -m "chore: update TW/US data v8.6 (${{ inputs.mode || github.event.schedule }})"
           git push
