@@ -1,14 +1,15 @@
-name: Daily TW & US Stock Update
+name: Daily TW & US Stock Data Update (TW-Alpha v8.2)
 
 on:
   schedule:
-    - cron: '30 22 * * 1-5'  # 台灣時間 週二～週六 06:30（美股收盤後更新 us_data.json 與匯率）
-    - cron: '0 9 * * 1-5'    # 台灣時間 週一～週五 17:00（台股盤後日結＋全市場 VCP）
-    - cron: '40 12 * * 1-5'  # 台灣時間 週一～週五 20:40（補齊主動 ETF 持股＋上市櫃融資融券餘額）
+    # 台灣時間 週一至週五 15:10 (UTC 07:10) 更新台股盤後
+    - cron: '10 7 * * 1-5'
+    # 台灣時間 週二至週六 06:30 (UTC 22:30 前一日) 更新美股盤後
+    - cron: '30 22 * * 1-5'
   workflow_dispatch:
     inputs:
       mode:
-        description: '更新範圍 (all / tw / us)'
+        description: '更新模式：all(台美+財報) / tw(台股) / us(美股) / fin(台美財報) / tw_fin / us_fin'
         required: false
         default: 'all'
         type: choice
@@ -16,13 +17,12 @@ on:
           - all
           - tw
           - us
+          - fin
+          - tw_fin
+          - us_fin
 
 permissions:
   contents: write
-
-concurrency:
-  group: daily-tw-stock-update
-  cancel-in-progress: false
 
 jobs:
   update-data:
@@ -37,30 +37,27 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install requests beautifulsoup4
+        run: pip install requests
 
-      - name: Fetch market data and compute VCP
-        env:
-          FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
+      - name: Fetch TW & US Data + 20Q Financials (v8.2)
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ]; then
+          MODE="${{ inputs.mode }}"
+          if [ -z "$MODE" ]; then
             if [ "${{ github.event.schedule }}" = "30 22 * * 1-5" ]; then
-              python fetch_daily_data.py --mode us
-            elif [ "${{ github.event.schedule }}" = "0 9 * * 1-5" ]; then
-              python fetch_daily_data.py --mode tw
+              MODE="us"
             else
-              python fetch_daily_data.py --mode all
+              MODE="tw"
             fi
-          else
-            python fetch_daily_data.py --mode "${{ inputs.mode || 'all' }}"
           fi
+          echo "Running fetch_daily_data.py --mode $MODE"
+          python fetch_daily_data.py --mode "$MODE"
 
-      - name: Commit and push updated data
+      - name: Commit updated JSON files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in data.json tw_all_data.json tw_inst_history.json us_data.json etf_snapshots.json; do
+          for f in tw_all_data.json us_data.json tw_fin_data.json us_fin_data.json; do
             [ -f "$f" ] && git add "$f"
           done
-          git diff --staged --quiet || git commit -m "chore: update market data $(date -u +%Y-%m-%d_%H%M)"
+          git diff --staged --quiet || git commit -m "chore: update TW/US data v8.2 (${{ inputs.mode || github.event.schedule }})"
           git push
