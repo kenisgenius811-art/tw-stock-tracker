@@ -1,25 +1,24 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-TW-Alpha v9.0 台美股全功能對齊盤後資料抓取與分析引擎 (fetch_daily_data.py)
+TW-Alpha v9.1 台美股全功能對齊盤後資料抓取與分析引擎 (fetch_daily_data.py)
 
-v9.0 核心升級（台股有的資訊，美股全部對齊）：
-  1. 雙市場完整盤後技術指標 + SEPA v3.0 精選 VCP 引擎：
-     - 台股 (TWSE/TPEx ~1,850 檔普通股 + 核心 ETF) → tw_all_data.json
-     - 美股 (S&P 500 + Nasdaq 100 + SOX 半導體 + AI/核電/光通訊熱門股 + 核心 ETF，~550+ 檔) → us_data.json
-     - 雙市場皆採用 3 年實測勝出之 SEPA v3.0 濾網（RS≥80、量比≥2.0x、右側 4 日量縮≤0.95x、距樞紐≤8%、紅K收前40%、T1≤25%、≤3段）
-     - 雙市場皆具備：大盤 20MA 多空燈號（^TWII / ^GSPC / ^IXIC / ^SOX）、沿 5 日線上揚、轉弱/轉空警戒、跨市場 IBD RS 強度 (1~99)
-  2. 雙市場完整籌碼面資訊：
-     - 台股：三大法人買賣超、投信/外資連買天數、融資融券與券資比
-     - 美股：機構持股比例、內部人持股、放空比例 (Short % of Float)、空單回補天數 (Short Ratio)、分析師評級/目標價空間、5 日量價吸籌天數
-  3. 雙市場 5 年財報與歷年累積營收曲線：
-     - 台股 → tw_fin_data.json（近 5 年月累積營收、年度/季度營收、EPS、三率、ROE、PE）
-     - 美股 → us_fin_data.json（近 5 年 Q1~Q4 累積營收、年度/季度營收、EPS、毛利率、營益率、淨利率、ROE、YoY、PE/遠期PE）
-  4. 本機免 GitHub 一鍵看盤：
-     - python fetch_daily_data.py --mode all     （抓台美股與財報）
-     - python fetch_daily_data.py --mode us      （只抓美股盤後與籌碼）
-     - python fetch_daily_data.py --mode us_fin  （只抓美股 5 年財報）
-     - python fetch_daily_data.py --serve        （直接啟動本機看盤伺服器 http://localhost:8000）
+v9.1 核心升級：
+  1. 台美股資訊 100% 全面對齊（全部股票皆完整保留與呈現）：
+     - 台股 (TWSE/TPEx 全市場普通股 + 核心 ETF) → tw_all_data.json
+     - 美股 (S&P 500 + Nasdaq/AI/半導體/光通訊/核電熱門股 + 核心 ETF，~560+ 檔) → us_data.json
+  2. 三代 VCP 同步標記（供前端 SEPA 下拉選單與專用分頁即時切換）：
+     - SEPA v3.0 精選版（RS≥80、量比≥2.0x、前4日量縮≤0.95x、距樞紐≤8%、紅K收高、T1≤25%、≤3段）
+     - VCP v2.0 技術優化版（量比≥2.0x、距樞紐≤8%、紅K收高、T1≤25%、≤3段）
+     - VCP v1.0 原版（量比≥1.3x、基礎收縮型態）
+  3. 雙市場大盤 20MA 多空燈號（^TWII / 0050.TW ； ^GSPC / ^IXIC / ^SOX）
+  4. 雙市場完整籌碼面與估值：
+     - 台股：三大法人買賣超、投信/外資 5 日連買天數、融資融券餘額、券資比
+     - 美股：機構持股 %、內部人持股 %、放空比例 (Short % Float)、回補天數 (Short Ratio)、
+       月空單變化 %、分析師評級/目標價空間、PE / 遠期 PE、ROE、毛利/營益/淨利率、營收成長率
+  5. 雙市場 5 年財報與「歷年累積營收曲線＋今年虛線推估」：
+     - 台股 (tw_fin_data.json)：優先批次抓取 MOPS 近 5 年月營收（1~12 月累積線），搭配 Yahoo 5 年年/季報
+     - 美股 (us_fin_data.json)：透過 Yahoo fundamentals-timeseries 抓取近 5 年年/季報與 Q1~Q4 累積營收線
 """
 
 import argparse
@@ -56,6 +55,8 @@ YAHOO_QS_URL = "https://query2.finance.yahoo.com/v10/finance/quoteSummary/{symbo
 TWSE_DAY_ALL_URL = "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL"
 TWSE_T86_URL = "https://www.twse.com.tw/rwd/zh/fund/T86?response=json&selectType=ALLBUT0999"
 TWSE_MARGIN_URL = "https://openapi.twse.com.tw/v1/exchangeReport/MI_MARGN"
+TWSE_MREV_URL = "https://openapi.twse.com.tw/v1/opendata/t187ap05_L"
+TPEX_MREV_URL = "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap05_O"
 FINMIND_API = "https://api.finmindtrade.com/api/v4/data"
 SP500_CSV_URL = "https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv"
 
@@ -68,7 +69,6 @@ HEADERS = {
     "Accept-Language": "zh-TW,zh;q=0.9,en;q=0.8",
 }
 
-# SEPA v3.0 精選參數（經 3 年台股多空循環實測驗證：純破 20MA 總報酬 +184.68%, PF 1.89）
 SEPA_V3_PARAMS = {
     "maxFinal": 8.0,
     "decayRatio": 0.75,
@@ -85,7 +85,6 @@ SEPA_V3_PARAMS = {
     "minRsRank": 80,
 }
 
-# 台股重點 ETF 清單（自動納入主清單供核心配置追蹤）
 TW_CORE_ETFS = {
     "0050": "元大台灣50",
     "006208": "富邦台50",
@@ -99,7 +98,6 @@ TW_CORE_ETFS = {
     "00646": "元大S&P500",
 }
 
-# 美股重點 ETF 與熱門指標股（含中文別名，支援跨市場中英文智慧搜尋）
 US_CORE_ETFS = {
     "VOO": "Vanguard 標普500 ETF",
     "SPY": "SPDR 標普500 ETF",
@@ -146,7 +144,6 @@ US_ZH_NAMES = {
     "HIMS": "Hims & Hers 遠距醫療", "HOOD": "Robinhood 券商", "SOFI": "SoFi 金融科技",
 }
 
-# 額外必收美股（非 S&P 500 但高人氣 AI／光通訊／核電／半導體／成長股）
 US_EXTRA_TICKERS = [
     "TSM", "ASML", "ARM", "CRDO", "ALAB", "COHR", "LITE", "AXTI", "AOSL",
     "LEU", "OKLO", "SMR", "VRT", "NET", "APP", "SNOW", "DDOG", "MDB",
@@ -157,9 +154,6 @@ US_EXTRA_TICKERS = [
 ]
 
 
-# ============================================================
-# Yahoo Finance Session (支援自動取得 Cookie + Crumb 以抓籌碼/財報)
-# ============================================================
 class YahooClient:
     def __init__(self):
         self.session = requests.Session()
@@ -178,13 +172,12 @@ class YahooClient:
                 r = self.session.get("https://query1.finance.yahoo.com/v1/test/getcrumb", timeout=10)
                 if r.status_code == 200 and r.text and "<html" not in r.text.lower():
                     self.crumb = r.text.strip()
-                    print(f"[INFO] Yahoo Crumb 驗證成功（將啟用美股機構持股／放空比例／目標價抓取）")
+                    print("[INFO] Yahoo Crumb 驗證成功（啟用美股機構持股／放空比例／分析師目標價抓取）")
             except Exception as exc:
                 print(f"[WARN] Yahoo Crumb 取得失敗（將以 timeseries 備援抓財報）：{exc}")
             return self.crumb
 
     def fetch_chart_2y(self, symbol: str, divide_lots: bool = False) -> List[dict]:
-        """抓取 2 年日 K（含 OHLCV），供 Stage 2 / MA200 / RS / SEPA v3.0 精準計算。"""
         url = YAHOO_CHART_URL.format(symbol=quote(symbol, safe=""))
         for attempt in range(2):
             try:
@@ -234,7 +227,6 @@ class YahooClient:
         return []
 
     def fetch_us_quote_summary(self, symbol: str) -> dict:
-        """抓取美股籌碼面與估值摘要：機構持股、內部人持股、放空比例、回補天數、目標價、PE、產業。"""
         crumb = self.ensure_crumb()
         if not crumb:
             return {}
@@ -301,10 +293,7 @@ class YahooClient:
             return {}
 
     def fetch_5y_financials(self, symbol: str) -> dict:
-        """
-        透過 Yahoo Finance fundamentals-timeseries 抓取近 5 年年報 + 季報（台美股通用，免 crumb）：
-          - 產出 annual (近 5 年年報)、quarterly (近 16~20 季季報)、cumRev (歷年 Q1~Q4 累積營收折線圖資料)
-        """
+        """透過 Yahoo Finance fundamentals-timeseries 抓取近 5 年年報 + 季報與歷年累積營收曲線。"""
         now_ts = int(time.time())
         start_ts = now_ts - int(6.2 * 365.25 * 86400)
         types = [
@@ -314,11 +303,7 @@ class YahooClient:
             "quarterlyNetIncome", "quarterlyDilutedEPS", "quarterlyStockholdersEquity",
         ]
         url = YAHOO_TS_URL.format(symbol=quote(symbol, safe=""))
-        params = {
-            "type": ",".join(types),
-            "period1": start_ts,
-            "period2": now_ts,
-        }
+        params = {"type": ",".join(types), "period1": start_ts, "period2": now_ts}
         try:
             r = self.session.get(url, params=params, timeout=15)
             if r.status_code != 200:
@@ -338,7 +323,7 @@ class YahooClient:
                 t_name = t_names[0]
                 entries = item.get(t_name) or []
                 is_q = t_name.startswith("quarterly")
-                field = t_name[9:] if is_q else t_name[6:]  # TotalRevenue, GrossProfit, ...
+                field = t_name[9:] if is_q else t_name[6:]
                 target = qtr_map if is_q else ann_map
                 for ent in entries:
                     if not isinstance(ent, dict):
@@ -363,7 +348,6 @@ class YahooClient:
                     eq = rec.get("StockholdersEquity")
                     if rev is None and eps is None and ni is None:
                         continue
-                    # 計算 YoY（年報比前 1 期；季報比前 4 期）
                     yoy = None
                     step = 4 if is_quarterly else 1
                     if rev and idx >= step:
@@ -374,31 +358,24 @@ class YahooClient:
                     om = round(oi / rev * 100.0, 1) if (oi is not None and rev and rev > 0) else None
                     nm = round(ni / rev * 100.0, 1) if (ni is not None and rev and rev > 0) else None
                     roe = round((ni * (4 if is_quarterly else 1)) / eq * 100.0, 1) if (ni is not None and eq and eq > 0) else None
-
-                    # 期間標籤
                     yr = dt[:4]
                     mo = int(dt[5:7])
                     q_num = (mo - 1) // 3 + 1
                     period_lbl = f"{yr}Q{q_num}" if is_quarterly else yr
-
                     out.append({
                         "period": period_lbl,
                         "date": dt,
-                        "rev": round(rev / 1e8, 2) if rev is not None else None,  # 台股=億元，美股前端轉為億美元(÷10)或直接標示
+                        "rev": round(rev / 1e8, 2) if rev is not None else None,
                         "revRaw": round(rev, 0) if rev is not None else None,
                         "yoy": yoy,
                         "eps": round(eps, 2) if eps is not None else None,
-                        "gm": gm,
-                        "om": om,
-                        "nm": nm,
-                        "roe": roe,
+                        "gm": gm, "om": om, "nm": nm, "roe": roe,
                     })
                 return out
 
             annual = finalize_rows(ann_map, False)[-5:]
             quarterly = finalize_rows(qtr_map, True)[-20:]
 
-            # 建構近 5 年「歷年累積營收對比線」（依年份分組 Q1 -> Q2 -> Q3 -> Q4）
             by_yr_q: Dict[str, Dict[int, float]] = {}
             for q in quarterly:
                 if q["revRaw"] is None:
@@ -414,7 +391,7 @@ class YahooClient:
                 for qi in (1, 2, 3, 4):
                     if qi in by_yr_q[yr]:
                         running += by_yr_q[yr][qi]
-                        pts.append(round(running / 1e8, 2))  # 以「億」為基底單位，美股顯示時 ÷10 即億美元(B)
+                        pts.append(round(running / 1e8, 2))
                     else:
                         pts.append(None)
                 if any(p is not None for p in pts):
@@ -433,7 +410,94 @@ class YahooClient:
 
 
 # ============================================================
-# 共用技術分析與 SEPA v3.0 核心引擎（台股、美股 100% 共用）
+# 台股近 5 年月營收批次抓取（MOPS 靜態總表，120 次請求抓全市場 1,850 檔）
+# ============================================================
+def fetch_tw_mops_monthly_rev_5y(session: requests.Session) -> Dict[str, Dict[str, List[Optional[float]]]]:
+    """
+    批次抓取 MOPS 近 5 年上市(sii)＋上櫃(otc)全體個股月營收，產出：
+      { code: { "2022": [m1..m12 累積億], ..., "2026": [m1..m11 累積億, None] } }
+    若執行環境無法連線 MOPS，將靜默回傳空字典並自動回退至季報累積營收。
+    """
+    now = datetime.now(TZ_TW)
+    # 建構最近 5 個年度的 (西元年, 月) 清單
+    start_yr = now.year - 4
+    ym_list: List[Tuple[int, int]] = []
+    for y in range(start_yr, now.year + 1):
+        max_m = 12 if y < now.year else max(1, now.month - 1)
+        for m in range(1, max_m + 1):
+            ym_list.append((y, m))
+
+    # 先探測 MOPS 連線是否正常
+    test_y, test_m = ym_list[-1]
+    test_url = f"https://mops.twse.com.tw/nas/t21/sii/t21sc03_{test_y - 1911}_{test_m}_0.html"
+    try:
+        tr = session.get(test_url, timeout=8)
+        if tr.status_code != 200 or len(tr.content) < 5000:
+            print("[INFO] MOPS 月營收靜態表暫時無法存取，台股累積營收將改以季報累積呈現")
+            return {}
+    except Exception:
+        print("[INFO] MOPS 月營收靜態表連線逾時，台股累積營收將改以季報累積呈現")
+        return {}
+
+    print(f"[TW-MREV] 連線 MOPS 成功，開始批次抓取 {start_yr}～{now.year} 全上市櫃月營收（{len(ym_list) * 2} 頁）...")
+    row_re = re.compile(
+        r"<tr[^>]*>\s*<td[^>]*>\s*([1-9]\d{3})\s*</td>\s*<td[^>]*>[^<]*</td>\s*<td[^>]*>\s*([0-9,]+)\s*</td>",
+        re.IGNORECASE,
+    )
+
+    monthly_raw: Dict[str, Dict[int, Dict[int, float]]] = {}  # code -> year -> month -> rev_thousand
+
+    def fetch_page(mkt_seg: str, y: int, m: int):
+        url = f"https://mops.twse.com.tw/nas/t21/{mkt_seg}/t21sc03_{y - 1911}_{m}_0.html"
+        try:
+            r = session.get(url, timeout=10)
+            if r.status_code != 200:
+                return y, m, []
+            html = r.content.decode("cp950", errors="ignore")
+            matches = row_re.findall(html)
+            out = []
+            for code, rev_s in matches:
+                try:
+                    out.append((code, float(rev_s.replace(",", ""))))
+                except Exception:
+                    pass
+            return y, m, out
+        except Exception:
+            return y, m, []
+
+    tasks = [(seg, y, m) for y, m in ym_list for seg in ("sii", "otc")]
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        futs = [ex.submit(fetch_page, seg, y, m) for seg, y, m in tasks]
+        for fut in as_completed(futs):
+            y, m, items = fut.result()
+            for code, rev_k in items:
+                monthly_raw.setdefault(code, {}).setdefault(y, {})[m] = rev_k
+
+    # 轉換為「每年 1~12 月累積營收（單位：億台幣，1 億 = 100,000 千元）」
+    cum_by_code: Dict[str, Dict[str, List[Optional[float]]]] = {}
+    for code, yr_map in monthly_raw.items():
+        yr_out: Dict[str, List[Optional[float]]] = {}
+        for y in sorted(yr_map.keys())[-5:]:
+            m_map = yr_map[y]
+            running = 0.0
+            arr: List[Optional[float]] = []
+            for mo in range(1, 13):
+                if mo in m_map:
+                    running += m_map[mo]
+                    arr.append(round(running / 100000.0, 2))  # 千元 -> 億元
+                else:
+                    arr.append(None)
+            if any(v is not None for v in arr):
+                yr_out[str(y)] = arr
+        if yr_out:
+            cum_by_code[code] = yr_out
+
+    print(f"[TW-MREV] 批次建檔完成：共取得 {len(cum_by_code)} 檔近 5 年月累積營收！")
+    return cum_by_code
+
+
+# ============================================================
+# 共用技術分析與三代 VCP / SEPA v3.0 引擎（台美股 100% 共用）
 # ============================================================
 def calc_sma(arr: List[float], period: int) -> List[Optional[float]]:
     out: List[Optional[float]] = [None] * len(arr)
@@ -499,14 +563,15 @@ def find_swings(ohlc: List[dict], pct_threshold: float = 0.025) -> List[Tuple[in
     return swings
 
 
-def analyze_sepa_vcp(ohlc: List[dict], rs_rank: int, params: dict = SEPA_V3_PARAMS) -> dict:
-    """SEPA v3.0 精選 VCP 判斷核心（台美股共用）：輸出 breakout / watch / none 及完整細節。"""
+def analyze_vcp_multi(ohlc: List[dict], rs_rank: int, params: dict = SEPA_V3_PARAMS) -> dict:
+    """一次計算三代演算法狀態（status=SEPA v3.0, v2=技術優化 v2.0, v1=原版 v1.0），供前端下拉選單即時切換。"""
     n = len(ohlc)
     if n < 60:
         return {
-            "status": "none", "stage2": False, "contractions": [],
-            "pivot": None, "stopLoss": None, "volRatio": 1.0,
-            "dryUpRatio": 1.0, "daysSpan": 0, "extPct": 0.0,
+            "status": "none", "v2": "none", "v1": "none",
+            "stage2": False, "contractions": [], "pivot": None,
+            "stopLoss": None, "volRatio": 1.0, "dryUpRatio": 1.0,
+            "daysSpan": 0, "extPct": 0.0,
         }
 
     closes = [b["close"] for b in ohlc]
@@ -574,7 +639,6 @@ def analyze_sepa_vcp(ohlc: List[dict], rs_rank: int, params: dict = SEPA_V3_PARA
     recent_vol = sum(rec_slice) / max(1, len(rec_slice))
     dry_up_ratio = (recent_vol / avg_vol50) if avg_vol50 > 0 else 1.0
 
-    # 計算最近 4 日（含今日）供蓄勢狀態檢核量縮
     cur_4d_vol = sum(vols[-4:]) / max(1, len(vols[-4:]))
     cur_dry_ratio = (cur_4d_vol / avg_vol50) if avg_vol50 > 0 else 1.0
 
@@ -596,16 +660,39 @@ def analyze_sepa_vcp(ohlc: List[dict], rs_rank: int, params: dict = SEPA_V3_PARA
         fixed_stop = pivot * (1.0 - params["stopPct"] / 100.0)
         stop_loss = max(last_trough * 0.992, fixed_stop) if last_trough else fixed_stop
 
-    rs_ok = rs_rank >= params["minRsRank"]
-    status = "none"
-    if stage2 and waves_ok and tight and span_ok and higher_lows and t1_ok and rs_ok:
-        if pivot and last_c >= pivot and ext_pct <= params["maxExtPct"] and vol_ratio >= params["volMult"] and strong_close_ok and dry_up_ratio <= params["maxDryUpRatio"]:
-            status = "breakout"
-        elif pivot and -6.0 <= ext_pct < 2.0 and cur_dry_ratio <= 0.95:
-            status = "watch"
+    base_v1 = stage2 and len(valid_seq) >= 2 and tight and span_ok and higher_lows
+    base_v2 = base_v1 and waves_ok and t1_ok
+    base_v3 = base_v2 and (rs_rank >= params["minRsRank"])
+
+    # v1.0 原版
+    st_v1 = "none"
+    if base_v1 and pivot:
+        if last_c >= pivot and vol_ratio >= 1.3:
+            st_v1 = "breakout"
+        elif -6.0 <= ext_pct < 2.0:
+            st_v1 = "watch"
+
+    # v2.0 技術優化版
+    st_v2 = "none"
+    if base_v2 and pivot:
+        if last_c >= pivot and ext_pct <= params["maxExtPct"] and vol_ratio >= params["volMult"] and strong_close_ok:
+            st_v2 = "breakout"
+        elif -6.0 <= ext_pct < 2.0:
+            st_v2 = "watch"
+
+    # v3.0 SEPA 精選版
+    st_v3 = "none"
+    if base_v3 and pivot:
+        if (last_c >= pivot and ext_pct <= params["maxExtPct"] and vol_ratio >= params["volMult"]
+                and strong_close_ok and dry_up_ratio <= params["maxDryUpRatio"]):
+            st_v3 = "breakout"
+        elif -6.0 <= ext_pct < 2.0 and cur_dry_ratio <= 0.95:
+            st_v3 = "watch"
 
     return {
-        "status": status,
+        "status": st_v3,
+        "v2": st_v2,
+        "v1": st_v1,
         "stage2": stage2,
         "contractions": [f"-{w['depth']:.1f}%" for w in valid_seq],
         "pivot": round(pivot, 2) if pivot is not None else None,
@@ -618,7 +705,6 @@ def analyze_sepa_vcp(ohlc: List[dict], rs_rank: int, params: dict = SEPA_V3_PARA
 
 
 def compute_ibd_rs_ranks(bars_map: Dict[str, List[dict]]) -> Dict[str, int]:
-    """跨市場計算最新交易日的 IBD 加權 RS 相對強度百分位 (1~99)。"""
     scores: List[Tuple[float, str]] = []
     for sym, bars in bars_map.items():
         n = len(bars)
@@ -634,10 +720,8 @@ def compute_ibd_rs_ranks(bars_map: Dict[str, List[dict]]) -> Dict[str, int]:
                 w_sum += w
         if w_sum > 0:
             scores.append((r_sum / w_sum, sym))
-
     scores.sort(key=lambda x: x[0])
-    m = len(scores)
-    denom = max(1, m - 1)
+    denom = max(1, len(scores) - 1)
     return {sym: 1 + int(round(idx / denom * 98.0)) for idx, (_, sym) in enumerate(scores)}
 
 
@@ -651,10 +735,6 @@ def build_stock_record(
     chips: Optional[dict] = None,
     keep_ohlc_bars: int = 120,
 ) -> dict:
-    """
-    將任一台股或美股日 K 統一轉為前端 100% 相同結構的個股資料物件：
-      - 包含 MA5/10/20/60、沿 5 日線連站天數、轉弱/轉空警戒標籤、MACD/KDJ 最新狀態、SEPA v3.0 VCP、籌碼面、壓縮 OHLC 陣列
-    """
     n = len(bars)
     closes = [b["close"] for b in bars]
     highs = [b["high"] for b in bars]
@@ -672,7 +752,6 @@ def build_stock_record(
     prev_c = bars[-2]["close"] if n >= 2 else last["close"]
     chg_pct = round((last["close"] / prev_c - 1.0) * 100.0, 2) if prev_c > 0 else 0.0
 
-    # 沿 5 日線上揚天數（收盤 >= 5MA 且 5MA 向上）
     ma5_streak = 0
     for idx in range(n - 1, 5, -1):
         if ma5[idx] and ma5[idx - 1] and closes[idx] >= ma5[idx] and ma5[idx] >= ma5[idx - 1]:
@@ -682,7 +761,6 @@ def build_stock_record(
     bias5 = round((last["close"] / ma5[-1] - 1.0) * 100.0, 2) if ma5[-1] else 0.0
     bias20 = round((last["close"] / ma20[-1] - 1.0) * 100.0, 2) if ma20[-1] else 0.0
 
-    # 5 日量價吸籌天數（收紅且量 >= 20日均量，美股與台股皆可用的動能資金指標）
     accum_days = 0
     v20_ref = vma20[-1] or 1.0
     for idx in range(max(0, n - 5), n):
@@ -690,7 +768,6 @@ def build_stock_record(
         if b["close"] > b["open"] and b["volume"] >= v20_ref * 0.9:
             accum_days += 1
 
-    # 轉弱勢 / 轉空警戒判定
     warnings: List[str] = []
     if ma20[-1] and last["close"] < ma20[-1]:
         if n >= 2 and ma20[-2] and bars[-2]["close"] >= ma20[-2]:
@@ -705,7 +782,6 @@ def build_stock_record(
     if chg_pct <= -3.5 and vr20 >= 1.8 and last["close"] < last["open"]:
         warnings.append("爆量長黑")
 
-    # 弱勢程度分級：bear（轉空）/ weak（轉弱）/ ok
     if ("季線之下(轉空)" in warnings and "月線之下" in warnings) or "爆量長黑" in warnings:
         trend_alert = "bear"
     elif "剛破月線(20MA)" in warnings or "月線之下" in warnings:
@@ -713,14 +789,12 @@ def build_stock_record(
     else:
         trend_alert = "ok"
 
-    # MACD 最新值
     ema12 = calc_ema(closes, 12)
     ema26 = calc_ema(closes, 26)
     dif = [a - b for a, b in zip(ema12, ema26)]
     dea = calc_ema(dif, 9)
     macd_hist = round((dif[-1] - dea[-1]) * 2.0, 2) if dif else 0.0
 
-    # KDJ (9,3,3) 最新值
     k_val, d_val = 50.0, 50.0
     for idx in range(max(0, n - 60), n):
         w_lo = max(0, idx - 8)
@@ -731,20 +805,18 @@ def build_stock_record(
         d_val = (2.0 / 3.0) * d_val + (1.0 / 3.0) * k_val
     j_val = 3.0 * k_val - 2.0 * d_val
 
-    vcp = analyze_sepa_vcp(bars, rs_rank) if not is_etf else {
-        "status": "none", "stage2": False, "contractions": [],
-        "pivot": None, "stopLoss": None,
+    vcp = analyze_vcp_multi(bars, rs_rank) if not is_etf else {
+        "status": "none", "v2": "none", "v1": "none", "stage2": False,
+        "contractions": [], "pivot": None, "stopLoss": None,
         "volRatio": round((last["volume"] / (vma50[-1] or 1.0)), 2),
         "dryUpRatio": 1.0, "daysSpan": 0, "extPct": 0.0,
     }
 
-    # 成交額估算（台股：億元；美股：百萬美元）
     if market_tag in ("TWSE", "TPEx"):
-        turnover = round(last["close"] * last["volume"] * 1000.0 / 1e8, 2)  # 億台幣
+        turnover = round(last["close"] * last["volume"] * 1000.0 / 1e8, 2)
     else:
-        turnover = round(last["close"] * last["volume"] / 1e6, 2)  # 百萬美元
+        turnover = round(last["close"] * last["volume"] / 1e6, 2)
 
-    # 壓縮 OHLC 陣列：[date, open, high, low, close, volume]
     tail = bars[-keep_ohlc_bars:]
     ohlc_compact = [
         [b["date"], b["open"], b["high"], b["low"], b["close"], b["volume"]]
@@ -782,7 +854,6 @@ def build_stock_record(
 
 
 def build_index_regime(client: YahooClient, symbol: str, label: str) -> dict:
-    """抓取大盤指數 20MA / 50MA 多空燈號。"""
     bars = client.fetch_chart_2y(symbol, divide_lots=False)
     if len(bars) < 25:
         return {"symbol": symbol, "label": label, "bull": True, "close": None, "chgPct": 0.0, "ma20": None, "ma50": None, "date": ""}
@@ -804,9 +875,6 @@ def build_index_regime(client: YahooClient, symbol: str, label: str) -> dict:
     }
 
 
-# ============================================================
-# 台股抓取流程
-# ============================================================
 def load_tw_universe(session: requests.Session) -> List[Tuple[str, str, str, bool]]:
     uni: Dict[str, Tuple[str, str, bool]] = {}
     for code, nm in TW_CORE_ETFS.items():
@@ -838,9 +906,7 @@ def load_tw_universe(session: requests.Session) -> List[Tuple[str, str, str, boo
 
 
 def fetch_tw_chips(session: requests.Session) -> Dict[str, dict]:
-    """抓取台股最新法人買賣超與融資融券（TWSE 開放資料）。"""
     chips: Dict[str, dict] = {}
-    # 1. 融資融券
     try:
         r = session.get(TWSE_MARGIN_URL, timeout=20)
         if r.status_code == 200:
@@ -849,23 +915,17 @@ def fetch_tw_chips(session: requests.Session) -> Dict[str, dict]:
                 if not c:
                     continue
                 def to_int(k: str) -> int:
-                    s = str(row.get(k, "0")).replace(",", "").strip()
                     try:
-                        return int(float(s))
+                        return int(float(str(row.get(k, "0")).replace(",", "").strip()))
                     except Exception:
                         return 0
                 m_bal = to_int("融資今日餘額")
                 s_bal = to_int("融券今日餘額")
                 ratio = round(s_bal / m_bal * 100.0, 1) if m_bal > 0 else 0.0
-                chips[c] = {
-                    "marginBal": m_bal,
-                    "shortBal": s_bal,
-                    "shortMarginRatio": ratio,
-                }
+                chips[c] = {"marginBal": m_bal, "shortBal": s_bal, "shortMarginRatio": ratio}
     except Exception as exc:
         print(f"[WARN] TWSE 融資融券抓取失敗：{exc}")
 
-    # 2. 三大法人 T86（回溯最近 5 個交易日以計算投信／外資連買天數）
     daily_inst: List[Dict[str, Tuple[int, int, int, int]]] = []
     cur_dt = datetime.now(TZ_TW)
     for offset in range(14):
@@ -876,8 +936,7 @@ def fetch_tw_chips(session: requests.Session) -> Dict[str, dict]:
             r = session.get(f"{TWSE_T86_URL}&date={d_str}", timeout=15)
             if r.status_code != 200:
                 continue
-            j = r.json()
-            rows = j.get("data") or []
+            rows = (r.json().get("data") or [])
             if not rows:
                 continue
             day_map: Dict[str, Tuple[int, int, int, int]] = {}
@@ -890,9 +949,7 @@ def fetch_tw_chips(session: requests.Session) -> Dict[str, dict]:
                         return int(round(float(str(row[idx]).replace(",", "").strip()) / 1000.0))
                     except Exception:
                         return 0
-                f_net = p_int(4)
-                t_net = p_int(10)
-                d_net = p_int(11)
+                f_net, t_net, d_net = p_int(4), p_int(10), p_int(11)
                 tot_net = p_int(18) if len(row) > 18 else (f_net + t_net + d_net)
                 day_map[c] = (f_net, t_net, d_net, tot_net)
             if day_map:
@@ -923,7 +980,7 @@ def fetch_tw_chips(session: requests.Session) -> Dict[str, dict]:
             rec["totalInstNet"] = tot_net
             rec["foreignStreak"] = f_streak
             rec["trustStreak"] = t_streak
-        print(f"[TW] 成功取得最近 {len(daily_inst)} 日三大法人資料（含投信／外資連買天數）")
+        print(f"[TW] 成功取得最近 {len(daily_inst)} 日三大法人資料")
 
     return chips
 
@@ -978,13 +1035,12 @@ def run_tw_daily(client: YahooClient, limit: int = 0, workers: int = 12):
             chips=chips_map.get(code, {}),
             keep_ohlc_bars=120,
         )
-        # 節省手機 JSON 體積：非訊號/非強勢/非熱門的小型冷門股保留 65 根 K 線
-        if (not is_etf) and rec["vcp"]["status"] == "none" and rec["ma5Streak"] < 3 and rec["turnover"] < 3.0:
-            rec["ohlc"] = rec["ohlc"][-65:]
+        if (not is_etf) and rec["vcp"]["v1"] == "none" and rec["ma5Streak"] < 3 and rec["turnover"] < 3.0:
+            rec["ohlc"] = rec["ohlc"][-75:]
         stocks_out[code] = rec
 
     payload = {
-        "version": "9.0",
+        "version": "9.1",
         "market": "TW",
         "updatedAt": datetime.now(TZ_TW).strftime("%Y-%m-%d %H:%M:%S CST"),
         "regime": regime,
@@ -997,13 +1053,8 @@ def run_tw_daily(client: YahooClient, limit: int = 0, workers: int = 12):
     print(f"[TW DONE] 寫入 {OUT_TW_DATA} ({OUT_TW_DATA.stat().st_size / 1e6:.2f} MB) | 共 {len(stocks_out)} 檔 | SEPA突破={brk_cnt} 蓄勢={wch_cnt}")
 
 
-# ============================================================
-# 美股全功能對齊抓取流程 (S&P 500 + Nasdaq/AI/SOX + Core ETFs)
-# ============================================================
 def load_us_universe(session: requests.Session) -> List[Tuple[str, str, str, bool]]:
-    """載入美股 S&P 500 成分股 + 熱門 AI/半導體/光通訊/核電股 + 核心 ETF。"""
     uni: Dict[str, Tuple[str, str, bool]] = {}
-
     for sym, nm in US_CORE_ETFS.items():
         mkt = "LSE" if sym.endswith(".L") else "US"
         uni[sym] = (nm, mkt, True)
@@ -1016,8 +1067,7 @@ def load_us_universe(session: requests.Session) -> List[Tuple[str, str, str, boo
                 sym = (row.get("Symbol") or "").strip().replace(".", "-")
                 nm = (row.get("Security") or sym).strip()
                 if sym:
-                    disp = US_ZH_NAMES.get(sym, nm)
-                    uni.setdefault(sym, (disp, "US", False))
+                    uni.setdefault(sym, (US_ZH_NAMES.get(sym, nm), "US", False))
             print(f"[US] 成功載入 S&P 500 動態名單（累計 {len(uni)} 檔）")
     except Exception as exc:
         print(f"[WARN] S&P 500 CSV 抓取失敗，使用內建重點名單：{exc}")
@@ -1035,16 +1085,13 @@ def run_us_daily(client: YahooClient, limit: int = 0, workers: int = 12):
     sp_reg = build_index_regime(client, "^GSPC", "S&P 500")
     ixic_reg = build_index_regime(client, "^IXIC", "那斯達克")
     sox_reg = build_index_regime(client, "^SOX", "費城半導體")
-    regime = {
-        "primary": sp_reg,
-        "indices": [sp_reg, ixic_reg, sox_reg],
-    }
+    regime = {"primary": sp_reg, "indices": [sp_reg, ixic_reg, sox_reg]}
 
     client.ensure_crumb()
     universe = load_us_universe(client.session)
     if limit > 0:
         universe = universe[:limit]
-    print(f"[US] 開始抓取 {len(universe)} 檔美股日 K 與籌碼面（機構持股／放空比例／分析師目標價）...")
+    print(f"[US] 開始抓取 {len(universe)} 檔美股日 K 與籌碼估值面...")
 
     bars_map: Dict[str, List[dict]] = {}
     meta_map: Dict[str, Tuple[str, str, bool]] = {}
@@ -1085,7 +1132,7 @@ def run_us_daily(client: YahooClient, limit: int = 0, workers: int = 12):
         )
 
     payload = {
-        "version": "9.0",
+        "version": "9.1",
         "market": "US",
         "updatedAt": datetime.now(TZ_TW).strftime("%Y-%m-%d %H:%M:%S CST"),
         "regime": regime,
@@ -1098,16 +1145,14 @@ def run_us_daily(client: YahooClient, limit: int = 0, workers: int = 12):
     print(f"[US DONE] 寫入 {OUT_US_DATA} ({OUT_US_DATA.stat().st_size / 1e6:.2f} MB) | 共 {len(stocks_out)} 檔 | SEPA突破={brk_cnt} 蓄勢={wch_cnt}")
 
 
-# ============================================================
-# 雙市場 5 年財報與歷年累積營收抓取 (tw_fin_data.json + us_fin_data.json)
-# ============================================================
 def run_financials(client: YahooClient, market: str = "both", limit: int = 0, workers: int = 10):
-    """抓取台股與美股近 5 年年報、季報與歷年累積營收曲線。"""
-    targets: List[Tuple[str, Path, List[Tuple[str, str]]]] = []
+    tw_mrev_map: Dict[str, Dict[str, List[Optional[float]]]] = {}
+    if market in ("both", "tw") and OUT_TW_DATA.exists():
+        tw_mrev_map = fetch_tw_mops_monthly_rev_5y(client.session)
 
+    targets: List[Tuple[str, Path, List[Tuple[str, str]]]] = []
     if market in ("both", "tw") and OUT_TW_DATA.exists():
         tw_json = json.loads(OUT_TW_DATA.read_text(encoding="utf-8"))
-        # 優先抓成交額較高與訊號股（全市場亦可完整抓取）
         tw_items = [
             (code, f"{code}.TWO" if st.get("market") == "TPEx" else f"{code}.TW", float(st.get("turnover") or 0))
             for code, st in (tw_json.get("stocks") or {}).items()
@@ -1143,6 +1188,10 @@ def run_financials(client: YahooClient, market: str = "both", limit: int = 0, wo
             done = 0
             for fut in as_completed(futs):
                 code, res = fut.result()
+                if mkt_lbl == "TW" and code in tw_mrev_map:
+                    res = res or {"annual": [], "quarterly": []}
+                    res["cumRev"] = tw_mrev_map[code]
+                    res["cumType"] = "monthly"
                 if res:
                     fin_out[code] = res
                 done += 1
@@ -1150,7 +1199,7 @@ def run_financials(client: YahooClient, market: str = "both", limit: int = 0, wo
                     print(f"[FIN-{mkt_lbl}] 進度 {done}/{len(pairs)} (成功={len(fin_out)})")
 
         payload = {
-            "version": "9.0",
+            "version": "9.1",
             "market": mkt_lbl,
             "updatedAt": datetime.now(TZ_TW).strftime("%Y-%m-%d %H:%M:%S CST"),
             "count": len(fin_out),
@@ -1161,7 +1210,6 @@ def run_financials(client: YahooClient, market: str = "both", limit: int = 0, wo
 
 
 def start_local_server(port: int = 8000):
-    """本機免 GitHub 一鍵開啟看盤伺服器。"""
     handler = http.server.SimpleHTTPRequestHandler
     with socketserver.TCPServer(("", port), handler) as httpd:
         url = f"http://localhost:{port}"
@@ -1177,18 +1225,13 @@ def start_local_server(port: int = 8000):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="TW-Alpha v9.0 台美股全功能對齊盤後更新與本機看盤引擎")
-    parser.add_argument(
-        "--mode",
-        choices=["all", "tw", "us", "fin", "tw_fin", "us_fin"],
-        default="all",
-        help="更新模式：all(台美股+財報) / tw / us / fin(台美股財報) / tw_fin / us_fin",
-    )
-    parser.add_argument("--limit", type=int, default=0, help="測試用：限制各市場抓取檔數（0=全市場）")
-    parser.add_argument("--workers", type=int, default=12, help="並行執行緒數（預設 12）")
-    parser.add_argument("--serve", action="store_true", help="更新後（或直接搭配 --only-serve）啟動本機網頁看盤")
-    parser.add_argument("--only-serve", action="store_true", help="不重新抓資料，直接啟動本機看盤網頁")
-    parser.add_argument("--port", type=int, default=8000, help="本機伺服器埠號（預設 8000）")
+    parser = argparse.ArgumentParser(description="TW-Alpha v9.1 台美股全功能對齊盤後更新與本機看盤引擎")
+    parser.add_argument("--mode", choices=["all", "tw", "us", "fin", "tw_fin", "us_fin"], default="all")
+    parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--workers", type=int, default=12)
+    parser.add_argument("--serve", action="store_true")
+    parser.add_argument("--only-serve", action="store_true")
+    parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
 
     if args.only_serve:
@@ -1197,14 +1240,11 @@ def main():
 
     client = YahooClient()
     t0 = time.time()
-
     if args.mode in ("all", "tw"):
         run_tw_daily(client, limit=args.limit, workers=args.workers)
     if args.mode in ("all", "us"):
         run_us_daily(client, limit=args.limit, workers=args.workers)
-    if args.mode == "all":
-        run_financials(client, market="both", limit=args.limit, workers=min(10, args.workers))
-    elif args.mode == "fin":
+    if args.mode in ("all", "fin"):
         run_financials(client, market="both", limit=args.limit, workers=min(10, args.workers))
     elif args.mode == "tw_fin":
         run_financials(client, market="tw", limit=args.limit, workers=min(10, args.workers))
@@ -1212,7 +1252,6 @@ def main():
         run_financials(client, market="us", limit=args.limit, workers=min(10, args.workers))
 
     print(f"[ALL DONE] 總耗時 {time.time() - t0:.1f} 秒")
-
     if args.serve:
         start_local_server(args.port)
 
