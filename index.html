@@ -451,7 +451,7 @@
   <div class="modal-bg" id="settingsModal" onclick="if(event.target===this) closeSettings()">
     <div class="settings-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <b style="font-size:16px;">⚙️ TW-Alpha v8.4 系統狀態</b>
+        <b style="font-size:16px;">⚙️ TW-Alpha v8.5 系統狀態</b>
         <button class="ms-close" onclick="closeSettings()">×</button>
       </div>
       <div id="settingsBody"></div>
@@ -1198,7 +1198,7 @@ function renderDetailTabBody() {
       return;
     }
     const unitLbl = isUS ? '億$' : '億';
-    const scale = isUS ? 0.1 : 1.0;
+    const scale = 1.0;
     const epsUnit = isUS ? 'USD' : '元';
     const srcTag = fin.source ? `<span class="ind-tag">${fin.source} 財報</span>` : '';
     body.innerHTML = `
@@ -1236,8 +1236,8 @@ function renderDetailTabBody() {
       body.innerHTML = `<div class="empty-box">尚無此標的之營收與年報資料</div>`;
       return;
     }
-    const unitLbl = isUS ? '億美元(B)' : '億台幣';
-    const scale = isUS ? 0.1 : 1.0;
+    const unitLbl = isUS ? '億美元' : '億台幣';
+    const scale = 1.0;
     const isMonthly = fin.cumType === 'monthly';
     const annRows = fin.annual || [];
     body.innerHTML = `
@@ -1531,8 +1531,8 @@ function openSettings() {
     <div class="kpi-grid" style="grid-template-columns:1fr 1fr;">
       <div class="kpi-box"><div class="kpi-lbl">台股盤後檔數</div><div class="kpi-val">${twCnt} 檔</div><div style="font-size:10.5px;color:var(--muted)">${LOAD_DIAG.tw}</div></div>
       <div class="kpi-box"><div class="kpi-lbl">美股盤後檔數</div><div class="kpi-val">${usCnt} 檔</div><div style="font-size:10.5px;color:var(--muted)">${LOAD_DIAG.us}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">台股 5 年季報</div><div class="kpi-val">${twFinCnt} 檔</div><div style="font-size:10.5px;color:var(--muted)">${LOAD_DIAG.twFin}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">美股 5 年季報 (SEC)</div><div class="kpi-val" style="color:${usFinCnt > 0 ? '#4ade80' : '#fca5a5'}">${usFinCnt} 檔</div><div style="font-size:10.5px;color:var(--muted)">${LOAD_DIAG.usFin}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">台股 5 年財報</div><div class="kpi-val">${twFinCnt} 檔</div><div style="font-size:10.5px;color:var(--muted)">${LOAD_DIAG.twFin}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">美股 5 年財報</div><div class="kpi-val" style="color:${usFinCnt > 0 ? '#4ade80' : '#fca5a5'}">${usFinCnt} 檔</div><div style="font-size:10.5px;color:var(--muted)">${LOAD_DIAG.usFin}</div></div>
     </div>
     <div style="font-size:12.5px;color:#cbd5e1;line-height:1.65;background:#0a101d;padding:12px;border-radius:10px;border:1px solid #1b2942;">
       <b>🏆 SEPA v3.0 精選條件（下拉選單內建）：</b><br>
