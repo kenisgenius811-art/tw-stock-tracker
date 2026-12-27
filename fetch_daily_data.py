@@ -1812,7 +1812,8 @@ def run_financials(client: YahooClient, market: str = "both", limit: int = 0, wo
 
         print(f"[FIN-TW] Step A: FinMind 抓取核心台股完整 20 季財報（本次配額 {fm_budget} 檔，MOPS月營收={'已取得' if has_mops else '由FinMind補抓'}）...")
         fm_tried = 0
-        for _, _, code, _ in tw_items:
+        fm_order = sorted(tw_items, key=lambda x: (x[0] > 1, "" if x[0] <= 1 else str((tw_fin_out.get(x[2]) or {}).get("finDate") or "")))
+        for _, _, code, _ in fm_order:
             if fm.rate_limited or fm_tried >= fm_budget:
                 break
             ex_rec = tw_fin_out.get(code)
@@ -1834,7 +1835,8 @@ def run_financials(client: YahooClient, market: str = "both", limit: int = 0, wo
         # 步驟 B：尚未有有效財報的熱門台股（前 500 檔），交給 yfinance 補齊 5 季財報
         yh_targets = [
             (code, ysym) for _, _, code, ysym in tw_items[:550]
-            if not has_valid_fin_numbers(tw_fin_out.get(code))
+            if (tw_fin_out.get(code) or {}).get("source") != "FinMind"
+            and (tw_fin_out.get(code) or {}).get("finDate") != today_str
         ]
         yh_hits = 0
         if yh_targets and HAS_YF:
@@ -1849,6 +1851,7 @@ def run_financials(client: YahooClient, market: str = "both", limit: int = 0, wo
                         if code in tw_mrev_map:
                             res["cumRev"] = tw_mrev_map[code]
                             res["cumType"] = "monthly"
+                        res["finDate"] = today_str
                         tw_fin_out[code] = res
                         yh_hits += 1
                     done += 1
@@ -1882,11 +1885,20 @@ def run_financials(client: YahooClient, market: str = "both", limit: int = 0, wo
         if limit > 0:
             us_items = us_items[:limit]
 
+        old_us: Dict[str, dict] = {}
+        if OUT_US_FIN.exists():
+            try:
+                old_us = json.loads(OUT_US_FIN.read_text(encoding="utf-8")).get("financials") or {}
+            except Exception:
+                pass
+        today = datetime.now(TZ_TW).strftime("%Y-%m-%d")
+
         print(f"[FIN-US] 抓取 {len(us_items)} 檔美股近 5 年（20 季）財報（SEC EDGAR 官方主力＋yfinance 備援）...")
         us_fin_out: Dict[str, dict] = {}
         sec_hits, yh_hits = 0, 0
 
         def worker_us_fin(sym: str):
+            old = old_us.get(sym)
             res = sec.fetch_us_financials(sym)
             if has_valid_fin_numbers(res) and len(res.get("quarterly") or []) >= 4:
                 return sym, res, "SEC"
@@ -1895,6 +1907,8 @@ def run_financials(client: YahooClient, market: str = "both", limit: int = 0, wo
                 return sym, res2, "Yahoo"
             if has_valid_fin_numbers(res):
                 return sym, res, "SEC"
+            if has_valid_fin_numbers(old):
+                return sym, old, old.get("source") or "SEC"
             return sym, {}, ""
 
         with ThreadPoolExecutor(max_workers=6) as ex:
@@ -1903,6 +1917,7 @@ def run_financials(client: YahooClient, market: str = "both", limit: int = 0, wo
             for fut in as_completed(futs):
                 sym, res, src_lbl = fut.result()
                 if res:
+                    res.setdefault("finDate", today)  # 沿用舊資料時保留原日期
                     us_fin_out[sym] = res
                     if src_lbl == "SEC":
                         sec_hits += 1
