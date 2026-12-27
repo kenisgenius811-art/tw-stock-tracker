@@ -1,4 +1,4 @@
-name: Daily TW & US Stock Data Update (TW-Alpha v8.3)
+name: Daily TW & US Stock Data Update (TW-Alpha v8.4)
 
 on:
   schedule:
@@ -36,10 +36,10 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install dependencies (with curl_cffi for Yahoo TLS)
+      - name: Install dependencies (requests + curl_cffi)
         run: pip install requests curl_cffi
 
-      - name: Fetch TW & US Data + Intraday + SEC Financials (v8.3)
+      - name: Fetch TW & US Data + SEC Financials (v8.4)
         run: |
           MODE="${{ inputs.mode }}"
           if [ -z "$MODE" ]; then
@@ -51,10 +51,10 @@ jobs:
           fi
           echo "Running fetch_daily_data.py --mode $MODE"
           python fetch_daily_data.py --mode "$MODE"
-          # 若美股財報檔尚未建立或為空，自動補跑一次 SEC 官方美股財報
           if [ "$MODE" = "us" ] && [ ! -s us_fin_data.json ]; then
             python fetch_daily_data.py --mode us_fin
           fi
+          ls -lh *.json || true
 
       - name: Commit updated JSON files
         run: |
@@ -63,5 +63,5 @@ jobs:
           for f in tw_all_data.json us_data.json tw_fin_data.json us_fin_data.json; do
             [ -f "$f" ] && git add "$f"
           done
-          git diff --staged --quiet || git commit -m "chore: update TW/US data v8.3 (${{ inputs.mode || github.event.schedule }})"
+          git diff --staged --quiet || git commit -m "chore: update TW/US data v8.4 (${{ inputs.mode || github.event.schedule }})"
           git push
