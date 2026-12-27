@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-TW-Alpha v8.6 台美股終端資料引擎 (fetch_daily_data.py)
+TW-Alpha v8.7 台美股終端資料引擎 (fetch_daily_data.py)
 
 v8.5 財報全面修復（台美股 20 季真實財報 100% 有數值）：
   1. 台股財報三層引擎（tw_fin_data.json）：
@@ -58,6 +58,10 @@ OUT_TW_DATA = Path("tw_all_data.json")
 OUT_US_DATA = Path("us_data.json")
 OUT_TW_FIN = Path("tw_fin_data.json")
 OUT_US_FIN = Path("us_fin_data.json")
+OUT_CRYPTO_DATA = Path("crypto_data.json")
+
+BINANCE_TICKER_URL = "https://data-api.binance.vision/api/v3/ticker/24hr"
+BINANCE_KLINE_URL = "https://data-api.binance.vision/api/v3/klines"
 
 YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
 YAHOO_QS_URL = "https://query2.finance.yahoo.com/v10/finance/quoteSummary/{symbol}"
@@ -81,7 +85,7 @@ HEADERS = {
 }
 
 SEC_HEADERS = {
-    "User-Agent": "TWAlphaTerminal/8.6 (contact@tw-alpha-research.org)",
+    "User-Agent": "TWAlphaTerminal/8.7 (contact@tw-alpha-research.org)",
     "Accept-Encoding": "gzip, deflate",
     "Accept": "application/json",
 }
@@ -106,7 +110,12 @@ TW_INDEX_ETFS = {
     "0050": "元大台灣50", "006208": "富邦台50", "00631L": "元大台灣50正2",
     "00685L": "群益臺灣加權正2", "0052": "富邦科技", "0056": "元大高股息",
     "00878": "國泰永續高股息", "00757": "統一FANG+", "00830": "國泰費城半導體",
-    "00646": "元大S&P500",
+    "00646": "元大S&P500", "00642U": "期元大S&P石油", "00715L": "期街口布蘭特正2",
+}
+
+TW_OIL_STOCKS: Set[str] = {
+    "6505", "1301", "1303", "1326", "1314", "1304", "1305", "1308", "1309",
+    "1312", "1313", "1710", "2616", "9926", "9931", "8926", "00642U", "00715L",
 }
 
 TW_ACTIVE_ETFS = {
@@ -156,7 +165,53 @@ US_CORE_ETFS = {
     "SMH": "VanEck 半導體 ETF", "CSPX.L": "iShares 愛爾蘭S&P500", "SPYL.L": "SPDR 愛爾蘭S&P500",
     "VWRA.L": "Vanguard 全球股票", "INDA": "iShares 印度ETF", "IWM": "iShares 羅素2000",
     "TLT": "iShares 20年美債", "GLD": "SPDR 黃金ETF",
+    "USO": "美國原油基金 ETF", "BNO": "布蘭特原油 ETF", "XLE": "標普能源類股 ETF",
+    "XOP": "美國油氣開採 ETF", "OIH": "油田服務 ETF",
 }
+
+US_OIL_FUTURES = {
+    "CL=F": "WTI 西德州原油期貨",
+    "BZ=F": "Brent 布蘭特原油期貨",
+    "NG=F": "美國天然氣期貨",
+    "RB=F": "RBOB 汽油期貨",
+}
+
+US_OIL_ETFS_SET: Set[str] = {"USO", "BNO", "XLE", "XOP", "OIH"}
+
+US_OIL_STOCKS_SET: Set[str] = {
+    "XOM", "CVX", "COP", "OXY", "EOG", "SLB", "HAL", "BKR", "MPC", "VLO",
+    "PSX", "DVN", "FANG", "KMI", "WMB", "OKE", "BP", "SHEL", "TTE", "PBR",
+    "EQT", "APA", "CTRA", "TRGP", "HES",
+}
+
+CRYPTO_UNIVERSE = [
+    ("BTC", "比特幣 Bitcoin", "major", "BTCUSDT", "BTC-USD"),
+    ("ETH", "以太幣 Ethereum", "major", "ETHUSDT", "ETH-USD"),
+    ("SOL", "Solana", "major", "SOLUSDT", "SOL-USD"),
+    ("BNB", "幣安幣 BNB", "major", "BNBUSDT", "BNB-USD"),
+    ("XRP", "瑞波幣 XRP", "major", "XRPUSDT", "XRP-USD"),
+    ("ADA", "艾達幣 Cardano", "major", "ADAUSDT", "ADA-USD"),
+    ("TRX", "波場 TRON", "major", "TRXUSDT", "TRX-USD"),
+    ("TON", "Toncoin", "major", "TONUSDT", "TON11419-USD"),
+    ("AVAX", "雪崩協議 AVAX", "layer", "AVAXUSDT", "AVAX-USD"),
+    ("SUI", "Sui 公鏈", "layer", "SUIUSDT", "SUI20947-USD"),
+    ("LINK", "Chainlink 預言機", "defi", "LINKUSDT", "LINK-USD"),
+    ("DOT", "波卡 Polkadot", "layer", "DOTUSDT", "DOT-USD"),
+    ("NEAR", "NEAR Protocol", "ai", "NEARUSDT", "NEAR-USD"),
+    ("APT", "Aptos", "layer", "APTUSDT", "APT21794-USD"),
+    ("ARB", "Arbitrum L2", "layer", "ARBUSDT", "ARB11841-USD"),
+    ("OP", "Optimism L2", "layer", "OPUSDT", "OP-USD"),
+    ("DOGE", "狗狗幣 Dogecoin", "meme", "DOGEUSDT", "DOGE-USD"),
+    ("SHIB", "柴犬幣 Shiba", "meme", "SHIBUSDT", "SHIB-USD"),
+    ("PEPE", "Pepe 迷因幣", "meme", "PEPEUSDT", "PEPE24478-USD"),
+    ("LTC", "萊特幣 Litecoin", "major", "LTCUSDT", "LTC-USD"),
+    ("BCH", "比特幣現金 BCH", "major", "BCHUSDT", "BCH-USD"),
+    ("UNI", "Uniswap DeFi", "defi", "UNIUSDT", "UNI7083-USD"),
+    ("AAVE", "Aave 借貸", "defi", "AAVEUSDT", "AAVE-USD"),
+    ("TAO", "Bittensor AI", "ai", "TAOUSDT", "TAO22974-USD"),
+    ("RENDER", "Render AI算力", "ai", "RENDERUSDT", "RENDER-USD"),
+    ("FET", "ASI 聯盟 AI", "ai", "FETUSDT", "FET-USD"),
+]
 
 US_ZH_NAMES = {
     "NVDA": "輝達 NVIDIA", "AAPL": "蘋果 Apple", "MSFT": "微軟 Microsoft",
@@ -184,6 +239,13 @@ US_ZH_NAMES = {
     "WDC": "威騰 WDC", "STX": "希捷 STX", "RKLB": "Rocket Lab",
     "ASTS": "AST 衛星", "IONQ": "IonQ 量子", "HIMS": "Hims 醫療",
     "HOOD": "Robinhood", "SOFI": "SoFi",
+    "CVX": "雪佛龍 Chevron", "COP": "康菲石油 Conoco", "OXY": "西方石油 Occidental",
+    "EOG": "EOG 能源", "SLB": "斯倫貝謝 SLB", "HAL": "哈里伯頓 Halliburton",
+    "BKR": "貝克休斯 Baker", "MPC": "馬拉松原油 MPC", "VLO": "瓦萊羅煉油 Valero",
+    "PSX": "菲利普66 PSX", "DVN": "德文能源 Devon", "FANG": "響尾蛇能源 FANG",
+    "KMI": "金德摩根管線", "WMB": "威廉斯管線", "OKE": "ONEOK 管線",
+    "BP": "英國石油 BP", "SHEL": "殼牌石油 Shell", "TTE": "道達爾能源 Total",
+    "PBR": "巴西石油 Petrobras",
 }
 
 US_TAG_OVERRIDES = {
@@ -197,6 +259,13 @@ US_TAG_OVERRIDES = {
     "PLTR": "AI軟體", "APP": "AI廣告", "AAPL": "消費電子", "MSFT": "雲端AI",
     "GOOGL": "雲端AI", "AMZN": "雲端電商", "META": "社群AI", "TSLA": "電動車AI",
     "WMT": "零售巨頭", "COST": "量販零售", "LLY": "減肥藥生技",
+    "XOM": "綜合石油", "CVX": "綜合石油", "COP": "油氣開採", "OXY": "油氣開採",
+    "EOG": "頁岩油氣", "SLB": "油田服務", "HAL": "油田服務", "BKR": "油田服務",
+    "MPC": "石油煉油", "VLO": "石油煉油", "PSX": "石油煉油", "DVN": "頁岩油氣",
+    "FANG": "頁岩油氣", "KMI": "油氣管線", "WMB": "天然氣管線", "OKE": "油氣管線",
+    "BP": "歐洲油企", "SHEL": "歐洲油企", "TTE": "歐洲油企", "PBR": "南美油企",
+    "USO": "原油ETF", "BNO": "布蘭特ETF", "XLE": "能源ETF", "XOP": "油氣ETF", "OIH": "油服ETF",
+    "CL=F": "原油期貨", "BZ=F": "原油期貨", "NG=F": "天然氣期貨", "RB=F": "汽油期貨",
 }
 
 US_SECTOR_ZH = {
@@ -295,6 +364,8 @@ US_EXTRA_TICKERS = [
     "HIMS", "HOOD", "SOFI", "OKTA", "CLS", "FN", "MOD", "FIX", "NBIS", "IREN",
     "MRVL", "KLAC", "LRCX", "AMAT", "MU", "AVGO", "NVDA", "AMD", "PLTR",
     "CEG", "VST", "GEV", "WMT", "COST", "LLY", "CRWD", "PANW", "ANET",
+    "XOM", "CVX", "COP", "OXY", "EOG", "SLB", "HAL", "BKR", "MPC", "VLO",
+    "PSX", "DVN", "FANG", "KMI", "WMB", "OKE", "BP", "SHEL", "TTE", "PBR",
 ]
 
 
@@ -344,11 +415,12 @@ def append_github_summary():
         (OUT_US_DATA, "美股盤後 (`us_data.json`)", None),
         (OUT_TW_FIN, "台股 5 年財報 (`tw_fin_data.json`)", "2330"),
         (OUT_US_FIN, "美股 5 年財報 (`us_fin_data.json`)", "NVDA"),
+        (OUT_CRYPTO_DATA, "加密貨幣行情 (`crypto_data.json`)", None),
     ):
         if p.exists():
             try:
                 j = json.loads(p.read_text(encoding="utf-8"))
-                cnt = j.get("count") or len(j.get("stocks") or j.get("financials") or {})
+                cnt = j.get("count") or len(j.get("stocks") or j.get("financials") or j.get("coins") or {})
                 sz = f"{p.stat().st_size / 1e6:.2f} MB"
                 upd = j.get("updatedAt") or "—"
                 rows.append(f"| {label} | **{cnt} 檔** | {sz} | {upd} |")
@@ -368,7 +440,7 @@ def append_github_summary():
             rows.append(f"| {label} | 尚未建立 | — | — |")
 
     md = (
-        "\n### 📊 TW-Alpha v8.6 資料庫更新與財報抽檢摘要\n\n"
+        "\n### 📊 TW-Alpha v8.7 資料庫更新與財報抽檢摘要\n\n"
         "| 資料庫 | 檔數 | 檔案大小 | 更新時間 |\n"
         "| :--- | ---: | ---: | :--- |\n"
         + "\n".join(rows)
@@ -1523,7 +1595,7 @@ def build_stock_record(
         d_val = (2.0 / 3.0) * d_val + (1.0 / 3.0) * k_val
     j_val = 3.0 * k_val - 2.0 * d_val
 
-    is_etf = category in ("etf", "active_etf")
+    is_etf = category in ("etf", "active_etf", "future")
     vcp = analyze_vcp_multi(bars, rs_rank) if not is_etf else {
         "status": "none", "v2": "none", "v1": "none", "stage2": False,
         "contractions": [], "pivot": None, "stopLoss": None,
@@ -1531,15 +1603,31 @@ def build_stock_record(
         "dryUpRatio": 1.0, "daysSpan": 0, "extPct": 0.0,
     }
 
+    oil_group = ""
     if market_tag in ("TWSE", "TPEx"):
         turnover = round(last["close"] * last["volume"] * 1000.0 / 1e8, 2)
-        tag_label = "主動ETF" if category == "active_etf" else ("指數ETF" if category == "etf" else TW_INDUSTRY_MAP.get(code, raw_sector.replace("業", "") if raw_sector else market_tag))
+        tag_label = "主動ETF" if category == "active_etf" else ("石油ETF" if code in ("00642U", "00715L") else ("指數ETF" if category == "etf" else TW_INDUSTRY_MAP.get(code, raw_sector.replace("業", "") if raw_sector else market_tag)))
         sector_label = map_tw_sector(raw_sector, tag_label, category)
+        if code in ("00642U", "00715L"):
+            oil_group = "etf"
+        elif code in TW_OIL_STOCKS or any(k in raw_sector for k in ("油電燃氣", "塑膠")):
+            oil_group = "tw"
     else:
         turnover = round(last["close"] * last["volume"] / 1e6, 2)
         sec_raw = (chips or {}).get("sector") or raw_sector or ""
-        tag_label = "美股ETF" if is_etf else US_TAG_OVERRIDES.get(code, US_GICS_ZH.get(sec_raw, "美股"))
-        sector_label = map_us_sector(code, sec_raw, category)
+        if category == "future":
+            tag_label = US_TAG_OVERRIDES.get(code, "能源期貨")
+            sector_label = "原油期貨"
+            oil_group = "future"
+        elif code in US_OIL_ETFS_SET:
+            tag_label = US_TAG_OVERRIDES.get(code, "石油ETF")
+            sector_label = "美股ETF"
+            oil_group = "etf"
+        else:
+            tag_label = "美股ETF" if is_etf else US_TAG_OVERRIDES.get(code, US_GICS_ZH.get(sec_raw, "美股"))
+            sector_label = map_us_sector(code, sec_raw, category)
+            if code in US_OIL_STOCKS_SET or sec_raw == "Energy":
+                oil_group = "us"
 
     active_tags = [etf_c for etf_c, members in ACTIVE_ETF_CORE_HOLDINGS.items() if code in members]
     ohlc_compact = [[b["date"], b["open"], b["high"], b["low"], b["close"], b["volume"]] for b in bars[-keep_ohlc_bars:]]
@@ -1548,7 +1636,7 @@ def build_stock_record(
 
     return {
         "code": code, "name": name, "market": market_tag, "category": category, "tag": tag_label, "sector": sector_label,
-        "isEtf": is_etf, "in0050": code in TW_0050_CONSTITUENTS, "activeTags": active_tags,
+        "isEtf": is_etf, "oilGroup": oil_group, "in0050": code in TW_0050_CONSTITUENTS, "activeTags": active_tags,
         "date": last["date"], "price": last["close"], "prevClose": round(intra_ref, 2),
         "chgAmt": chg_amt, "chgPct": chg_pct, "vol": int(last["volume"]),
         "volRatio": vcp["volRatio"], "turnover": turnover, "rs": int(rs_rank),
@@ -1736,7 +1824,7 @@ def run_tw_daily(client: YahooClient, limit: int = 0, workers: int = 12):
                 print(f"[TW] 日K進度 {done}/{len(universe)} (成功={len(bars_map)})")
 
     turn_rank = sorted(bars_map.keys(), key=lambda c: bars_map[c][-1]["close"] * bars_map[c][-1]["volume"], reverse=True)
-    hot_tw = set(TW_0050_CONSTITUENTS) | set(TW_INDEX_ETFS.keys()) | set(TW_ACTIVE_ETFS.keys()) | set(turn_rank[:200])
+    hot_tw = set(TW_0050_CONSTITUENTS) | set(TW_INDEX_ETFS.keys()) | set(TW_ACTIVE_ETFS.keys()) | set(TW_OIL_STOCKS) | set(turn_rank[:200])
     for members in ACTIVE_ETF_CORE_HOLDINGS.values():
         hot_tw |= set(members)
     hot_list = [c for c in hot_tw if c in ysym_map]
@@ -1762,7 +1850,7 @@ def run_tw_daily(client: YahooClient, limit: int = 0, workers: int = 12):
         stocks_out[code] = rec
 
     payload = {
-        "version": "8.6", "market": "TW",
+        "version": "8.7", "market": "TW",
         "updatedAt": datetime.now(TZ_TW).strftime("%Y-%m-%d %H:%M:%S CST"),
         "tradeDate": regime["primary"].get("date") or datetime.now(TZ_TW).strftime("%Y-%m-%d"),
         "regime": regime, "activeCoreHoldings": ACTIVE_ETF_CORE_HOLDINGS,
@@ -1773,6 +1861,8 @@ def run_tw_daily(client: YahooClient, limit: int = 0, workers: int = 12):
 
 def load_us_universe(session: requests.Session) -> List[Tuple[str, str, str, str, str]]:
     uni: Dict[str, Tuple[str, str, str, str]] = {}  # sym -> (name, market, category, gics_sector)
+    for sym, nm in US_OIL_FUTURES.items():
+        uni[sym] = (nm, "FUT", "future", "Energy")
     for sym, nm in US_CORE_ETFS.items():
         uni[sym] = (nm, "LSE" if sym.endswith(".L") else "US", "etf", "")
     try:
@@ -1814,7 +1904,7 @@ def run_us_daily(client: YahooClient, limit: int = 0, workers: int = 10):
         bs = client.fetch_chart_2y(sym, divide_lots=False)
         if len(bs) < 20:
             return sym, name, mkt, cat, gics, [], {}
-        chip = {} if cat == "etf" else client.fetch_us_quote_summary(sym)
+        chip = {} if cat in ("etf", "future") else client.fetch_us_quote_summary(sym)
         return sym, name, mkt, cat, gics, bs, chip
 
     with ThreadPoolExecutor(max_workers=workers) as ex:
@@ -1832,7 +1922,7 @@ def run_us_daily(client: YahooClient, limit: int = 0, workers: int = 10):
                 print(f"[US] 進度 {done}/{len(universe)} (成功={len(bars_map)}, 含估值={len(chips_map)})")
 
     turn_rank = sorted(bars_map.keys(), key=lambda s: bars_map[s][-1]["close"] * bars_map[s][-1]["volume"], reverse=True)
-    hot_us = set(US_CORE_ETFS.keys()) | set(US_ZH_NAMES.keys()) | set(turn_rank[:200])
+    hot_us = set(US_OIL_FUTURES.keys()) | set(US_CORE_ETFS.keys()) | set(US_OIL_STOCKS_SET) | set(US_ZH_NAMES.keys()) | set(turn_rank[:200])
     hot_list = [s for s in hot_us if s in bars_map]
     print(f"[US] 抓取 {len(hot_list)} 檔熱門美股當日 15 分鐘走勢...")
 
@@ -1853,7 +1943,7 @@ def run_us_daily(client: YahooClient, limit: int = 0, workers: int = 10):
         )
 
     payload = {
-        "version": "8.6", "market": "US",
+        "version": "8.7", "market": "US",
         "updatedAt": datetime.now(TZ_TW).strftime("%Y-%m-%d %H:%M:%S CST"),
         "tradeDate": sp_reg.get("date") or datetime.now(TZ_TW).strftime("%Y-%m-%d"),
         "regime": regime, "count": len(stocks_out), "stocks": stocks_out,
@@ -1965,7 +2055,7 @@ def run_financials(client: YahooClient, market: str = "both", limit: int = 0, wo
                 tw_fin_out[code] = {"annual": [], "quarterly": [], "cumRev": m_cum, "cumType": "monthly", "source": "MOPS"}
 
         safe_write_json(OUT_TW_FIN, {
-            "version": "8.6", "market": "TW",
+            "version": "8.7", "market": "TW",
             "updatedAt": datetime.now(TZ_TW).strftime("%Y-%m-%d %H:%M:%S CST"),
             "count": len(tw_fin_out), "financials": tw_fin_out,
         }, len(tw_fin_out), min_count=20)
@@ -2032,16 +2122,96 @@ def run_financials(client: YahooClient, market: str = "both", limit: int = 0, wo
                     print(f"[FIN-US] 進度 {done}/{len(us_items)} (成功={len(us_fin_out)} | SEC={sec_hits} Yahoo={yh_hits})")
 
         safe_write_json(OUT_US_FIN, {
-            "version": "8.6", "market": "US",
+            "version": "8.7", "market": "US",
             "updatedAt": datetime.now(TZ_TW).strftime("%Y-%m-%d %H:%M:%S CST"),
             "count": len(us_fin_out), "financials": us_fin_out,
         }, len(us_fin_out), min_count=20)
 
 
+
+def run_crypto_daily(client: YahooClient):
+    """抓取主流加密貨幣 24H 行情與近期走勢作為 crypto_data.json 離線保底（前端開啟時會再即時直連 Binance/CoinGecko）。"""
+    print("[CRYPTO] 抓取 26 檔主流加密貨幣即時行情與走勢保底...")
+    coins_out: Dict[str, dict] = {}
+    bn_map: Dict[str, dict] = {}
+    try:
+        syms = json.dumps([pair for _, _, _, pair, _ in CRYPTO_UNIVERSE], separators=(",", ":"))
+        r = client.std_session.get(BINANCE_TICKER_URL, params={"symbols": syms}, timeout=15)
+        if r.status_code == 200:
+            for row in r.json():
+                if isinstance(row, dict) and row.get("symbol"):
+                    bn_map[row["symbol"]] = row
+            print(f"[CRYPTO] Binance 批次行情成功（{len(bn_map)} 檔）")
+    except Exception as exc:
+        print(f"[WARN] Binance 批次行情抓取失敗（改用 Yahoo 備援）：{exc}")
+
+    def fetch_coin(item: Tuple[str, str, str, str, str]):
+        code, name, grp, bn_pair, yf_sym = item
+        if bn_pair in bn_map:
+            row = bn_map[bn_pair]
+            try:
+                px = float(row.get("lastPrice") or 0)
+                pct = round(float(row.get("priceChangePercent") or 0), 2)
+                hi = float(row.get("highPrice") or px)
+                lo = float(row.get("lowPrice") or px)
+                qvol = float(row.get("quoteVolume") or 0)
+                op = float(row.get("openPrice") or px)
+                # 抓 24 根 1h K 作為走勢點位
+                intra = [op, lo, hi, px] if px >= op else [op, hi, lo, px]
+                try:
+                    kr = client.std_session.get(BINANCE_KLINE_URL, params={"symbol": bn_pair, "interval": "1h", "limit": 24}, timeout=10)
+                    if kr.status_code == 200:
+                        k_pts = [float(k[4]) for k in kr.json() if len(k) > 4]
+                        if len(k_pts) >= 4:
+                            intra = k_pts
+                except Exception:
+                    pass
+                return code, {
+                    "code": code, "name": name, "group": grp, "pair": bn_pair,
+                    "price": px, "prevClose": op, "chgPct": pct,
+                    "high24h": hi, "low24h": lo,
+                    "turnover": round(qvol / 1e6, 2),  # 百萬美元 (M$)
+                    "intra": intra, "source": "Binance",
+                }
+            except Exception:
+                pass
+
+        # Yahoo Finance 備援
+        bs = client.fetch_chart_2y(yf_sym, divide_lots=False)
+        if len(bs) >= 2:
+            last, prev = bs[-1], bs[-2]
+            px, op = last["close"], prev["close"]
+            pct = round((px / op - 1.0) * 100.0, 2) if op > 0 else 0.0
+            qvol = px * last["volume"]
+            _, pts_i = client.fetch_intraday_spark(yf_sym)
+            intra = pts_i if len(pts_i) >= 3 else ([last["open"], last["low"], last["high"], px] if px >= last["open"] else [last["open"], last["high"], last["low"], px])
+            return code, {
+                "code": code, "name": name, "group": grp, "pair": bn_pair,
+                "price": px, "prevClose": op, "chgPct": pct,
+                "high24h": last["high"], "low24h": last["low"],
+                "turnover": round(qvol / 1e6, 2),
+                "intra": intra, "source": "Yahoo",
+            }
+        return code, None
+
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        for fut in as_completed([ex.submit(fetch_coin, it) for it in CRYPTO_UNIVERSE]):
+            code, rec = fut.result()
+            if rec:
+                coins_out[code] = rec
+
+    payload = {
+        "version": "8.7", "market": "CRYPTO",
+        "updatedAt": datetime.now(TZ_TW).strftime("%Y-%m-%d %H:%M:%S CST"),
+        "count": len(coins_out), "coins": coins_out,
+    }
+    safe_write_json(OUT_CRYPTO_DATA, payload, len(coins_out), min_count=5)
+
+
 def start_local_server(port: int = 8000):
     with socketserver.TCPServer(("", port), http.server.SimpleHTTPRequestHandler) as httpd:
         url = f"http://localhost:{port}"
-        print(f"\n[SERVE] TW-Alpha v8.6 本機看盤已啟動：{url}（按 Ctrl+C 關閉）\n")
+        print(f"\n[SERVE] TW-Alpha v8.7 本機看盤已啟動：{url}（按 Ctrl+C 關閉）\n")
         try:
             webbrowser.open(url)
         except Exception:
@@ -2053,8 +2223,8 @@ def start_local_server(port: int = 8000):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="TW-Alpha v8.6 台美股終端資料更新引擎")
-    parser.add_argument("--mode", choices=["all", "tw", "us", "fin", "tw_fin", "us_fin"], default="all")
+    parser = argparse.ArgumentParser(description="TW-Alpha v8.7 台美股終端資料更新引擎")
+    parser.add_argument("--mode", choices=["all", "tw", "us", "fin", "tw_fin", "us_fin", "crypto"], default="all")
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--workers", type=int, default=12)
     parser.add_argument("--serve", action="store_true")
@@ -2072,6 +2242,8 @@ def main():
         run_tw_daily(client, limit=args.limit, workers=args.workers)
     if args.mode in ("all", "us"):
         run_us_daily(client, limit=args.limit, workers=min(10, args.workers))
+    if args.mode in ("all", "crypto", "us"):
+        run_crypto_daily(client)
     if args.mode in ("all", "fin"):
         run_financials(client, market="both", limit=args.limit, workers=min(8, args.workers))
     elif args.mode == "tw_fin":

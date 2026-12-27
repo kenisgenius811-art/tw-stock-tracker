@@ -264,22 +264,43 @@
     .hm-scale { display: inline-flex; align-items: center; gap: 3px; }
     .hm-sw { width: 16px; height: 9px; border-radius: 2px; display: inline-block; }
 
-    /* Bottom Navigation Bar (6 tabs) */
+    /* Bottom Navigation Bar (8 tabs: swipeable on mobile, 8-col grid on tablet/desktop) */
     nav.bottom-nav {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
       background: rgba(9, 14, 26, 0.98); backdrop-filter: blur(14px);
       border-top: 1px solid #19263c;
-      display: grid; grid-template-columns: repeat(6, 1fr);
+      display: flex; overflow-x: auto; scrollbar-width: none;
       height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
       padding-bottom: env(safe-area-inset-bottom, 0px);
     }
+    nav.bottom-nav::-webkit-scrollbar { display: none; }
     .nav-btn {
-      border: none; background: transparent; color: #7e8fa9;
+      flex: 0 0 68px; border: none; background: transparent; color: #7e8fa9;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       gap: 4px; cursor: pointer; font-size: 10.5px; font-weight: 700; padding: 4px 2px;
+      position: relative;
+    }
+    @media (min-width: 560px) {
+      nav.bottom-nav { display: grid; grid-template-columns: repeat(8, 1fr); overflow-x: visible; }
+      .nav-btn { flex: unset; }
     }
     .nav-btn .nico { font-size: 19px; line-height: 1; }
     .nav-btn.active { color: var(--blue); }
+    .nav-btn.active::before {
+      content: ""; position: absolute; top: 0; left: 22%; right: 22%; height: 2.5px;
+      background: var(--blue); border-radius: 0 0 4px 4px;
+    }
+    .live-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      background: #0d1526; border: 1px solid #1e3150; border-radius: 11px;
+      padding: 7px 11px; margin-bottom: 10px; font-size: 12px; color: var(--muted);
+    }
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #22c55e;
+      display: inline-block; margin-right: 6px; box-shadow: 0 0 8px #22c55e;
+      animation: pulseLive 1.8s infinite;
+    }
+    @keyframes pulseLive { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
     /* Detail Fullscreen Sheet / Modal */
     .modal-bg {
@@ -439,7 +460,7 @@
     <div id="mainContent"></div>
   </main>
 
-  <nav class="bottom-nav">
+  <nav class="bottom-nav" id="bottomNav">
     <button class="nav-btn" data-tab="assets" onclick="switchNav('assets')">
       <span class="nico">💼</span><span>我的資產</span>
     </button>
@@ -454,6 +475,12 @@
     </button>
     <button class="nav-btn" data-tab="us" onclick="switchNav('us')">
       <span class="nico">🌐</span><span>美股VCP</span>
+    </button>
+    <button class="nav-btn" data-tab="oil" onclick="switchNav('oil')">
+      <span class="nico">🛢️</span><span>石油</span>
+    </button>
+    <button class="nav-btn" data-tab="crypto" onclick="switchNav('crypto')">
+      <span class="nico">₿</span><span>加密貨幣</span>
     </button>
     <button class="nav-btn" data-tab="heatmap" onclick="switchNav('heatmap')">
       <span class="nico">⊞</span><span>熱力圖</span>
@@ -502,7 +529,7 @@
   <div class="modal-bg" id="settingsModal" onclick="if(event.target===this) closeSettings()">
     <div class="settings-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <b style="font-size:16px;">⚙️ TW-Alpha v8.6 系統狀態</b>
+        <b style="font-size:16px;">⚙️ TW-Alpha v8.7 系統狀態</b>
         <button class="ms-close" onclick="closeSettings()">×</button>
       </div>
       <div id="settingsBody"></div>
@@ -525,6 +552,42 @@ const DEFAULT_ACTIVE_HOLDINGS = {
   '00982A': ['2330','2454','2308','3017','2383','2368','3661','6223','3665','2345'],
 };
 
+const FE_TW_OIL_ETFS = new Set(['00642U', '00715L']);
+const FE_TW_OIL_STKS = new Set(['6505','1301','1303','1326','1314','1304','1305','1308','1309','1312','1313','1710','2616','9926','9931','8926']);
+const FE_US_OIL_FUTS = new Set(['CL=F', 'BZ=F', 'NG=F', 'RB=F']);
+const FE_US_OIL_ETFS = new Set(['USO', 'BNO', 'XLE', 'XOP', 'OIH']);
+const FE_US_OIL_STKS = new Set(['XOM','CVX','COP','OXY','EOG','SLB','HAL','BKR','MPC','VLO','PSX','DVN','FANG','KMI','WMB','OKE','BP','SHEL','TTE','PBR','EQT','APA','CTRA','TRGP','HES']);
+
+const CRYPTO_META = [
+  { code:'BTC', name:'比特幣 Bitcoin', group:'major', pair:'BTCUSDT', cg:'bitcoin' },
+  { code:'ETH', name:'以太幣 Ethereum', group:'major', pair:'ETHUSDT', cg:'ethereum' },
+  { code:'SOL', name:'Solana', group:'major', pair:'SOLUSDT', cg:'solana' },
+  { code:'BNB', name:'幣安幣 BNB', group:'major', pair:'BNBUSDT', cg:'binancecoin' },
+  { code:'XRP', name:'瑞波幣 XRP', group:'major', pair:'XRPUSDT', cg:'ripple' },
+  { code:'ADA', name:'艾達幣 Cardano', group:'major', pair:'ADAUSDT', cg:'cardano' },
+  { code:'TRX', name:'波場 TRON', group:'major', pair:'TRXUSDT', cg:'tron' },
+  { code:'TON', name:'Toncoin', group:'major', pair:'TONUSDT', cg:'the-open-network' },
+  { code:'AVAX', name:'雪崩協議 AVAX', group:'layer', pair:'AVAXUSDT', cg:'avalanche-2' },
+  { code:'SUI', name:'Sui 公鏈', group:'layer', pair:'SUIUSDT', cg:'sui' },
+  { code:'LINK', name:'Chainlink 預言機', group:'defi', pair:'LINKUSDT', cg:'chainlink' },
+  { code:'DOT', name:'波卡 Polkadot', group:'layer', pair:'DOTUSDT', cg:'polkadot' },
+  { code:'NEAR', name:'NEAR Protocol', group:'ai', pair:'NEARUSDT', cg:'near' },
+  { code:'APT', name:'Aptos', group:'layer', pair:'APTUSDT', cg:'aptos' },
+  { code:'ARB', name:'Arbitrum L2', group:'layer', pair:'ARBUSDT', cg:'arbitrum' },
+  { code:'OP', name:'Optimism L2', group:'layer', pair:'OPUSDT', cg:'optimism' },
+  { code:'DOGE', name:'狗狗幣 Dogecoin', group:'meme', pair:'DOGEUSDT', cg:'dogecoin' },
+  { code:'SHIB', name:'柴犬幣 Shiba', group:'meme', pair:'SHIBUSDT', cg:'shiba-inu' },
+  { code:'PEPE', name:'Pepe 迷因幣', group:'meme', pair:'PEPEUSDT', cg:'pepe' },
+  { code:'LTC', name:'萊特幣 Litecoin', group:'major', pair:'LTCUSDT', cg:'litecoin' },
+  { code:'BCH', name:'比特幣現金 BCH', group:'major', pair:'BCHUSDT', cg:'bitcoin-cash' },
+  { code:'UNI', name:'Uniswap DeFi', group:'defi', pair:'UNIUSDT', cg:'uniswap' },
+  { code:'AAVE', name:'Aave 借貸', group:'defi', pair:'AAVEUSDT', cg:'aave' },
+  { code:'TAO', name:'Bittensor AI', group:'ai', pair:'TAOUSDT', cg:'bittensor' },
+  { code:'RENDER', name:'Render AI算力', group:'ai', pair:'RENDERUSDT', cg:'render-token' },
+  { code:'FET', name:'ASI 聯盟 AI', group:'ai', pair:'FETUSDT', cg:'fetch-ai' },
+];
+const CRYPTO_META_MAP = Object.fromEntries(CRYPTO_META.map(m => [m.code, m]));
+
 const STATE = {
   nav: 'etf0050',
   filter: 'all',
@@ -540,9 +603,15 @@ const STATE = {
   detailItem: null,
   detailTab: 'tech',
   subInd: 'pure',
-  data: { TW: null, US: null },
+  cryptoAuto: true,
+  cryptoTimer: null,
+  cryptoLastTime: '',
+  cryptoSource: '連線中...',
+  cryptoInterval: '1h',
+  cryptoCoins: {},     // code -> normalized coin object
+  data: { TW: null, US: null, CRYPTO_BAK: null },
   fin: { TW: {}, US: {} },
-  favs: JSON.parse(localStorage.getItem('tw_alpha_favs_v82') || '["TW:0050","TW:2330","TW:2345","TW:3017","US:VOO","US:SOXX","US:NVDA"]'),
+  favs: JSON.parse(localStorage.getItem('tw_alpha_favs_v82') || '["TW:0050","TW:2330","TW:2345","TW:3017","US:VOO","US:SOXX","US:NVDA","CRYPTO:BTC","CRYPTO:ETH"]'),
 };
 
 function saveFavs() { localStorage.setItem('tw_alpha_favs_v82', JSON.stringify(STATE.favs)); }
@@ -569,20 +638,25 @@ function showToast(msg) {
 }
 
 function fmtPrice(p) {
-  if (p == null) return '—';
-  if (p >= 1000) return p.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  return p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (p == null || isNaN(p)) return '—';
+  const ap = Math.abs(p);
+  if (ap >= 1000) return p.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  if (ap >= 1) return p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (ap >= 0.01) return p.toFixed(4);
+  if (ap >= 0.0001) return p.toFixed(6);
+  if (ap > 0) return p.toFixed(8);
+  return '0.00';
 }
 
 function fmtTurnover(t, mkt) {
-  if (t == null || t <= 0) return '成交額 —';
+  if (t == null || t <= 0) return mkt === 'CRYPTO' ? '24H額 —' : '成交額 —';
   if (mkt === 'TW') {
     if (t >= 1) return `成交額 <b>${t.toFixed(1)} 億</b>`;
     return `成交額 <b>${Math.round(t * 10000).toLocaleString()} 萬</b>`;
   }
-  // US turnover is in Million USD (M$)
-  if (t >= 1000) return `成交額 <b>$${(t / 1000).toFixed(2)}B</b>`;
-  return `成交額 <b>$${t.toFixed(1)}M</b>`;
+  const lbl = mkt === 'CRYPTO' ? '24H額' : '成交額';
+  if (t >= 1000) return `${lbl} <b>$${(t / 1000).toFixed(2)}B</b>`;
+  return `${lbl} <b>$${t.toFixed(1)}M</b>`;
 }
 
 function fmtVol(v, mkt) {
@@ -649,7 +723,7 @@ function getLatestFin(mkt, code) {
 }
 
 const RAW_BASE = 'https://raw.githubusercontent.com/kenisgenius811-art/tw-stock-tracker/main/';
-const LOAD_DIAG = { tw: '載入中', us: '載入中', twFin: '背景載入中', usFin: '背景載入中' };
+const LOAD_DIAG = { tw: '載入中', us: '載入中', twFin: '背景載入中', usFin: '背景載入中', crypto: '即時待命' };
 
 async function fetchJsonWithFallback(filename, diagKey) {
   const ts = Date.now();
@@ -686,13 +760,174 @@ async function fetchJsonWithFallback(filename, diagKey) {
   return null;
 }
 
+function getOilGroup(s) {
+  if (s.oilGroup) return s.oilGroup;
+  if (s._mkt === 'TW') {
+    if (FE_TW_OIL_ETFS.has(s.code)) return 'etf';
+    if (FE_TW_OIL_STKS.has(s.code)) return 'tw';
+    if (/油電|塑化|石油/.test(`${s.tag || ''} ${s.sector || ''}`)) return 'tw';
+    return '';
+  }
+  if (FE_US_OIL_FUTS.has(s.code)) return 'future';
+  if (FE_US_OIL_ETFS.has(s.code)) return 'etf';
+  if (FE_US_OIL_STKS.has(s.code)) return 'us';
+  if ((s.chips?.sector || '') === 'Energy' || /石油|油氣|煉油|油田|油服/.test(s.tag || '')) return 'us';
+  return '';
+}
+
+function getCryptoList() {
+  return CRYPTO_META
+    .map(m => STATE.cryptoCoins[m.code])
+    .filter(Boolean);
+}
+
+/* 加密貨幣即時報價引擎：Binance Public API -> CoinGecko -> crypto_data.json 保底 */
+async function fetchLiveCrypto(fetchSparks = false, showMsg = false) {
+  const nowStr = () => new Date().toLocaleTimeString('zh-TW', { hour12: false });
+
+  // 1. 優先直連 Binance Public 24hr Ticker API (免金鑰、毫秒級即時)
+  try {
+    const syms = encodeURIComponent(JSON.stringify(CRYPTO_META.map(m => m.pair)));
+    const r = await fetch(`https://data-api.binance.vision/api/v3/ticker/24hr?symbols=${syms}`, { cache: 'no-store' });
+    if (r.ok) {
+      const arr = await r.json();
+      if (Array.isArray(arr) && arr.length >= 5) {
+        const byPair = Object.fromEntries(arr.map(x => [x.symbol, x]));
+        CRYPTO_META.forEach(m => {
+          const row = byPair[m.pair];
+          if (!row) return;
+          const px = parseFloat(row.lastPrice);
+          const op = parseFloat(row.openPrice) || px;
+          const hi = parseFloat(row.highPrice) || px;
+          const lo = parseFloat(row.lowPrice) || px;
+          const pct = parseFloat(row.priceChangePercent) || 0;
+          const qvol = parseFloat(row.quoteVolume) || 0;
+          const prevObj = STATE.cryptoCoins[m.code];
+          const existingIntra = (prevObj && Array.isArray(prevObj.intra) && prevObj.intra.length >= 6) ? [...prevObj.intra.slice(0, -1), px] : null;
+          STATE.cryptoCoins[m.code] = {
+            _mkt: 'CRYPTO', code: m.code, name: m.name, group: m.group, pair: m.pair,
+            tag: m.group === 'major' ? '主流幣' : (m.group === 'meme' ? '迷因幣' : (m.group === 'ai' ? 'AI幣' : (m.group === 'defi' ? 'DeFi' : '公鏈/L2'))),
+            price: px, prevClose: op, chgAmt: +(px - op), chgPct: +pct.toFixed(2),
+            high24h: hi, low24h: lo, turnover: +(qvol / 1e6).toFixed(2),
+            vol: parseFloat(row.volume) || 0,
+            intra: existingIntra || (px >= op ? [op, lo, hi, px] : [op, hi, lo, px]),
+            source: 'Binance 即時',
+          };
+        });
+        STATE.cryptoSource = 'Binance 即時';
+        STATE.cryptoLastTime = nowStr();
+        LOAD_DIAG.crypto = `✅ Binance 即時 (${Object.keys(STATE.cryptoCoins).length} 幣)`;
+        if (STATE.nav === 'crypto' || STATE.nav === 'assets') renderCurrentView();
+        if (showMsg) showToast('已刷新加密貨幣即時行情 (Binance)');
+
+        // 首次進分頁背景抓一次 1h 24 根走勢點位（讓卡片迷你圖呈現真實 24 小時線型）
+        if (fetchSparks) {
+          Promise.all(CRYPTO_META.map(async m => {
+            try {
+              const kr = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${m.pair}&interval=1h&limit=24`, { cache: 'no-store' });
+              if (!kr.ok) return;
+              const kl = await kr.json();
+              const pts = kl.map(k => parseFloat(k[4])).filter(v => !isNaN(v) && v > 0);
+              if (pts.length >= 4 && STATE.cryptoCoins[m.code]) {
+                STATE.cryptoCoins[m.code].intra = pts;
+              }
+            } catch (e) {}
+          })).then(() => {
+            if (STATE.nav === 'crypto' || STATE.nav === 'assets') renderListAndBreadth();
+          });
+        }
+        return true;
+      }
+    }
+  } catch (e) {}
+
+  // 2. 備援直連 CoinGecko Public API (內建 24h/7d sparkline)
+  try {
+    const ids = CRYPTO_META.map(m => m.cg).join(',');
+    const r = await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${ids}&sparkline=true&price_change_percentage=24h`, { cache: 'no-store' });
+    if (r.ok) {
+      const arr = await r.json();
+      if (Array.isArray(arr) && arr.length >= 5) {
+        const byCg = Object.fromEntries(arr.map(x => [x.id, x]));
+        CRYPTO_META.forEach(m => {
+          const row = byCg[m.cg];
+          if (!row) return;
+          const px = Number(row.current_price) || 0;
+          const pct = Number(row.price_change_percentage_24h) || 0;
+          const op = px / (1 + pct / 100);
+          const sp = (row.sparkline_in_7d?.price || []).slice(-24);
+          STATE.cryptoCoins[m.code] = {
+            _mkt: 'CRYPTO', code: m.code, name: m.name, group: m.group, pair: m.pair,
+            tag: m.group === 'major' ? '主流幣' : (m.group === 'meme' ? '迷因幣' : (m.group === 'ai' ? 'AI幣' : (m.group === 'defi' ? 'DeFi' : '公鏈/L2'))),
+            price: px, prevClose: op, chgAmt: +(px - op), chgPct: +pct.toFixed(2),
+            high24h: Number(row.high_24h) || px, low24h: Number(row.low_24h) || px,
+            turnover: +((Number(row.total_volume) || 0) / 1e6).toFixed(2),
+            mktCapB: +((Number(row.market_cap) || 0) / 1e9).toFixed(2),
+            vol: 0,
+            intra: sp.length >= 4 ? sp : [op, px],
+            source: 'CoinGecko 即時',
+          };
+        });
+        STATE.cryptoSource = 'CoinGecko 即時';
+        STATE.cryptoLastTime = nowStr();
+        LOAD_DIAG.crypto = `✅ CoinGecko (${Object.keys(STATE.cryptoCoins).length} 幣)`;
+        if (STATE.nav === 'crypto' || STATE.nav === 'assets') renderCurrentView();
+        if (showMsg) showToast('已刷新加密貨幣即時行情 (CoinGecko)');
+        return true;
+      }
+    }
+  } catch (e) {}
+
+  // 3. 最終保底：讀取倉庫內的 crypto_data.json
+  if (!STATE.data.CRYPTO_BAK) {
+    STATE.data.CRYPTO_BAK = await fetchJsonWithFallback('crypto_data.json', 'crypto');
+  }
+  const bakCoins = STATE.data.CRYPTO_BAK?.coins || {};
+  if (Object.keys(bakCoins).length) {
+    Object.entries(bakCoins).forEach(([code, c]) => {
+      const m = CRYPTO_META_MAP[code] || { code, name: c.name, group: c.group || 'major', pair: `${code}USDT` };
+      STATE.cryptoCoins[code] = {
+        ...c, _mkt: 'CRYPTO', pair: c.pair || m.pair,
+        chgAmt: +(c.price - (c.prevClose || c.price)),
+        tag: m.group === 'major' ? '主流幣' : (m.group === 'meme' ? '迷因幣' : '加密貨幣'),
+      };
+    });
+    STATE.cryptoSource = '離線快照';
+    STATE.cryptoLastTime = (STATE.data.CRYPTO_BAK?.updatedAt || '').slice(11, 19) || nowStr();
+    if (STATE.nav === 'crypto' || STATE.nav === 'assets') renderCurrentView();
+    return true;
+  }
+  STATE.cryptoSource = '連線失敗';
+  return false;
+}
+
+function stopCryptoTimer() {
+  if (STATE.cryptoTimer) { clearInterval(STATE.cryptoTimer); STATE.cryptoTimer = null; }
+}
+function ensureCryptoTimer() {
+  stopCryptoTimer();
+  if (STATE.nav === 'crypto' && STATE.cryptoAuto) {
+    STATE.cryptoTimer = setInterval(() => {
+      if (STATE.nav === 'crypto' && !document.hidden) fetchLiveCrypto(false, false);
+    }, 15000);
+  }
+}
+function toggleCryptoAuto() {
+  STATE.cryptoAuto = !STATE.cryptoAuto;
+  ensureCryptoTimer();
+  renderMiniStrip();
+}
+
 async function reloadAllData(silent = false) {
+  if (STATE.nav === 'crypto' && !silent) {
+    await fetchLiveCrypto(true, true);
+    return;
+  }
   LOAD_DIAG.tw = '載入中...';
   LOAD_DIAG.us = '載入中...';
   LOAD_DIAG.twFin = '排隊載入...';
   LOAD_DIAG.usFin = '排隊載入...';
 
-  // 第 1 階段：優先抓取台美股盤後清單，抓到立刻顯示畫面（不被大體積財報檔拖慢）
   const [tw, us] = await Promise.all([
     fetchJsonWithFallback('tw_all_data.json', 'tw'),
     fetchJsonWithFallback('us_data.json', 'us'),
@@ -704,7 +939,7 @@ async function reloadAllData(silent = false) {
     showToast((tw || us) ? '已載入最新台美股盤後資料' : '盤後資料載入失敗，請點右上角 ⚙️ 查看原因');
   }
 
-  // 第 2 階段：背景載入台美股 5 年季報（載完自動更新狀態列與目前畫面）
+  // 背景同步載入 5 年季報 + 加密貨幣即時報價（讓自選與搜尋也能直接查 BTC/ETH）
   const [twFin, usFin] = await Promise.all([
     fetchJsonWithFallback('tw_fin_data.json', 'twFin'),
     fetchJsonWithFallback('us_fin_data.json', 'usFin'),
@@ -715,6 +950,7 @@ async function reloadAllData(silent = false) {
   if (STATE.detailItem && (STATE.detailTab === 'quarter' || STATE.detailTab === 'revenue')) {
     renderDetailTabBody();
   }
+  fetchLiveCrypto(false, false);
 }
 
 function switchNav(tab) {
@@ -723,7 +959,21 @@ function switchNav(tab) {
   STATE.query = '';
   STATE.showLimit = 100;
   document.getElementById('searchInput').value = '';
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    const isAct = b.dataset.tab === tab;
+    b.classList.toggle('active', isAct);
+    if (isAct && b.scrollIntoView) {
+      try { b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (e) {}
+    }
+  });
+  if (tab === 'crypto') {
+    STATE.sort = 'turn_desc';
+    document.getElementById('sortSelect').value = 'turn_desc';
+    fetchLiveCrypto(true, false);
+    ensureCryptoTimer();
+  } else {
+    stopCryptoTimer();
+  }
   renderCurrentView();
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
@@ -743,8 +993,14 @@ function getPoolForNav() {
   if (STATE.nav === 'etf0050') return getStocks('TW').filter(s => s.in0050);
   if (STATE.nav === 'twall') return getStocks('TW').filter(s => !s.isEtf);
   if (STATE.nav === 'us') return getStocks('US').filter(s => !s.isEtf);
+  if (STATE.nav === 'oil') {
+    return [...getStocks('US'), ...getStocks('TW')].filter(s => Boolean(getOilGroup(s)));
+  }
+  if (STATE.nav === 'crypto') {
+    return getCryptoList();
+  }
   if (STATE.nav === 'assets') {
-    return [...getStocks('TW'), ...getStocks('US')].filter(s => isFav(s._mkt, s.code));
+    return [...getStocks('TW'), ...getStocks('US'), ...getCryptoList()].filter(s => isFav(s._mkt, s.code));
   }
   if (STATE.nav === 'active') {
     const twAll = getStocks('TW'), usAll = getStocks('US');
@@ -777,16 +1033,31 @@ function applyFilter(pool, f) {
   if (f === 'short') return pool.filter(s => (s.chips?.shortPct || 0) >= 8);
   if (f === 'upside') return pool.filter(s => (s.chips?.upsidePct || 0) >= 15);
   if (f === 'alert') return pool.filter(s => s.trendAlert === 'bear' || s.trendAlert === 'weak');
+  if (f === 'oil_fut_etf') return pool.filter(s => ['future', 'etf'].includes(getOilGroup(s)));
+  if (f === 'oil_tw') return pool.filter(s => getOilGroup(s) === 'tw');
+  if (f === 'oil_us') return pool.filter(s => getOilGroup(s) === 'us');
+  if (f === 'c_major') return pool.filter(s => s.group === 'major');
+  if (f === 'c_layer') return pool.filter(s => s.group === 'layer');
+  if (f === 'c_ai') return pool.filter(s => s.group === 'ai');
+  if (f === 'c_defi') return pool.filter(s => s.group === 'defi');
+  if (f === 'c_meme') return pool.filter(s => s.group === 'meme');
+  if (f === 'c_up3') return pool.filter(s => (s.chgPct || 0) >= 3);
+  if (f === 'c_dn3') return pool.filter(s => (s.chgPct || 0) <= -3);
   return pool;
 }
 
 function renderHeaderStatus() {
-  const isUS = STATE.nav === 'us';
-  const twD = STATE.data.TW, usD = STATE.data.US;
-  const activeD = isUS ? usD : twD;
   const pill = document.getElementById('statusPill');
   const txt = document.getElementById('statusText');
-
+  if (STATE.nav === 'crypto') {
+    pill.className = 'status-pill';
+    pill.innerHTML = `<span class="dot-sm"></span>24H 即時行情`;
+    txt.textContent = `${STATE.cryptoSource} · ${STATE.cryptoLastTime || '連線中...'}`;
+    return;
+  }
+  const isUS = STATE.nav === 'us' || STATE.nav === 'oil';
+  const twD = STATE.data.TW, usD = STATE.data.US;
+  const activeD = isUS ? usD : twD;
   const pri = activeD?.regime?.primary;
   const isBull = pri ? pri.bull : true;
   pill.className = 'status-pill' + (isBull ? '' : ' bear');
@@ -811,7 +1082,9 @@ function renderCurrentView() {
     twall: '搜尋台股全市場代號、名稱或產業（例：3017、奇鋐、散熱）',
     active: '搜尋主動型 ETF 或持股（例：00981A、00988A、台積電）',
     us: '搜尋美股代號、名稱或產業（例：NVDA、輝達、AVGO、核電）',
-    assets: '搜尋我的自選／資產標的（支援台美股跨市場）',
+    oil: '搜尋油價期貨、石油 ETF 或台美能源股（例：CL=F、6505、XOM、OXY）',
+    crypto: '搜尋虛擬貨幣即時行情（例：BTC、比特幣、ETH、SOL、DOGE）',
+    assets: '搜尋我的自選／資產標的（台股／美股／加密貨幣）',
   };
   inp.placeholder = phMap[STATE.nav] || phMap.etf0050;
 
@@ -845,6 +1118,35 @@ function renderMiniStrip() {
   } else if (STATE.nav === 'us') {
     const etfs = ['VOO','SOXX','QQQ','SPYM','CSPX.L','SMH'].map(c => getStocks('US').find(s => s.code === c)).filter(Boolean);
     el.innerHTML = etfs.length ? `<div class="mini-strip">${etfs.map(makeCard).join('')}</div>` : '';
+  } else if (STATE.nav === 'oil') {
+    const usAll = getStocks('US'), twAll = getStocks('TW');
+    const oilTop = [
+      ...['CL=F','BZ=F','NG=F','USO','BNO','XLE'].map(c => usAll.find(s => s.code === c)),
+      ...['00642U','00715L'].map(c => twAll.find(s => s.code === c)),
+    ].filter(Boolean);
+    el.innerHTML = oilTop.length ? `<div class="mini-strip">${oilTop.map(makeCard).join('')}</div>` : '';
+  } else if (STATE.nav === 'crypto') {
+    const topCoins = ['BTC','ETH','SOL','BNB','XRP','DOGE'].map(c => STATE.cryptoCoins[c]).filter(Boolean);
+    const liveCtrl = `<div class="live-bar">
+      <span><span class="live-dot" style="${STATE.cryptoAuto ? '' : 'animation:none;background:#64748b;box-shadow:none;'}"></span><b>${STATE.cryptoSource}</b> ｜ 更新：${STATE.cryptoLastTime || '載入中...'}</span>
+      <div style="display:flex;gap:6px;">
+        <button class="sub-pill ${STATE.cryptoAuto ? 'active' : ''}" onclick="toggleCryptoAuto()">${STATE.cryptoAuto ? '自動15秒 ON' : '自動刷新 OFF'}</button>
+        <button class="sub-pill" onclick="fetchLiveCrypto(true, true)">↻ 立即刷新</button>
+      </div>
+    </div>`;
+    const coinStrip = topCoins.length ? `<div class="mini-strip">${topCoins.map(c => {
+      const cls = c.chgPct > 0 ? 'up' : (c.chgPct < 0 ? 'down' : 'flat');
+      const sign = c.chgPct > 0 ? '+' : '';
+      return `<div class="mini-card" onclick="openCryptoDetail('${c.code}')">
+        <div style="font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;"><b>${c.code}/USDT</b><span>24H</span></div>
+        <div style="font-size:13px;font-weight:800;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.name.split(' ')[0]}</div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;font-variant-numeric:tabular-nums;">
+          <b style="font-size:14.5px;">$${fmtPrice(c.price)}</b>
+          <span class="${cls}" style="font-size:12px;font-weight:700;">${sign}${c.chgPct}%</span>
+        </div>
+      </div>`;
+    }).join('')}</div>` : '';
+    el.innerHTML = liveCtrl + coinStrip;
   } else if (STATE.nav === 'heatmap') {
     const isTW = STATE.hmMarket === 'TW';
     const scopeBtns = isTW
@@ -940,6 +1242,28 @@ function populateFilterSelect() {
       ['upside', `🎯 分析師看漲 ≥15% (${c('upside')} 檔)`],
       ['alert', `⚠️ 破月線/轉空警戒 (${c('alert')} 檔)`],
     ];
+  } else if (STATE.nav === 'oil') {
+    opts = [
+      ['all', `全部石油相關標的 (${pool.length} 檔)`],
+      ['oil_fut_etf', `🛢️ 原油期貨 / 石油 ETF (${c('oil_fut_etf')} 檔)`],
+      ['oil_tw', `🇹🇼 台股油電／塑化概念股 (${c('oil_tw')} 檔)`],
+      ['oil_us', `🇺🇸 美股油氣巨頭／煉油／油服 (${c('oil_us')} 檔)`],
+      ['sepa_brk', `🏆 SEPA v3.0 精選突破 (${c('sepa_brk')} 檔)`],
+      ['sepa_both', `✨ SEPA v3.0 突破＋蓄勢 (${c('sepa_both')} 檔)`],
+      ['ma5', `🚀 沿 5MA 上揚 (${c('ma5')} 檔)`],
+      ['alert', `⚠️ 破月線/轉空警戒 (${c('alert')} 檔)`],
+    ];
+  } else if (STATE.nav === 'crypto') {
+    opts = [
+      ['all', `全部虛擬貨幣 (${pool.length} 檔)`],
+      ['c_major', `👑 主流龍頭 (${c('c_major')} 檔)`],
+      ['c_layer', `⚡ 公鏈 / Layer2 (${c('c_layer')} 檔)`],
+      ['c_ai', `🤖 AI 概念幣 (${c('c_ai')} 檔)`],
+      ['c_defi', `🏦 DeFi 協議 (${c('c_defi')} 檔)`],
+      ['c_meme', `🐶 迷因幣 (${c('c_meme')} 檔)`],
+      ['c_up3', `🔥 24h 大漲 ≥+3% (${c('c_up3')} 檔)`],
+      ['c_dn3', `❄️ 24h 回檔 ≤-3% (${c('c_dn3')} 檔)`],
+    ];
   } else {
     opts = [
       ['all', `全部自選標的 (${pool.length} 檔)`],
@@ -965,7 +1289,18 @@ function renderListAndBreadth() {
   document.getElementById('bUp').textContent = nUp;
   document.getElementById('bFlat').textContent = nFlat;
   document.getElementById('bDown').textContent = nDown;
-  document.getElementById('bVcp').textContent = `${nBrk}/${nWch}`;
+  if (STATE.nav === 'crypto') {
+    const btc = STATE.cryptoCoins['BTC'];
+    document.getElementById('bVcpLbl').textContent = 'BTC 現價';
+    document.getElementById('bVcp').textContent = btc ? `$${Math.round(btc.price).toLocaleString()}` : '—';
+  } else if (STATE.nav === 'oil') {
+    const wti = STATE.data.US?.stocks?.['CL=F'];
+    document.getElementById('bVcpLbl').textContent = 'WTI 原油';
+    document.getElementById('bVcp').textContent = wti ? `$${fmtPrice(wti.price)}` : `${nBrk}/${nWch}`;
+  } else {
+    document.getElementById('bVcpLbl').textContent = 'SEPA 突破/蓄勢';
+    document.getElementById('bVcp').textContent = `${nBrk}/${nWch}`;
+  }
 
   const totB = Math.max(1, basePool.length);
   document.getElementById('barUp').style.width = (nUp / totB * 100) + '%';
@@ -1006,10 +1341,14 @@ function renderListAndBreadth() {
   const box = document.getElementById('mainContent');
 
   if (!rows.length) {
-    const needMkt = STATE.nav === 'us' ? 'us' : 'tw';
+    if (STATE.nav === 'crypto' && !Object.keys(STATE.cryptoCoins).length) {
+      box.innerHTML = `<div class="empty-box"><div style="font-size:14.5px;font-weight:800;margin-bottom:8px;">正在連線抓取即時加密貨幣報價...</div><button class="btn-refresh" onclick="fetchLiveCrypto(true, true)">↻ 重新連線</button></div>`;
+      return;
+    }
     const hasData = STATE.nav === 'us' ? Boolean(STATE.data.US?.stocks && Object.keys(STATE.data.US.stocks).length)
-      : Boolean(STATE.data.TW?.stocks && Object.keys(STATE.data.TW.stocks).length);
-    if (!hasData && STATE.nav !== 'assets') {
+      : (STATE.nav === 'oil' ? Boolean((STATE.data.US?.stocks && Object.keys(STATE.data.US.stocks).length) || (STATE.data.TW?.stocks && Object.keys(STATE.data.TW.stocks).length))
+        : Boolean(STATE.data.TW?.stocks && Object.keys(STATE.data.TW.stocks).length));
+    if (!hasData && STATE.nav !== 'assets' && STATE.nav !== 'crypto') {
       box.innerHTML = `<div class="empty-box">
         <div style="font-size:15px;font-weight:800;color:#fca5a5;margin-bottom:6px;">資料尚未載入完成或讀取異常</div>
         <div style="font-size:12.5px;color:#cbd5e1;margin-bottom:10px;">
@@ -1077,7 +1416,9 @@ function renderStockCard(s) {
     ? `<span class="sc-sepa-dot">SEPA</span>`
     : (s.vcp?.status === 'watch' ? `<span class="sc-sepa-dot wch">蓄勢</span>` : '');
 
-  return `<div class="stock-card" onclick="openDetail('${mkt}','${s.code}')">
+  const onTap = mkt === 'CRYPTO' ? `openCryptoDetail('${s.code}')` : `openDetail('${mkt}','${s.code}')`;
+  const curPrefix = (mkt === 'US' || mkt === 'CRYPTO') ? '$' : '';
+  return `<div class="stock-card" onclick="${onTap}">
     <div class="sc-left">
       <div class="sc-title-line">
         <button class="star-btn ${isFav(mkt, s.code) ? 'on' : ''}" onclick="toggleFav('${mkt}','${s.code}',event)">★</button>
@@ -1087,10 +1428,10 @@ function renderStockCard(s) {
       </div>
       <div class="sc-sub-line">${fmtTurnover(s.turnover, mkt)}</div>
     </div>
-    <div class="sc-spark" title="當日股價走勢（虛線為昨收）">${buildIntradaySparkSVG(s)}</div>
+    <div class="sc-spark" title="${mkt === 'CRYPTO' ? '近 24 小時走勢' : '當日股價走勢（虛線為昨收）'}">${buildIntradaySparkSVG(s)}</div>
     <div class="sc-right">
-      <div class="sc-price ${cls}">${mkt === 'US' ? '$' : ''}${fmtPrice(s.price)}</div>
-      <div class="sc-pct-pill ${cls}">${sign}${s.chgPct.toFixed(2)}%</div>
+      <div class="sc-price ${cls}">${curPrefix}${fmtPrice(s.price)}</div>
+      <div class="sc-pct-pill ${cls}">${sign}${(s.chgPct || 0).toFixed(2)}%</div>
     </div>
   </div>`;
 }
@@ -1397,15 +1738,17 @@ function bindSearch() {
     if (STATE.nav !== 'heatmap') renderListAndBreadth();
     if (!q) { drop.style.display = 'none'; return; }
     const ql = q.toLowerCase();
-    const hits = [...getStocks('TW'), ...getStocks('US')].filter(s =>
+    const hits = [...getStocks('TW'), ...getStocks('US'), ...getCryptoList()].filter(s =>
       s.code.toLowerCase().includes(ql) || (s.name || '').toLowerCase().includes(ql) || (s.tag || '').toLowerCase().includes(ql)
     ).slice(0, 12);
     if (!hits.length) { drop.style.display = 'none'; return; }
     drop.innerHTML = hits.map(s => {
       const cls = s.chgPct > 0 ? 'up' : (s.chgPct < 0 ? 'down' : 'flat');
+      const flag = s._mkt === 'TW' ? '🇹🇼' : (s._mkt === 'CRYPTO' ? '₿' : '🇺🇸');
+      const pfx = s._mkt === 'TW' ? '' : '$';
       return `<div class="s-hit" onclick="jumpFromSearch('${s._mkt}','${s.code}')">
-        <div><span class="ind-tag" style="margin-right:6px;">${s._mkt === 'TW' ? '🇹🇼' : '🇺🇸'}</span><b>${s.code} ${s.name}</b></div>
-        <div style="font-variant-numeric:tabular-nums;"><b>${s._mkt === 'US' ? '$' : ''}${fmtPrice(s.price)}</b> <span class="${cls}" style="font-weight:700;margin-left:5px;">${s.chgPct > 0 ? '+' : ''}${s.chgPct}%</span></div>
+        <div><span class="ind-tag" style="margin-right:6px;">${flag}</span><b>${s.code} ${s.name}</b></div>
+        <div style="font-variant-numeric:tabular-nums;"><b>${pfx}${fmtPrice(s.price)}</b> <span class="${cls}" style="font-weight:700;margin-left:5px;">${s.chgPct > 0 ? '+' : ''}${s.chgPct}%</span></div>
       </div>`;
     }).join('');
     drop.style.display = 'block';
@@ -1417,12 +1760,121 @@ function bindSearch() {
 
 function jumpFromSearch(mkt, code) {
   document.getElementById('searchDrop').style.display = 'none';
-  openDetail(mkt, code);
+  if (mkt === 'CRYPTO') openCryptoDetail(code);
+  else openDetail(mkt, code);
 }
 
 /* ============================================================
    Individual Stock Detail Modal (技術/VCP | 法人/資券 | 季報 | 月營收)
    ============================================================ */
+/* ============================================================
+   Crypto Real-Time Detail Modal (Binance Live K-Line 15m/1h/4h/1d)
+   ============================================================ */
+async function openCryptoDetail(code) {
+  const c = STATE.cryptoCoins[code];
+  if (!c) return;
+  STATE.detailItem = { ...c, _mkt: 'CRYPTO', ohlc: c.ohlc || [] };
+
+  document.getElementById('dCode').textContent = `${c.code}/USDT`;
+  document.getElementById('dName').textContent = c.name;
+  document.getElementById('dTag').textContent = c.tag || '加密貨幣';
+  document.getElementById('dLivePill').textContent = c.source || '24H即時';
+  document.getElementById('dStarBtn').className = 'star-btn ' + (isFav('CRYPTO', code) ? 'on' : '');
+
+  const cls = c.chgPct > 0 ? 'up' : (c.chgPct < 0 ? 'down' : 'flat');
+  const sign = c.chgPct > 0 ? '+' : '';
+  const aSign = c.chgAmt > 0 ? '+' : '';
+  const pxEl = document.getElementById('dPrice');
+  const chgEl = document.getElementById('dChg');
+  pxEl.className = 'ms-big-px ' + cls;
+  pxEl.textContent = '$' + fmtPrice(c.price);
+  chgEl.className = 'ms-big-chg ' + cls;
+  chgEl.textContent = `${aSign}${fmtPrice(c.chgAmt)} (${sign}${c.chgPct}%)`;
+
+  document.getElementById('dVol').innerHTML = fmtTurnover(c.turnover, 'CRYPTO');
+  const vp = document.getElementById('dVcpPill');
+  vp.className = 'vcp-pill';
+  vp.textContent = '24H 加密市場';
+
+  // 隱藏股票專用 4 分頁列，呈現專屬即時 K 線與 24H 行情摘要
+  document.querySelector('.ms-tabs').style.display = 'none';
+  document.getElementById('detailModal').classList.add('open');
+  renderCryptoDetailBody();
+  await loadCryptoKlines(c, STATE.cryptoInterval);
+}
+
+async function setCryptoInterval(iv) {
+  STATE.cryptoInterval = iv;
+  if (STATE.detailItem && STATE.detailItem._mkt === 'CRYPTO') {
+    renderCryptoDetailBody();
+    await loadCryptoKlines(STATE.detailItem, iv);
+  }
+}
+
+async function loadCryptoKlines(c, interval = '1h') {
+  try {
+    const r = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${c.pair}&interval=${interval}&limit=90`, { cache: 'no-store' });
+    if (!r.ok) return;
+    const raw = await r.json();
+    const ohlc = raw.map(k => {
+      const dt = new Date(k[0]);
+      const dStr = interval === '1d'
+        ? dt.toISOString().slice(0, 10)
+        : `${String(dt.getMonth()+1).padStart(2,'0')}/${String(dt.getDate()).padStart(2,'0')} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
+      return [dStr, parseFloat(k[1]), parseFloat(k[2]), parseFloat(k[3]), parseFloat(k[4]), Math.round(parseFloat(k[5]))];
+    });
+    if (STATE.detailItem && STATE.detailItem.code === c.code) {
+      STATE.detailItem.ohlc = ohlc;
+      drawKlineChart(STATE.detailItem);
+    }
+  } catch (e) {}
+}
+
+function renderCryptoDetailBody() {
+  const c = STATE.detailItem;
+  if (!c) return;
+  const iv = STATE.cryptoInterval;
+  const body = document.getElementById('detailBody');
+  const rngPct = (c.low24h && c.low24h > 0) ? (((c.high24h - c.low24h) / c.low24h) * 100).toFixed(2) + '%' : '—';
+  const twdEst = c.price ? `約 NT$${fmtPrice(c.price * 32.5)}` : '—';
+  body.innerHTML = `
+    <div class="sec-hdr">
+      <span>即時 K 線（Binance）</span>
+      <div class="sub-pills">
+        ${[['15m','15分'],['1h','1小時'],['4h','4小時'],['1d','日線']].map(([k,l]) =>
+          `<button class="sub-pill ${iv === k ? 'active' : ''}" onclick="setCryptoInterval('${k}')">${l}</button>`
+        ).join('')}
+      </div>
+    </div>
+    <div class="sub-pills" style="margin-bottom:10px;">
+      <button class="sub-pill ${STATE.subInd === 'pure' ? 'active' : ''}" onclick="STATE.subInd='pure';renderCryptoDetailBody();drawKlineChart(STATE.detailItem)">純均線</button>
+      <button class="sub-pill ${STATE.subInd === 'vol' ? 'active' : ''}" onclick="STATE.subInd='vol';renderCryptoDetailBody();drawKlineChart(STATE.detailItem)">成交量</button>
+      <button class="sub-pill ${STATE.subInd === 'macd' ? 'active' : ''}" onclick="STATE.subInd='macd';renderCryptoDetailBody();drawKlineChart(STATE.detailItem)">MACD</button>
+      <button class="sub-pill ${STATE.subInd === 'kdj' ? 'active' : ''}" onclick="STATE.subInd='kdj';renderCryptoDetailBody();drawKlineChart(STATE.detailItem)">KDJ</button>
+    </div>
+    <div class="chart-card">
+      <div id="kInfo" style="font-size:11.5px;color:var(--muted);margin-bottom:6px;min-height:17px;">正在載入即時 K 線...</div>
+      <canvas id="klineCanvas" height="270"></canvas>
+      <div class="legend-row">
+        <span><i class="lg-dot" style="background:#facc15"></i>MA5</span>
+        <span><i class="lg-dot" style="background:#38bdf8"></i>MA10</span>
+        <span><i class="lg-dot" style="background:#f97316"></i>MA20</span>
+        <span><i class="lg-dot" style="background:#a855f7"></i>MA60</span>
+      </div>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-box"><div class="kpi-lbl">24H 最高價</div><div class="kpi-val up">$${fmtPrice(c.high24h)}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">24H 最低價</div><div class="kpi-val down">$${fmtPrice(c.low24h)}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">24H 振幅</div><div class="kpi-val">${rngPct}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">24H 成交金額</div><div class="kpi-val">${c.turnover >= 1000 ? '$' + (c.turnover/1000).toFixed(2) + 'B' : '$' + (c.turnover || 0).toFixed(1) + 'M'}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">約略台幣參考</div><div class="kpi-val" style="font-size:13.5px;">${twdEst}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">交易對</div><div class="kpi-val">${c.pair}</div></div>
+    </div>`;
+  if (c.ohlc && c.ohlc.length >= 5) {
+    requestAnimationFrame(() => drawKlineChart(c));
+  }
+}
+
 function openDetail(mkt, code) {
   const d = STATE.data[mkt];
   if (!d || !d.stocks || !d.stocks[code]) return;
@@ -1455,6 +1907,7 @@ function openDetail(mkt, code) {
   document.getElementById('dTabChips').textContent = mkt === 'TW' ? '🏦 法人 / 資券' : '🏦 機構 / 估值';
   document.getElementById('dTabRev').textContent = mkt === 'TW' ? '📊 月營收' : '📊 營收趨勢';
 
+  document.querySelector('.ms-tabs').style.display = 'grid';
   document.getElementById('detailModal').classList.add('open');
   renderDetailTabBody();
 }
@@ -1882,6 +2335,7 @@ function openSettings() {
       <div class="kpi-box"><div class="kpi-lbl">美股盤後檔數</div><div class="kpi-val">${usCnt} 檔</div><div style="font-size:10.5px;color:var(--muted)">${LOAD_DIAG.us}</div></div>
       <div class="kpi-box"><div class="kpi-lbl">台股 5 年財報</div><div class="kpi-val">${twFinCnt} 檔</div><div style="font-size:10.5px;color:var(--muted)">${LOAD_DIAG.twFin}</div></div>
       <div class="kpi-box"><div class="kpi-lbl">美股 5 年財報</div><div class="kpi-val" style="color:${usFinCnt > 0 ? '#4ade80' : '#fca5a5'}">${usFinCnt} 檔</div><div style="font-size:10.5px;color:var(--muted)">${LOAD_DIAG.usFin}</div></div>
+      <div class="kpi-box" style="grid-column:1 / -1;"><div class="kpi-lbl">加密貨幣即時報價</div><div class="kpi-val">${Object.keys(STATE.cryptoCoins).length} 幣種 (${STATE.cryptoSource})</div><div style="font-size:10.5px;color:var(--muted)">${LOAD_DIAG.crypto}</div></div>
     </div>
     <div style="font-size:12.5px;color:#cbd5e1;line-height:1.65;background:#0a101d;padding:12px;border-radius:10px;border:1px solid #1b2942;">
       <b>🏆 SEPA v3.0 精選條件（下拉選單內建）：</b><br>
