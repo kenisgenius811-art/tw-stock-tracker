@@ -202,16 +202,67 @@
     }
     .empty-box { text-align: center; padding: 38px 16px; color: var(--muted); background: var(--surface); border-radius: 14px; border: 1px solid var(--border); }
 
-    /* Heatmap View */
-    .hm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
-    .hm-cell {
-      border-radius: 10px; padding: 10px 6px; text-align: center; cursor: pointer;
-      display: flex; flex-direction: column; justify-content: center; min-height: 76px;
-      border: 1px solid rgba(255,255,255,0.08);
+    /* Squarified Industry Treemap Heatmap (matching dark matte block style) */
+    .hm-toolbar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+    .hm-top-tabs { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .hm-mkt-pills { display: inline-flex; gap: 6px; }
+    .hm-mkt-btn {
+      background: #0d1422; border: 1px solid #26344c; color: #94a3b8;
+      padding: 7px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 800; cursor: pointer;
+      transition: 0.14s;
     }
-    .hm-code { font-size: 11px; opacity: 0.88; font-weight: 700; }
-    .hm-name { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 2px 0; }
-    .hm-chg { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .hm-mkt-btn.active { background: #141f35; border-color: #cbd5e1; color: #f8fafc; }
+    .hm-sub-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .hm-seg {
+      display: inline-flex; background: #0d1422; border: 1px solid #1f2d45; border-radius: 9px; padding: 2px; gap: 2px;
+    }
+    .hm-seg button {
+      border: none; background: transparent; color: #8b9bb4; padding: 5px 10px; border-radius: 7px;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .hm-seg button.active { background: #1f2f4a; color: #f8fafc; }
+    .hm-canvas-wrap {
+      position: relative; width: 100%; background: #060a12; border: 1px solid #182336;
+      border-radius: 12px; overflow: hidden; user-select: none;
+    }
+    .tm-sector {
+      position: absolute; background: #090e18; border: 1px solid #1e2d45; border-radius: 7px;
+      overflow: hidden; box-sizing: border-box;
+    }
+    .tm-sec-hdr {
+      position: absolute; left: 0; right: 0; top: 0;
+      background: #101829; border-bottom: 1px solid #1c2a42;
+      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+      padding: 0 6px; cursor: pointer; overflow: hidden; white-space: nowrap;
+    }
+    .tm-sec-hdr:hover { background: #17233b; }
+    .tm-sec-name { font-size: 11px; font-weight: 800; color: #e2e8f0; overflow: hidden; text-overflow: ellipsis; }
+    .tm-sec-chg { font-size: 10.5px; font-weight: 800; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+    .tm-tile {
+      position: absolute; border-radius: 5px; overflow: hidden; cursor: pointer;
+      display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start;
+      padding: 4px 5px; box-sizing: border-box; transition: filter 0.12s;
+    }
+    .tm-tile:hover { filter: brightness(1.22); z-index: 5; }
+    .tm-t-title {
+      font-weight: 800; color: #eef2f7; line-height: 1.18; width: 100%;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.45);
+    }
+    .tm-t-sub {
+      font-weight: 700; color: rgba(226,232,240,0.82); line-height: 1.15; width: 100%;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .tm-t-pct {
+      font-weight: 800; line-height: 1.2; margin-top: 2px; font-variant-numeric: tabular-nums;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.45);
+    }
+    .hm-legend {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      margin-top: 8px; font-size: 11.5px; color: var(--muted); padding: 0 2px;
+    }
+    .hm-scale { display: inline-flex; align-items: center; gap: 3px; }
+    .hm-sw { width: 16px; height: 9px; border-radius: 2px; display: inline-block; }
 
     /* Bottom Navigation Bar (6 tabs) */
     nav.bottom-nav {
@@ -451,7 +502,7 @@
   <div class="modal-bg" id="settingsModal" onclick="if(event.target===this) closeSettings()">
     <div class="settings-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <b style="font-size:16px;">⚙️ TW-Alpha v8.5 系統狀態</b>
+        <b style="font-size:16px;">⚙️ TW-Alpha v8.6 系統狀態</b>
         <button class="ms-close" onclick="closeSettings()">×</button>
       </div>
       <div id="settingsBody"></div>
@@ -480,7 +531,12 @@ const STATE = {
   sort: 'chg_desc',
   query: '',
   showLimit: 100,
-  hmScope: 'etf0050',
+  hmMarket: 'TW',      // TW | US
+  hmScopeTW: 'top80',  // top80 | etf0050
+  hmScopeUS: 'top80',  // top80 | top150
+  hmMode: 'grouped',   // grouped (產業大區塊) | flat (全市場)
+  hmColor: 'tw',       // tw (紅漲綠跌) | us (綠漲紅跌，美股截圖風格)
+  hmZoomSector: '',    // 點擊產業標題放大檢視單一產業
   detailItem: null,
   detailTab: 'tech',
   subInd: 'pure',
@@ -790,10 +846,36 @@ function renderMiniStrip() {
     const etfs = ['VOO','SOXX','QQQ','SPYM','CSPX.L','SMH'].map(c => getStocks('US').find(s => s.code === c)).filter(Boolean);
     el.innerHTML = etfs.length ? `<div class="mini-strip">${etfs.map(makeCard).join('')}</div>` : '';
   } else if (STATE.nav === 'heatmap') {
-    el.innerHTML = `<div class="sub-pills" style="margin-bottom:12px;">
-      <button class="sub-pill ${STATE.hmScope === 'etf0050' ? 'active' : ''}" onclick="STATE.hmScope='etf0050';renderCurrentView()">0050 成分股</button>
-      <button class="sub-pill ${STATE.hmScope === 'twtop' ? 'active' : ''}" onclick="STATE.hmScope='twtop';renderCurrentView()">台股熱門前60</button>
-      <button class="sub-pill ${STATE.hmScope === 'ustop' ? 'active' : ''}" onclick="STATE.hmScope='ustop';renderCurrentView()">美股熱門前60</button>
+    const isTW = STATE.hmMarket === 'TW';
+    const scopeBtns = isTW
+      ? `<button class="${STATE.hmScopeTW === 'top80' ? 'active' : ''}" onclick="setHmScope('top80')">熱門前80</button>
+         <button class="${STATE.hmScopeTW === 'etf0050' ? 'active' : ''}" onclick="setHmScope('etf0050')">0050成分</button>`
+      : `<button class="${STATE.hmScopeUS === 'top80' ? 'active' : ''}" onclick="setHmScope('top80')">熱門前80</button>
+         <button class="${STATE.hmScopeUS === 'top150' ? 'active' : ''}" onclick="setHmScope('top150')">前150檔</button>`;
+    const zoomBanner = STATE.hmZoomSector
+      ? `<div style="display:flex;align-items:center;justify-content:space-between;background:#10192b;border:1px solid #2b4269;border-radius:10px;padding:7px 11px;">
+           <span style="font-weight:800;color:#f8fafc;">📂 產業放大：${STATE.hmZoomSector}</span>
+           <button class="sub-pill active" onclick="zoomHmSector('')">← 返回全產業</button>
+         </div>`
+      : '';
+    el.innerHTML = `<div class="hm-toolbar">
+      <div class="hm-top-tabs">
+        <div class="hm-mkt-pills">
+          <button class="hm-mkt-btn ${isTW ? 'active' : ''}" onclick="setHmMarket('TW')">🇹🇼 台股熱力圖</button>
+          <button class="hm-mkt-btn ${!isTW ? 'active' : ''}" onclick="setHmMarket('US')">🇺🇸 美股熱力圖</button>
+        </div>
+        <button class="sub-pill" onclick="toggleHmColor()" title="切換紅漲綠跌或綠漲紅跌">
+          ${STATE.hmColor === 'tw' ? '🔴 紅漲綠跌' : '🟢 綠漲紅跌'}
+        </button>
+      </div>
+      <div class="hm-sub-row">
+        <div class="hm-seg">
+          <button class="${STATE.hmMode === 'grouped' ? 'active' : ''}" onclick="setHmMode('grouped')">⊞ 產業大區塊</button>
+          <button class="${STATE.hmMode === 'flat' ? 'active' : ''}" onclick="setHmMode('flat')">▦ 全市場排行</button>
+        </div>
+        <div class="hm-seg">${scopeBtns}</div>
+      </div>
+      ${zoomBanner}
     </div>`;
   } else {
     el.innerHTML = '';
@@ -1013,30 +1095,297 @@ function renderStockCard(s) {
   </div>`;
 }
 
-function renderHeatmap() {
-  let pool = [];
-  if (STATE.hmScope === 'etf0050') pool = getStocks('TW').filter(s => s.in0050);
-  else if (STATE.hmScope === 'twtop') pool = getStocks('TW').filter(s => !s.isEtf).sort((a, b) => (b.turnover || 0) - (a.turnover || 0)).slice(0, 60);
-  else pool = getStocks('US').filter(s => !s.isEtf).sort((a, b) => (b.turnover || 0) - (a.turnover || 0)).slice(0, 60);
-
-  pool.sort((a, b) => (b.chgPct || 0) - (a.chgPct || 0));
-  const bgColor = pct => {
-    if (pct >= 5) return 'rgba(220, 38, 38, 0.85)';
-    if (pct >= 2) return 'rgba(239, 68, 68, 0.55)';
-    if (pct > 0) return 'rgba(239, 68, 68, 0.28)';
-    if (pct <= -5) return 'rgba(22, 163, 74, 0.85)';
-    if (pct <= -2) return 'rgba(34, 197, 94, 0.55)';
-    if (pct < 0) return 'rgba(34, 197, 94, 0.28)';
-    return 'rgba(51, 65, 85, 0.55)';
-  };
-  document.getElementById('mainContent').innerHTML = pool.length
-    ? `<div class="hm-grid">${pool.map(s => `<div class="hm-cell" style="background:${bgColor(s.chgPct)}" onclick="openDetail('${s._mkt}','${s.code}')">
-        <div class="hm-code">${s.code}</div>
-        <div class="hm-name">${s.name}</div>
-        <div class="hm-chg">${s.chgPct > 0 ? '+' : ''}${s.chgPct}%</div>
-      </div>`).join('')}</div>`
-    : `<div class="empty-box">尚無熱力圖資料</div>`;
+/* ============================================================
+   Squarified Industry Treemap Heatmap (台股＋美股 雙版本)
+   ============================================================ */
+function setHmMarket(m) { STATE.hmMarket = m; STATE.hmZoomSector = ''; renderCurrentView(); }
+function setHmScope(sc) {
+  if (STATE.hmMarket === 'TW') STATE.hmScopeTW = sc;
+  else STATE.hmScopeUS = sc;
+  STATE.hmZoomSector = '';
+  renderCurrentView();
 }
+function setHmMode(md) { STATE.hmMode = md; STATE.hmZoomSector = ''; renderCurrentView(); }
+function toggleHmColor() { STATE.hmColor = STATE.hmColor === 'tw' ? 'us' : 'tw'; renderCurrentView(); }
+function zoomHmSector(sec) { STATE.hmZoomSector = sec; renderCurrentView(); }
+
+const FE_US_SEMI = new Set([
+  'NVDA','AVGO','TSM','AMD','MU','INTC','QCOM','TXN','AMAT','LRCX','KLAC','ASML',
+  'ARM','MRVL','ADI','NXPI','ON','MPWR','CRDO','ALAB','COHR','LITE','AXTI','AOSL','SMCI'
+]);
+const FE_US_NUKE = new Set(['CEG','VST','LEU','OKLO','SMR','GEV','VRT']);
+const FE_US_GICS = {
+  'Information Technology':'科技軟體','Technology':'科技軟體',
+  'Communication Services':'通訊網路','Consumer Discretionary':'非必需消費','Consumer Cyclical':'非必需消費',
+  'Consumer Staples':'必需消費','Consumer Defensive':'必需消費',
+  'Health Care':'醫療生技','Healthcare':'醫療生技',
+  'Financials':'金融','Financial Services':'金融',
+  'Industrials':'工業航太','Energy':'能源核電','Utilities':'能源核電',
+  'Materials':'原物料/地產','Basic Materials':'原物料/地產','Real Estate':'原物料/地產'
+};
+
+/* 前端備援產業歸類（即使舊 JSON 尚未寫入 sector 也能自動分大區塊） */
+function inferSector(s) {
+  if (s.sector && s.sector !== '其他產業' && s.sector !== '其他美股') return s.sector;
+  if (s._mkt === 'US') {
+    if (FE_US_SEMI.has(s.code)) return '半導體';
+    if (FE_US_NUKE.has(s.code)) return '能源核電';
+    const raw = s.chips?.sector || '';
+    if (FE_US_GICS[raw]) return FE_US_GICS[raw];
+    const t = s.tag || '';
+    if (/晶片|ASIC|記憶體|半導體|設備|光通訊|基板|矽智財/.test(t)) return '半導體';
+    if (/軟體|AI|雲端|資安|科技|電子|交換器/.test(t)) return '科技軟體';
+    if (/核|電|能源|石油/.test(t)) return '能源核電';
+    if (/金融|券商|加密/.test(t)) return '金融';
+    if (/醫|生技/.test(t)) return '醫療生技';
+    if (/消費|零售|電動車|電商/.test(t)) return '非必需消費';
+    if (/通訊|社群|串流/.test(t)) return '通訊網路';
+    if (/工業|航太|衛星/.test(t)) return '工業航太';
+    return s.sector || '科技軟體';
+  }
+  const str = `${s.sector || ''} ${s.tag || ''}`;
+  if (/半導體|晶圓|IC設計|封測|ASIC|探針/.test(str)) return '半導體';
+  if (/電腦|伺服器|散熱|AI PC|工業電腦|代工/.test(str)) return 'AI/電腦';
+  if (/零組件|PCB|CCL|載板|電源|被動|連接線|軸承|測試|廠務|其他電子/.test(str)) return '電子零組件';
+  if (/通信|網路|網通|光電|光學|電信/.test(str)) return '網通光電';
+  if (/金融|保險|金控|租賃/.test(str)) return '金融保險';
+  if (/電機|重電|電器|電纜|綠能/.test(str)) return '電機重電';
+  if (/航運|貨櫃/.test(str)) return '航運交通';
+  if (/生技|醫療|製藥/.test(str)) return '生技醫療';
+  if (/資訊|軟體|數位|雲端|文創|遊戲/.test(str)) return '資訊軟體';
+  if (/食品|百貨|超商|零售|觀光|消費/.test(str)) return '消費內需';
+  if (/塑膠|塑化|鋼鐵|水泥|化學|橡膠|紡織|建材|營造|汽車|原物料/.test(str)) return '傳產原物料';
+  return s.sector || '其他產業';
+}
+
+/* Bruls-Huizing-van Wijk Squarified Treemap Algorithm */
+function squarifyTreemap(items, x, y, w, h) {
+  if (!items.length || w <= 1 || h <= 1) return [];
+  const totalVal = items.reduce((acc, it) => acc + Math.max(0.0001, it.val), 0);
+  if (totalVal <= 0) return [];
+  const area = w * h;
+  const scaled = items
+    .map(it => ({ ...it, area: (Math.max(0.0001, it.val) / totalVal) * area }))
+    .sort((a, b) => b.area - a.area);
+
+  const rects = [];
+  let rx = x, ry = y, rw = w, rh = h;
+  let idx = 0;
+
+  const worstRatio = (row, side) => {
+    if (!row.length || side <= 0) return Infinity;
+    let sum = 0, mx = 0, mn = Infinity;
+    for (const r of row) { sum += r.area; if (r.area > mx) mx = r.area; if (r.area < mn) mn = r.area; }
+    const s2 = side * side, sum2 = sum * sum;
+    if (mn <= 0 || sum2 <= 0) return Infinity;
+    return Math.max((s2 * mx) / sum2, sum2 / (s2 * mn));
+  };
+
+  const layoutRow = (row) => {
+    const sum = row.reduce((a, r) => a + r.area, 0);
+    if (rw >= rh) {
+      const stripW = rh > 0 ? sum / rh : 0;
+      let cy = ry;
+      for (const r of row) {
+        const ch = stripW > 0 ? r.area / stripW : 0;
+        rects.push({ x: rx, y: cy, w: stripW, h: ch, item: r });
+        cy += ch;
+      }
+      rx += stripW; rw = Math.max(0, rw - stripW);
+    } else {
+      const stripH = rw > 0 ? sum / rw : 0;
+      let cx = rx;
+      for (const r of row) {
+        const cw = stripH > 0 ? r.area / stripH : 0;
+        rects.push({ x: cx, y: ry, w: cw, h: stripH, item: r });
+        cx += cw;
+      }
+      ry += stripH; rh = Math.max(0, rh - stripH);
+    }
+  };
+
+  let row = [];
+  while (idx < scaled.length) {
+    const side = Math.min(rw, rh);
+    const cand = scaled[idx];
+    if (!row.length || worstRatio([...row, cand], side) <= worstRatio(row, side)) {
+      row.push(cand);
+      idx++;
+    } else {
+      layoutRow(row);
+      row = [];
+    }
+  }
+  if (row.length) layoutRow(row);
+  return rects;
+}
+
+/* 截圖同款低刺眼深霧面配色（支援 紅漲綠跌 / 綠漲紅跌） */
+function getHeatmapTone(pct) {
+  const v = Number(pct) || 0;
+  if (Math.abs(v) < 0.01) {
+    return { bg: '#161e2e', bd: '#233048', txt: '#94a3b8' };
+  }
+  const useRed = STATE.hmColor === 'tw' ? (v > 0) : (v < 0);
+  const av = Math.abs(v);
+  if (useRed) {
+    if (av >= 6) return { bg: '#6e1925', bd: '#912232', txt: '#fecdd3' };
+    if (av >= 3) return { bg: '#551720', bd: '#75202c', txt: '#fda4af' };
+    if (av >= 1) return { bg: '#3e151c', bd: '#571e28', txt: '#f87171' };
+    return { bg: '#2a1318', bd: '#3f1c24', txt: '#f87171' };
+  } else {
+    if (av >= 6) return { bg: '#105c3a', bd: '#187c4f', txt: '#a7f3d0' };
+    if (av >= 3) return { bg: '#0e492f', bd: '#156642', txt: '#6ee7b7' };
+    if (av >= 1) return { bg: '#0d3724', bd: '#155035', txt: '#4ade80' };
+    return { bg: '#0b261a', bd: '#133b29', txt: '#34d399' };
+  }
+}
+
+function renderStockTileHtml(r, mkt) {
+  const s = r.item.stock;
+  const tone = getHeatmapTone(s.chgPct);
+  const sign = s.chgPct > 0 ? '+' : '';
+  const pctStr = `${sign}${(s.chgPct || 0).toFixed(2)}%`;
+  const inset = 1.5;
+  const x = r.x + inset, y = r.y + inset, w = Math.max(0, r.w - inset * 2), h = Math.max(0, r.h - inset * 2);
+  if (w < 2 || h < 2) return '';
+
+  // 依方塊實際寬高自適應文字（大格顯示 股號+股名+漲跌%，極小格變純色塊同截圖右下角）
+  let inner = '';
+  const shortName = mkt === 'US' ? (s.name || '').split(' ')[0] : (s.name || '');
+  if (w >= 94 && h >= 54) {
+    const fs = w >= 145 && h >= 85 ? 14 : 12;
+    const pfs = w >= 145 && h >= 85 ? 12.5 : 11;
+    inner = `<div class="tm-t-title" style="font-size:${fs}px;">${s.code} ${shortName}</div>
+             <div class="tm-t-pct" style="font-size:${pfs}px;color:${tone.txt};">${pctStr}</div>`;
+  } else if (w >= 64 && h >= 42) {
+    inner = `<div class="tm-t-title" style="font-size:11px;">${s.code}</div>
+             <div class="tm-t-sub" style="font-size:10.5px;">${shortName}</div>
+             <div class="tm-t-pct" style="font-size:10px;color:${tone.txt};">${pctStr}</div>`;
+  } else if (w >= 42 && h >= 28) {
+    const lbl = mkt === 'TW' ? shortName : s.code;
+    inner = `<div class="tm-t-title" style="font-size:10px;">${lbl}</div>` +
+            (h >= 34 ? `<div class="tm-t-pct" style="font-size:9.5px;color:${tone.txt};">${pctStr}</div>` : '');
+  } else if (w >= 28 && h >= 18) {
+    inner = `<div class="tm-t-title" style="font-size:8.5px;">${mkt === 'TW' ? shortName.slice(0, 3) : s.code}</div>`;
+  }
+
+  const tip = `${s.code} ${s.name} (${inferSector(s)}) ${mkt === 'US' ? '$' : ''}${fmtPrice(s.price)} ${pctStr}`;
+  return `<div class="tm-tile" title="${tip}" onclick="openDetail('${mkt}','${s.code}')"
+    style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;background:${tone.bg};border:1px solid ${tone.bd};">
+    ${inner}
+  </div>`;
+}
+
+function renderHeatmap() {
+  const mkt = STATE.hmMarket;
+  const isTW = mkt === 'TW';
+  let pool = [];
+  if (isTW) {
+    const allTw = getStocks('TW').filter(s => !s.isEtf);
+    if (STATE.hmScopeTW === 'etf0050') {
+      pool = allTw.filter(s => s.in0050);
+    } else {
+      pool = allTw.sort((a, b) => (b.turnover || 0) - (a.turnover || 0)).slice(0, 80);
+    }
+  } else {
+    const allUs = getStocks('US').filter(s => !s.isEtf);
+    const lim = STATE.hmScopeUS === 'top150' ? 150 : 80;
+    pool = allUs.sort((a, b) => ((b.chips?.mktCapB || 0) * 10 + (b.turnover || 0)) - ((a.chips?.mktCapB || 0) * 10 + (a.turnover || 0))).slice(0, lim);
+  }
+
+  const box = document.getElementById('mainContent');
+  if (!pool.length) {
+    box.innerHTML = `<div class="empty-box">尚無${isTW ? '台股' : '美股'}熱力圖資料</div>`;
+    return;
+  }
+
+  const W = Math.max(300, box.clientWidth || Math.min(756, window.innerWidth - 24));
+  const H = W < 540 ? Math.max(560, Math.round(W * 1.48)) : Math.max(520, Math.round(W * 0.78));
+
+  const stockWeight = s => {
+    if (isTW) return Math.pow(Math.max(0.5, s.turnover || (s.in0050 ? 15 : 1)), 0.62);
+    const rawW = s.chips?.mktCapB ? (s.chips.mktCapB * 8) : Math.max(10, s.turnover || 20);
+    return Math.pow(rawW, 0.66);
+  };
+
+  let innerHtml = '';
+  if (STATE.hmMode === 'flat' || STATE.hmZoomSector) {
+    // 單一產業放大 or 全市場平面 Treemap（同截圖風格）
+    const subPool = STATE.hmZoomSector ? pool.filter(s => inferSector(s) === STATE.hmZoomSector) : pool;
+    const items = subPool.map(s => ({ val: stockWeight(s), stock: s }));
+    const rects = squarifyTreemap(items, 2, 2, W - 4, H - 4);
+    innerHtml = rects.map(r => renderStockTileHtml(r, mkt)).join('');
+  } else {
+    // 大區塊以產業類別做區分 → 大區塊內再以 Squarified Treemap 排股號／股名
+    const bySec = {};
+    pool.forEach(s => {
+      const sec = inferSector(s);
+      if (!bySec[sec]) bySec[sec] = [];
+      bySec[sec].push(s);
+    });
+
+    const secItems = Object.entries(bySec).map(([sec, stocks]) => {
+      const wItems = stocks.map(s => ({ val: stockWeight(s), stock: s }));
+      const sumW = wItems.reduce((a, b) => a + b.val, 0);
+      const wAvgChg = wItems.reduce((a, b) => a + b.val * (b.stock.chgPct || 0), 0) / Math.max(0.001, sumW);
+      return { val: sumW, sector: sec, stocks: wItems, avgChg: wAvgChg };
+    });
+
+    const secRects = squarifyTreemap(secItems, 2, 2, W - 4, H - 4);
+    innerHtml = secRects.map(sr => {
+      const gap = 2;
+      const sx = sr.x + gap, sy = sr.y + gap, sw = Math.max(0, sr.w - gap * 2), sh = Math.max(0, sr.h - gap * 2);
+      if (sw < 16 || sh < 16) return '';
+      const secName = sr.item.sector;
+      const avg = sr.item.avgChg;
+      const avgTone = getHeatmapTone(avg);
+      const avgStr = `${avg > 0 ? '+' : ''}${avg.toFixed(1)}%`;
+      const hdrH = sh >= 64 ? 21 : (sh >= 36 ? 17 : 0);
+
+      let tilesHtml = '';
+      if (sh - hdrH >= 8 && sw >= 8) {
+        const innerRects = squarifyTreemap(sr.item.stocks, 2, hdrH + 2, sw - 4, sh - hdrH - 4);
+        tilesHtml = innerRects.map(tr => renderStockTileHtml(tr, mkt)).join('');
+      }
+      const hdrHtml = hdrH > 0
+        ? `<div class="tm-sec-hdr" style="height:${hdrH}px;" onclick="zoomHmSector('${secName}')" title="點擊放大查看「${secName}」產業">
+             <span class="tm-sec-name">${secName}</span>
+             ${sw >= 72 ? `<span class="tm-sec-chg" style="color:${avgTone.txt};">${avgStr}</span>` : ''}
+           </div>`
+        : '';
+
+      return `<div class="tm-sector" style="left:${sx.toFixed(1)}px;top:${sy.toFixed(1)}px;width:${sw.toFixed(1)}px;height:${sh.toFixed(1)}px;">
+        ${hdrHtml}${tilesHtml}
+      </div>`;
+    }).join('');
+  }
+
+  const swRed = ['#2a1318','#3e151c','#551720','#6e1925'];
+  const swGrn = ['#0b261a','#0d3724','#0e492f','#105c3a'];
+  const leftSw = STATE.hmColor === 'tw' ? swGrn.slice().reverse() : swRed.slice().reverse();
+  const rightSw = STATE.hmColor === 'tw' ? swRed : swGrn;
+
+  box.innerHTML = `
+    <div class="hm-canvas-wrap" style="height:${H}px;">${innerHtml}</div>
+    <div class="hm-legend">
+      <span>面積＝${isTW ? '成交額權重' : '市值/成交權重'} ｜ 點產業標題放大、點個股看詳情</span>
+      <span class="hm-scale">
+        <span>-6%</span>
+        ${leftSw.map(c => `<i class="hm-sw" style="background:${c}"></i>`).join('')}
+        <i class="hm-sw" style="background:#161e2e"></i>
+        ${rightSw.map(c => `<i class="hm-sw" style="background:${c}"></i>`).join('')}
+        <span>+6%</span>
+      </span>
+    </div>`;
+}
+
+window.addEventListener('resize', () => {
+  if (STATE.nav === 'heatmap') {
+    clearTimeout(window.__hmResizeTimer);
+    window.__hmResizeTimer = setTimeout(renderHeatmap, 150);
+  }
+});
 
 function bindSearch() {
   const inp = document.getElementById('searchInput');

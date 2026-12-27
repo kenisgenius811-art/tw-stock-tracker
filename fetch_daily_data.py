@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-TW-Alpha v8.5 台美股終端資料引擎 (fetch_daily_data.py)
+TW-Alpha v8.6 台美股終端資料引擎 (fetch_daily_data.py)
 
 v8.5 財報全面修復（台美股 20 季真實財報 100% 有數值）：
   1. 台股財報三層引擎（tw_fin_data.json）：
@@ -81,7 +81,7 @@ HEADERS = {
 }
 
 SEC_HEADERS = {
-    "User-Agent": "TWAlphaTerminal/8.5 (contact@tw-alpha-research.org)",
+    "User-Agent": "TWAlphaTerminal/8.6 (contact@tw-alpha-research.org)",
     "Accept-Encoding": "gzip, deflate",
     "Accept": "application/json",
 }
@@ -207,6 +207,87 @@ US_SECTOR_ZH = {
     "Utilities": "公用電力", "Basic Materials": "原物料", "Real Estate": "不動產",
 }
 
+US_SEMI_SET: Set[str] = {
+    "NVDA", "AVGO", "TSM", "AMD", "MU", "INTC", "QCOM", "TXN", "AMAT", "LRCX",
+    "KLAC", "ASML", "ARM", "MRVL", "ADI", "NXPI", "ON", "MPWR", "MCHP", "SWKS",
+    "QRVO", "TER", "SNPS", "CDNS", "CRDO", "ALAB", "COHR", "LITE", "AXTI", "AOSL",
+    "STM", "GFS", "ENTG", "WOLF", "LSCC", "RMBS", "SMCI",
+}
+
+US_GICS_ZH = {
+    "Information Technology": "科技軟體",
+    "Technology": "科技軟體",
+    "Communication Services": "通訊網路",
+    "Consumer Discretionary": "非必需消費",
+    "Consumer Cyclical": "非必需消費",
+    "Consumer Staples": "必需消費",
+    "Consumer Defensive": "必需消費",
+    "Health Care": "醫療生技",
+    "Healthcare": "醫療生技",
+    "Financials": "金融",
+    "Financial Services": "金融",
+    "Industrials": "工業航太",
+    "Energy": "能源核電",
+    "Utilities": "能源核電",
+    "Materials": "原物料/地產",
+    "Basic Materials": "原物料/地產",
+    "Real Estate": "原物料/地產",
+}
+
+US_NUCLEAR_POWER_SET: Set[str] = {"CEG", "VST", "LEU", "OKLO", "SMR", "GEV", "VRT"}
+
+def map_tw_sector(raw_ind: str, tag_label: str, category: str) -> str:
+    if category == "active_etf":
+        return "主動ETF"
+    if category == "etf":
+        return "指數ETF"
+    s = f"{raw_ind} {tag_label}"
+    if any(k in s for k in ("半導體", "晶圓", "IC設計", "封測", "ASIC", "探針卡")):
+        return "半導體"
+    if any(k in s for k in ("電腦", "伺服器", "散熱", "AI PC", "工業電腦", "代工")):
+        return "AI/電腦"
+    if any(k in s for k in ("零組件", "PCB", "CCL", "載板", "電源", "被動元件", "連接線", "軸承", "其他電子", "測試", "廠務")):
+        return "電子零組件"
+    if any(k in s for k in ("通信", "網路", "光電", "光學", "網通", "電信")):
+        return "網通光電"
+    if any(k in s for k in ("金融", "保險", "金控", "租賃")):
+        return "金融保險"
+    if any(k in s for k in ("電機", "重電", "電器", "電纜", "綠能", "環保")):
+        return "電機重電"
+    if any(k in s for k in ("航運", "貨櫃")):
+        return "航運交通"
+    if any(k in s for k in ("生技", "醫療", "製藥")):
+        return "生技醫療"
+    if any(k in s for k in ("資訊", "數位", "雲端", "文創", "文化", "遊戲", "軟體")):
+        return "資訊軟體"
+    if any(k in s for k in ("食品", "百貨", "超商", "零售", "觀光", "餐旅", "居家", "運動", "休閒")):
+        return "消費內需"
+    if any(k in s for k in ("塑膠", "塑化", "鋼鐵", "水泥", "化學", "橡膠", "紡織", "造紙", "玻璃", "油電", "建材", "營造", "汽車")):
+        return "傳產原物料"
+    return "其他產業"
+
+def map_us_sector(sym: str, raw_sector: str, category: str) -> str:
+    if category in ("etf", "active_etf"):
+        return "美股ETF"
+    if sym in US_SEMI_SET:
+        return "半導體"
+    if sym in US_NUCLEAR_POWER_SET:
+        return "能源核電"
+    return US_GICS_ZH.get(raw_sector, "科技軟體" if sym in ("PLTR", "APP", "NET", "CRWD", "PANW", "SNOW", "DDOG", "MDB", "SHOP", "ANET", "IONQ") else "其他美股")
+
+def is_fin_fresh(rec: Optional[dict], max_age_days: int = 7) -> bool:
+    if not isinstance(rec, dict):
+        return False
+    fd = str(rec.get("finDate") or "").strip()
+    if len(fd) < 10:
+        return False
+    try:
+        dt = datetime.strptime(fd[:10], "%Y-%m-%d").replace(tzinfo=TZ_TW)
+        return (datetime.now(TZ_TW) - dt).days < max_age_days
+    except Exception:
+        return False
+
+
 US_EXTRA_TICKERS = [
     "TSM", "ASML", "ARM", "CRDO", "ALAB", "COHR", "LITE", "AXTI", "AOSL",
     "LEU", "OKLO", "SMR", "VRT", "NET", "APP", "SNOW", "DDOG", "MDB",
@@ -287,7 +368,7 @@ def append_github_summary():
             rows.append(f"| {label} | 尚未建立 | — | — |")
 
     md = (
-        "\n### 📊 TW-Alpha v8.5 資料庫更新與財報抽檢摘要\n\n"
+        "\n### 📊 TW-Alpha v8.6 資料庫更新與財報抽檢摘要\n\n"
         "| 資料庫 | 檔數 | 檔案大小 | 更新時間 |\n"
         "| :--- | ---: | ---: | :--- |\n"
         + "\n".join(rows)
@@ -1392,7 +1473,7 @@ def build_stock_record(
     code: str, name: str, market_tag: str, bars: List[dict], rs_rank: int,
     category: str = "stock", chips: Optional[dict] = None,
     intra_prev: Optional[float] = None, intra_pts: Optional[List[float]] = None,
-    keep_ohlc_bars: int = 120,
+    keep_ohlc_bars: int = 120, raw_sector: str = "",
 ) -> dict:
     n = len(bars)
     closes, highs, lows, vols = [b["close"] for b in bars], [b["high"] for b in bars], [b["low"] for b in bars], [b["volume"] for b in bars]
@@ -1452,10 +1533,13 @@ def build_stock_record(
 
     if market_tag in ("TWSE", "TPEx"):
         turnover = round(last["close"] * last["volume"] * 1000.0 / 1e8, 2)
-        tag_label = "主動ETF" if category == "active_etf" else ("指數ETF" if category == "etf" else TW_INDUSTRY_MAP.get(code, market_tag))
+        tag_label = "主動ETF" if category == "active_etf" else ("指數ETF" if category == "etf" else TW_INDUSTRY_MAP.get(code, raw_sector.replace("業", "") if raw_sector else market_tag))
+        sector_label = map_tw_sector(raw_sector, tag_label, category)
     else:
         turnover = round(last["close"] * last["volume"] / 1e6, 2)
-        tag_label = "美股ETF" if is_etf else US_TAG_OVERRIDES.get(code, US_SECTOR_ZH.get((chips or {}).get("sector") or "", "美股"))
+        sec_raw = (chips or {}).get("sector") or raw_sector or ""
+        tag_label = "美股ETF" if is_etf else US_TAG_OVERRIDES.get(code, US_GICS_ZH.get(sec_raw, "美股"))
+        sector_label = map_us_sector(code, sec_raw, category)
 
     active_tags = [etf_c for etf_c, members in ACTIVE_ETF_CORE_HOLDINGS.items() if code in members]
     ohlc_compact = [[b["date"], b["open"], b["high"], b["low"], b["close"], b["volume"]] for b in bars[-keep_ohlc_bars:]]
@@ -1463,7 +1547,7 @@ def build_stock_record(
     intra_arr = intra_pts if (intra_pts and len(intra_pts) >= 3) else ([last["open"], last["low"], last["high"], last["close"]] if last["close"] >= last["open"] else [last["open"], last["high"], last["low"], last["close"]])
 
     return {
-        "code": code, "name": name, "market": market_tag, "category": category, "tag": tag_label,
+        "code": code, "name": name, "market": market_tag, "category": category, "tag": tag_label, "sector": sector_label,
         "isEtf": is_etf, "in0050": code in TW_0050_CONSTITUENTS, "activeTags": active_tags,
         "date": last["date"], "price": last["close"], "prevClose": round(intra_ref, 2),
         "chgAmt": chg_amt, "chgPct": chg_pct, "vol": int(last["volume"]),
@@ -1492,21 +1576,21 @@ def build_index_regime(client: YahooClient, symbol: str, label: str) -> dict:
     }
 
 
-def load_tw_universe(session: requests.Session) -> List[Tuple[str, str, str, str]]:
-    uni: Dict[str, Tuple[str, str, str]] = {}
+def load_tw_universe(session: requests.Session) -> List[Tuple[str, str, str, str, str]]:
+    uni: Dict[str, List[str]] = {}  # code -> [name, market, category, raw_industry]
     for code, nm in TW_INDEX_ETFS.items():
-        uni[code] = (nm, "TWSE", "etf")
+        uni[code] = [nm, "TWSE", "etf", ""]
     for code, nm in TW_ACTIVE_ETFS.items():
-        uni[code] = (nm, "TWSE", "active_etf")
+        uni[code] = [nm, "TWSE", "active_etf", ""]
     try:
         r = session.get(TWSE_DAY_ALL_URL, timeout=20)
         if r.status_code == 200:
             for row in r.json():
                 c, nm = str(row.get("Code", "")).strip(), str(row.get("Name", "")).strip()
                 if re.fullmatch(r"00\d{3}A", c):
-                    uni[c] = (nm or c, "TWSE", "active_etf")
+                    uni[c] = [nm or c, "TWSE", "active_etf", ""]
                 elif re.fullmatch(r"[1-9]\d{3}", c):
-                    uni[c] = (nm or c, "TWSE", "stock")
+                    uni[c] = [nm or c, "TWSE", "stock", ""]
     except Exception as exc:
         print(f"[WARN] TWSE 清單抓取失敗：{exc}")
     try:
@@ -1516,13 +1600,19 @@ def load_tw_universe(session: requests.Session) -> List[Tuple[str, str, str, str
                 c = str(row.get("stock_id", "")).strip()
                 t = str(row.get("type", "")).strip().lower()
                 nm = str(row.get("stock_name") or c).strip()
+                ind = str(row.get("industry_category") or "").strip()
                 if re.fullmatch(r"00\d{3}A", c):
-                    uni.setdefault(c, (nm, "TPEx" if t == "tpex" else "TWSE", "active_etf"))
+                    if c not in uni:
+                        uni[c] = [nm, "TPEx" if t == "tpex" else "TWSE", "active_etf", ind]
                 elif re.fullmatch(r"[1-9]\d{3}", c) and t in ("twse", "tpex"):
-                    uni.setdefault(c, (nm, "TPEx" if t == "tpex" else "TWSE", "stock"))
+                    if c in uni:
+                        if ind:
+                            uni[c][3] = ind
+                    else:
+                        uni[c] = [nm, "TPEx" if t == "tpex" else "TWSE", "stock", ind]
     except Exception as exc:
         print(f"[WARN] FinMind 清單抓取失敗：{exc}")
-    return [(c, v[0], v[1], v[2]) for c, v in sorted(uni.items())]
+    return [(c, v[0], v[1], v[2], v[3]) for c, v in sorted(uni.items())]
 
 
 def fetch_tw_chips(session: requests.Session) -> Dict[str, dict]:
@@ -1620,27 +1710,27 @@ def run_tw_daily(client: YahooClient, limit: int = 0, workers: int = 12):
 
     bars_map: Dict[str, List[dict]] = {}
     ysym_map: Dict[str, str] = {}
-    meta_map: Dict[str, Tuple[str, str, str]] = {}
+    meta_map: Dict[str, Tuple[str, str, str, str]] = {}
 
-    def worker(item: Tuple[str, str, str, str]):
-        code, name, mkt, cat = item
+    def worker(item: Tuple[str, str, str, str, str]):
+        code, name, mkt, cat, ind = item
         sufs = [".TWO", ".TW"] if mkt == "TPEx" else [".TW", ".TWO"]
         for s in sufs:
             ysym = f"{code}{s}"
             bs = client.fetch_chart_2y(ysym, divide_lots=True)
             if len(bs) >= 15:
-                return code, name, mkt, cat, ysym, bs
-        return code, name, mkt, cat, "", []
+                return code, name, mkt, cat, ind, ysym, bs
+        return code, name, mkt, cat, ind, "", []
 
     with ThreadPoolExecutor(max_workers=workers) as ex:
         futs = [ex.submit(worker, it) for it in universe]
         done = 0
         for fut in as_completed(futs):
-            code, name, mkt, cat, ysym, bs = fut.result()
+            code, name, mkt, cat, ind, ysym, bs = fut.result()
             if bs:
                 bars_map[code] = bs
                 ysym_map[code] = ysym
-                meta_map[code] = (name, mkt, cat)
+                meta_map[code] = (name, mkt, cat, ind)
             done += 1
             if done % 250 == 0 or done == len(universe):
                 print(f"[TW] 日K進度 {done}/{len(universe)} (成功={len(bars_map)})")
@@ -1661,18 +1751,18 @@ def run_tw_daily(client: YahooClient, limit: int = 0, workers: int = 12):
     rs_ranks = compute_ibd_rs_ranks(bars_map)
     stocks_out: Dict[str, dict] = {}
     for code, bs in bars_map.items():
-        name, mkt, cat = meta_map[code]
+        name, mkt, cat, ind = meta_map[code]
         prev_i, pts_i = intra_map.get(code, (None, []))
         rec = build_stock_record(
             code, name, mkt, bs, rs_rank=rs_ranks.get(code, 50), category=cat,
-            chips=chips_map.get(code, {}), intra_prev=prev_i, intra_pts=pts_i, keep_ohlc_bars=120,
+            chips=chips_map.get(code, {}), intra_prev=prev_i, intra_pts=pts_i, keep_ohlc_bars=120, raw_sector=ind,
         )
         if cat == "stock" and rec["vcp"]["v1"] == "none" and not rec["in0050"] and not rec["activeTags"] and rec["ma5Streak"] < 3 and rec["turnover"] < 3.0:
             rec["ohlc"] = rec["ohlc"][-65:]
         stocks_out[code] = rec
 
     payload = {
-        "version": "8.5", "market": "TW",
+        "version": "8.6", "market": "TW",
         "updatedAt": datetime.now(TZ_TW).strftime("%Y-%m-%d %H:%M:%S CST"),
         "tradeDate": regime["primary"].get("date") or datetime.now(TZ_TW).strftime("%Y-%m-%d"),
         "regime": regime, "activeCoreHoldings": ACTIVE_ETF_CORE_HOLDINGS,
@@ -1681,25 +1771,26 @@ def run_tw_daily(client: YahooClient, limit: int = 0, workers: int = 12):
     safe_write_json(OUT_TW_DATA, payload, len(stocks_out), min_count=30)
 
 
-def load_us_universe(session: requests.Session) -> List[Tuple[str, str, str, str]]:
-    uni: Dict[str, Tuple[str, str, str]] = {}
+def load_us_universe(session: requests.Session) -> List[Tuple[str, str, str, str, str]]:
+    uni: Dict[str, Tuple[str, str, str, str]] = {}  # sym -> (name, market, category, gics_sector)
     for sym, nm in US_CORE_ETFS.items():
-        uni[sym] = (nm, "LSE" if sym.endswith(".L") else "US", "etf")
+        uni[sym] = (nm, "LSE" if sym.endswith(".L") else "US", "etf", "")
     try:
         r = session.get(SP500_CSV_URL, timeout=20)
         if r.status_code == 200:
             for row in csv.DictReader(io.StringIO(r.text)):
                 sym = (row.get("Symbol") or "").strip().replace(".", "-")
                 nm = (row.get("Security") or sym).strip()
+                gics = (row.get("GICS Sector") or "").strip()
                 if sym:
-                    uni.setdefault(sym, (US_ZH_NAMES.get(sym, nm), "US", "stock"))
+                    uni.setdefault(sym, (US_ZH_NAMES.get(sym, nm), "US", "stock", gics))
     except Exception as exc:
         print(f"[WARN] S&P 500 CSV 抓取失敗：{exc}")
     for sym in US_EXTRA_TICKERS:
-        uni.setdefault(sym, (US_ZH_NAMES.get(sym, sym), "US", "stock"))
+        uni.setdefault(sym, (US_ZH_NAMES.get(sym, sym), "US", "stock", ""))
     for sym, nm in US_ZH_NAMES.items():
-        uni.setdefault(sym, (nm, "US", "stock"))
-    return [(s, v[0], v[1], v[2]) for s, v in sorted(uni.items())]
+        uni.setdefault(sym, (nm, "US", "stock", ""))
+    return [(s, v[0], v[1], v[2], v[3]) for s, v in sorted(uni.items())]
 
 
 def run_us_daily(client: YahooClient, limit: int = 0, workers: int = 10):
@@ -1715,25 +1806,25 @@ def run_us_daily(client: YahooClient, limit: int = 0, workers: int = 10):
         universe = universe[:limit]
 
     bars_map: Dict[str, List[dict]] = {}
-    meta_map: Dict[str, Tuple[str, str, str]] = {}
+    meta_map: Dict[str, Tuple[str, str, str, str]] = {}
     chips_map: Dict[str, dict] = {}
 
-    def worker(item: Tuple[str, str, str, str]):
-        sym, name, mkt, cat = item
+    def worker(item: Tuple[str, str, str, str, str]):
+        sym, name, mkt, cat, gics = item
         bs = client.fetch_chart_2y(sym, divide_lots=False)
         if len(bs) < 20:
-            return sym, name, mkt, cat, [], {}
+            return sym, name, mkt, cat, gics, [], {}
         chip = {} if cat == "etf" else client.fetch_us_quote_summary(sym)
-        return sym, name, mkt, cat, bs, chip
+        return sym, name, mkt, cat, gics, bs, chip
 
     with ThreadPoolExecutor(max_workers=workers) as ex:
         futs = [ex.submit(worker, it) for it in universe]
         done = 0
         for fut in as_completed(futs):
-            sym, name, mkt, cat, bs, chip = fut.result()
+            sym, name, mkt, cat, gics, bs, chip = fut.result()
             if bs:
                 bars_map[sym] = bs
-                meta_map[sym] = (name, mkt, cat)
+                meta_map[sym] = (name, mkt, cat, gics)
                 if chip:
                     chips_map[sym] = chip
             done += 1
@@ -1754,15 +1845,15 @@ def run_us_daily(client: YahooClient, limit: int = 0, workers: int = 10):
     rs_ranks = compute_ibd_rs_ranks(bars_map)
     stocks_out: Dict[str, dict] = {}
     for sym, bs in bars_map.items():
-        name, mkt, cat = meta_map[sym]
+        name, mkt, cat, gics = meta_map[sym]
         prev_i, pts_i = intra_map.get(sym, (None, []))
         stocks_out[sym] = build_stock_record(
             sym, name, mkt, bs, rs_rank=rs_ranks.get(sym, 50), category=cat,
-            chips=chips_map.get(sym, {}), intra_prev=prev_i, intra_pts=pts_i, keep_ohlc_bars=120,
+            chips=chips_map.get(sym, {}), intra_prev=prev_i, intra_pts=pts_i, keep_ohlc_bars=120, raw_sector=gics,
         )
 
     payload = {
-        "version": "8.5", "market": "US",
+        "version": "8.6", "market": "US",
         "updatedAt": datetime.now(TZ_TW).strftime("%Y-%m-%d %H:%M:%S CST"),
         "tradeDate": sp_reg.get("date") or datetime.now(TZ_TW).strftime("%Y-%m-%d"),
         "regime": regime, "count": len(stocks_out), "stocks": stocks_out,
@@ -1810,15 +1901,22 @@ def run_financials(client: YahooClient, market: str = "both", limit: int = 0, wo
         today_str = datetime.now(TZ_TW).strftime("%Y-%m-%d")
         fm_hits = 0
 
-        print(f"[FIN-TW] Step A: FinMind 抓取核心台股完整 20 季財報（本次配額 {fm_budget} 檔，MOPS月營收={'已取得' if has_mops else '由FinMind補抓'}）...")
+        print(f"[FIN-TW] Step A: FinMind 抓取核心台股完整 20 季財報（本次配額 {fm_budget} 檔，7天冷卻跳過，MOPS月營收={'已取得' if has_mops else '由FinMind補抓'}）...")
         fm_tried = 0
-        fm_order = sorted(tw_items, key=lambda x: (x[0] > 1, "" if x[0] <= 1 else str((tw_fin_out.get(x[2]) or {}).get("finDate") or "")))
+        def _fm_sort_key(item):
+            prio, neg_turn, code, _ = item
+            ex = tw_fin_out.get(code) or {}
+            # 只承認 FinMind 的 finDate；尚未升級成 FinMind 的熱門股永遠視為 "" 優先依成交額補齊
+            fm_date = str(ex.get("finDate") or "") if (ex.get("source") == "FinMind" and len(ex.get("quarterly") or []) >= 12) else ""
+            return (prio > 1, fm_date, neg_turn)
+
+        fm_order = sorted(tw_items, key=_fm_sort_key)
         for _, _, code, _ in fm_order:
             if fm.rate_limited or fm_tried >= fm_budget:
                 break
             ex_rec = tw_fin_out.get(code)
-            # 若已有近期 FinMind 20 季資料則跳過，把配額留給還沒建檔的股票
-            if ex_rec and ex_rec.get("source") == "FinMind" and len(ex_rec.get("quarterly") or []) >= 12 and ex_rec.get("finDate") == today_str:
+            # 若已有 7 天內更新過的 FinMind 20 季資料則跳過，把 100% 配額留給還沒建檔／過期的股票
+            if ex_rec and ex_rec.get("source") == "FinMind" and len(ex_rec.get("quarterly") or []) >= 12 and is_fin_fresh(ex_rec, 7):
                 continue
             fm_tried += 1
             res = fm.fetch_tw_financials(code, need_monthly=(code not in tw_mrev_map))
@@ -1832,11 +1930,11 @@ def run_financials(client: YahooClient, market: str = "both", limit: int = 0, wo
                 print(f"[FIN-TW-FinMind] 已處理 {fm_tried}/{fm_budget} (成功={fm_hits})")
         print(f"[FIN-TW-FinMind] 完成：本次新增/更新 {fm_hits} 檔 20 季台股財報")
 
-        # 步驟 B：尚未有有效財報的熱門台股（前 500 檔），交給 yfinance 補齊 5 季財報
+        # 步驟 B：尚未有 7 天內有效財報的熱門台股（前 550 檔），交給 yfinance 補齊季報
         yh_targets = [
             (code, ysym) for _, _, code, ysym in tw_items[:550]
             if (tw_fin_out.get(code) or {}).get("source") != "FinMind"
-            and (tw_fin_out.get(code) or {}).get("finDate") != today_str
+            and not (has_valid_fin_numbers(tw_fin_out.get(code)) and is_fin_fresh(tw_fin_out.get(code), 7))
         ]
         yh_hits = 0
         if yh_targets and HAS_YF:
@@ -1867,7 +1965,7 @@ def run_financials(client: YahooClient, market: str = "both", limit: int = 0, wo
                 tw_fin_out[code] = {"annual": [], "quarterly": [], "cumRev": m_cum, "cumType": "monthly", "source": "MOPS"}
 
         safe_write_json(OUT_TW_FIN, {
-            "version": "8.5", "market": "TW",
+            "version": "8.6", "market": "TW",
             "updatedAt": datetime.now(TZ_TW).strftime("%Y-%m-%d %H:%M:%S CST"),
             "count": len(tw_fin_out), "financials": tw_fin_out,
         }, len(tw_fin_out), min_count=20)
@@ -1899,13 +1997,19 @@ def run_financials(client: YahooClient, market: str = "both", limit: int = 0, wo
 
         def worker_us_fin(sym: str):
             old = old_us.get(sym)
+            # 已有 7 天內有效 8 季以上美股財報則沿用，節省每日排程時間並避免被限流
+            if has_valid_fin_numbers(old) and len(old.get("quarterly") or []) >= 8 and is_fin_fresh(old, 7):
+                return sym, old, old.get("source") or "SEC"
             res = sec.fetch_us_financials(sym)
             if has_valid_fin_numbers(res) and len(res.get("quarterly") or []) >= 4:
+                res["finDate"] = today
                 return sym, res, "SEC"
             res2 = fetch_financials_via_yfinance(sym)
             if has_valid_fin_numbers(res2):
+                res2["finDate"] = today
                 return sym, res2, "Yahoo"
             if has_valid_fin_numbers(res):
+                res["finDate"] = today
                 return sym, res, "SEC"
             if has_valid_fin_numbers(old):
                 return sym, old, old.get("source") or "SEC"
@@ -1928,7 +2032,7 @@ def run_financials(client: YahooClient, market: str = "both", limit: int = 0, wo
                     print(f"[FIN-US] 進度 {done}/{len(us_items)} (成功={len(us_fin_out)} | SEC={sec_hits} Yahoo={yh_hits})")
 
         safe_write_json(OUT_US_FIN, {
-            "version": "8.5", "market": "US",
+            "version": "8.6", "market": "US",
             "updatedAt": datetime.now(TZ_TW).strftime("%Y-%m-%d %H:%M:%S CST"),
             "count": len(us_fin_out), "financials": us_fin_out,
         }, len(us_fin_out), min_count=20)
@@ -1937,7 +2041,7 @@ def run_financials(client: YahooClient, market: str = "both", limit: int = 0, wo
 def start_local_server(port: int = 8000):
     with socketserver.TCPServer(("", port), http.server.SimpleHTTPRequestHandler) as httpd:
         url = f"http://localhost:{port}"
-        print(f"\n[SERVE] TW-Alpha v8.5 本機看盤已啟動：{url}（按 Ctrl+C 關閉）\n")
+        print(f"\n[SERVE] TW-Alpha v8.6 本機看盤已啟動：{url}（按 Ctrl+C 關閉）\n")
         try:
             webbrowser.open(url)
         except Exception:
@@ -1949,7 +2053,7 @@ def start_local_server(port: int = 8000):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="TW-Alpha v8.5 台美股終端資料更新引擎")
+    parser = argparse.ArgumentParser(description="TW-Alpha v8.6 台美股終端資料更新引擎")
     parser.add_argument("--mode", choices=["all", "tw", "us", "fin", "tw_fin", "us_fin"], default="all")
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--workers", type=int, default=12)
