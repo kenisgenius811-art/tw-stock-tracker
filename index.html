@@ -2,17 +2,17 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0b1120" />
-  <title>TW-Alpha v9.1｜台美股全市場＋SEPA v3.0 看盤系統</title>
+  <title>TW-Alpha v8.1｜台股領航終端（SEPA＋美股財報版）</title>
   <style>
     :root {
       --bg: #0b1120;
       --card: #111827;
       --card2: #1e293b;
-      --border: #273449;
+      --border: #263348;
       --text: #f1f5f9;
       --muted: #94a3b8;
       --up: #ef4444;
@@ -20,49 +20,50 @@
       --accent: #38bdf8;
       --gold: #fbbf24;
       --purple: #a855f7;
+      --nav-h: 64px;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0; background: var(--bg); color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
-      font-size: 14px; line-height: 1.45; padding-bottom: 52px;
+      font-size: 14px; line-height: 1.45;
+      padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 22px);
     }
+
+    /* Sticky Top Header */
     header {
       position: sticky; top: 0; z-index: 45;
-      background: rgba(11, 17, 32, 0.96); backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border); padding: 10px 14px;
+      background: rgba(11, 17, 32, 0.96); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border); padding: 10px 14px 10px;
     }
-    .hdr-inner { max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
-    .top-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 17px; letter-spacing: 0.3px; }
-    .badge-v { background: linear-gradient(135deg, #2563eb, #7c3aed); color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 700; }
-    .mkt-switch {
-      display: inline-flex; background: var(--card2); border: 1px solid var(--border);
-      border-radius: 10px; padding: 3px; gap: 4px;
+    .hdr-inner { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 9px; }
+    .hdr-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16.5px; }
+    .badge-v {
+      background: linear-gradient(135deg, #2563eb, #7c3aed); color: #fff;
+      font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 700;
     }
-    .mkt-btn {
-      border: none; background: transparent; color: var(--muted); font-weight: 700;
-      padding: 7px 15px; border-radius: 8px; cursor: pointer; font-size: 13.5px; transition: 0.15s;
+    .regime-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 99px;
+      border: 1px solid var(--border); background: var(--card2);
     }
-    .mkt-btn.active { background: #2563eb; color: #fff; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.45); }
+    .regime-chip.bull { border-color: rgba(34,197,94,0.45); background: rgba(34,197,94,0.12); color: #86efac; }
+    .regime-chip.bear { border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.14); color: #fca5a5; }
+    .lamp { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .lamp.bull { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+    .lamp.bear { background: #ef4444; box-shadow: 0 0 6px #ef4444; }
 
-    /* Enlarged Search Bar + SEPA Quick Dropdown Toolbar */
-    .control-row {
-      display: grid; grid-template-columns: 1fr; gap: 8px;
-    }
-    @media (min-width: 860px) {
-      .control-row { grid-template-columns: 1.35fr 1fr; align-items: center; }
-    }
+    /* Enlarged Search Bar (v8.0 signature) */
     .search-wrap { position: relative; width: 100%; }
     .search-wrap input {
       width: 100%; background: #0f172a; border: 1.5px solid #334155; color: var(--text);
       padding: 11px 14px 11px 40px; border-radius: 12px; font-size: 15.5px; font-weight: 500; outline: none;
-      transition: border-color 0.15s, box-shadow 0.15s;
     }
-    .search-wrap input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18); }
+    .search-wrap input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56,189,248,0.18); }
     .search-ico { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-size: 16px; color: var(--muted); pointer-events: none; }
     .search-drop {
-      position: absolute; top: calc(100% + 5px); left: 0; right: 0; z-index: 65;
+      position: absolute; top: calc(100% + 5px); left: 0; right: 0; z-index: 70;
       background: #0f172a; border: 1.5px solid var(--accent); border-radius: 12px;
       max-height: 360px; overflow-y: auto; display: none; box-shadow: 0 14px 32px rgba(0,0,0,0.72);
     }
@@ -72,95 +73,68 @@
     }
     .search-item:hover { background: #1e293b; }
 
-    .sepa-bar {
-      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-      background: rgba(30, 41, 59, 0.72); border: 1px solid #334155; border-radius: 12px; padding: 6px 8px;
-    }
-    .sepa-bar select {
-      background: #0f172a; border: 1px solid #3b4b63; color: var(--text);
-      padding: 8px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; outline: none; cursor: pointer;
-    }
-    .sepa-bar select:focus { border-color: var(--gold); }
-    #sepaAlgoSelect { flex: 0 0 auto; color: #fde68a; border-color: rgba(251, 191, 36, 0.45); }
-    #sepaQuickPick { flex: 1 1 200px; min-width: 180px; }
+    .container { max-width: 1280px; margin: 12px auto 0; padding: 0 12px; }
 
-    .container { max-width: 1320px; margin: 12px auto 0; padding: 0 12px; }
+    /* Highlight Cards Strip (Index / 0050 / Active ETFs / US ETFs) */
+    .cards-strip {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+      gap: 8px; margin-bottom: 12px;
+    }
+    .etf-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; cursor: pointer; transition: border-color 0.15s, transform 0.12s;
+    }
+    .etf-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .etf-card-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .etf-card-name { font-weight: 800; font-size: 13.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .etf-card-px { display: flex; align-items: baseline; justify-content: space-between; margin-top: 6px; }
+    .etf-card-px b { font-size: 16px; }
 
-    /* Market Regime Banner */
-    .regime-bar {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; margin-bottom: 12px;
+    /* Filter Toolbar (含新增 SEPA 突破下拉選單) */
+    .filter-panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px;
     }
-    .regime-cards { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .idx-pill {
-      display: flex; align-items: center; gap: 8px; background: var(--card2);
-      border: 1px solid var(--border); border-radius: 10px; padding: 6px 11px; font-size: 12.5px;
-    }
-    .lamp { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
-    .lamp.bull { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
-    .lamp.bear { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
-    .regime-advice { font-size: 12.5px; padding: 5px 10px; border-radius: 8px; font-weight: 700; }
-    .regime-advice.bull { background: rgba(34, 197, 94, 0.14); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
-    .regime-advice.bear { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
-    .meta-time { color: var(--muted); font-size: 11.5px; }
-
-    /* Tabs */
-    .tabs {
-      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: none;
-    }
-    .tabs::-webkit-scrollbar { display: none; }
-    .tab-btn {
-      flex-shrink: 0; background: var(--card); border: 1px solid var(--border); color: var(--muted);
-      padding: 8px 13px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
-      display: inline-flex; align-items: center; gap: 6px; transition: 0.15s;
-    }
-    .tab-btn.active { background: #1d4ed8; border-color: #3b82f6; color: #fff; }
-    .tab-btn.sepa-tab.active { background: linear-gradient(135deg, #b91c1c, #ea580c); border-color: #f97316; }
-    .tab-cnt { background: rgba(255,255,255,0.15); padding: 1px 6px; border-radius: 99px; font-size: 11px; }
-
-    /* Subbar & Pagination */
-    .subbar {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px;
-    }
-    .chips-filter { display: flex; flex-wrap: wrap; gap: 6px; }
+    .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; justify-content: space-between; }
+    .pill-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .pill-btn {
-      background: var(--card); border: 1px solid var(--border); color: var(--muted);
-      padding: 5px 10px; border-radius: 99px; font-size: 12px; cursor: pointer; font-weight: 600;
+      background: var(--card2); border: 1px solid var(--border); color: var(--muted);
+      padding: 6px 11px; border-radius: 99px; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: 0.14s;
     }
-    .pill-btn.active { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: var(--accent); }
-    select.sort-sel {
-      background: var(--card); border: 1px solid var(--border); color: var(--text);
-      padding: 6px 10px; border-radius: 8px; font-size: 12.5px; outline: none;
+    .pill-btn.active { background: rgba(56,189,248,0.18); border-color: var(--accent); color: var(--accent); }
+
+    .select-group { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    select.ctrl-sel {
+      background: #0f172a; border: 1px solid #334155; color: var(--text);
+      padding: 7px 10px; border-radius: 9px; font-size: 12.5px; font-weight: 700; outline: none; cursor: pointer;
     }
-    .pager {
-      display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 12px; flex-wrap: wrap;
+    select.sepa-sel {
+      background: rgba(185, 28, 28, 0.16); border: 1.5px solid rgba(249, 115, 22, 0.65);
+      color: #fde68a; min-width: 215px;
     }
-    .pager button {
-      background: var(--card2); border: 1px solid var(--border); color: var(--text);
-      padding: 7px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px;
-    }
-    .pager button:disabled { opacity: 0.4; cursor: not-allowed; }
+    select.sepa-sel:focus { border-color: var(--gold); }
 
     /* Table */
     .table-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; min-width: 820px; }
+    table { width: 100%; border-collapse: collapse; min-width: 780px; }
     th, td { padding: 10px 10px; text-align: right; border-bottom: 1px solid #1e293b; white-space: nowrap; }
     th { background: #0f172a; color: var(--muted); font-size: 12px; font-weight: 700; position: sticky; top: 0; }
-    th:first-child, td:first-child { text-align: left; padding-left: 14px; }
+    th:first-child, td:first-child { text-align: left; padding-left: 13px; }
     th:nth-child(2), td:nth-child(2) { text-align: left; }
     tbody tr { cursor: pointer; transition: background 0.12s; }
     tbody tr:hover { background: rgba(56, 189, 248, 0.08); }
     .up { color: var(--up); font-weight: 700; }
     .down { color: var(--down); font-weight: 700; }
     .flat { color: var(--muted); }
-    .tag { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; margin-right: 4px; }
-    .tag-brk { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); }
-    .tag-wch { background: rgba(251, 191, 36, 0.18); color: #fde68a; border: 1px solid rgba(251,191,36,0.45); }
-    .tag-5ma { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
-    .tag-warn { background: rgba(249, 115, 22, 0.2); color: #fdba74; }
-    .tag-bear { background: rgba(239, 68, 68, 0.22); color: #fecaca; }
-    .tag-etf { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; }
-    .rs-badge { display: inline-block; min-width: 30px; text-align: center; padding: 2px 6px; border-radius: 6px; font-weight: 800; font-size: 12px; }
+    .tag { display: inline-block; padding: 2px 6px; border-radius: 6px; font-size: 11px; font-weight: 700; margin-right: 4px; }
+    .tag-brk { background: rgba(239,68,68,0.22); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); }
+    .tag-wch { background: rgba(251,191,36,0.18); color: #fde68a; border: 1px solid rgba(251,191,36,0.45); }
+    .tag-5ma { background: rgba(56,189,248,0.18); color: #7dd3fc; }
+    .tag-warn { background: rgba(249,115,22,0.2); color: #fdba74; }
+    .tag-bear { background: rgba(239,68,68,0.22); color: #fecaca; }
+    .tag-etf { background: rgba(168,85,247,0.2); color: #d8b4fe; }
+    .tag-act { background: rgba(20,184,166,0.2); color: #5eead4; }
+    .rs-badge { display: inline-block; min-width: 28px; text-align: center; padding: 2px 6px; border-radius: 6px; font-weight: 800; font-size: 12px; }
     .rs-hi { background: rgba(239,68,68,0.22); color: #fca5a5; }
     .rs-mid { background: rgba(56,189,248,0.16); color: #7dd3fc; }
     .rs-lo { background: rgba(148,163,184,0.15); color: #94a3b8; }
@@ -168,9 +142,45 @@
     .star-btn.on { color: var(--gold); }
     .empty-msg { text-align: center; padding: 34px 16px; color: var(--muted); }
 
-    /* Modal Detail Drawer */
+    .pager { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+    .pager button {
+      background: var(--card2); border: 1px solid var(--border); color: var(--text);
+      padding: 7px 13px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 12.5px;
+    }
+    .pager button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Fixed Bottom 5-Tab Navigation Bar (v8.0 classic layout) */
+    nav.bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 55;
+      background: rgba(11, 17, 32, 0.97); backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .nav-item {
+      border: none; background: transparent; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; cursor: pointer; font-size: 11px; font-weight: 700; padding: 6px 2px;
+      position: relative; transition: color 0.15s;
+    }
+    .nav-item .nav-ico { font-size: 20px; line-height: 1; }
+    .nav-item.active { color: var(--accent); }
+    .nav-item.active::before {
+      content: ""; position: absolute; top: 0; left: 22%; right: 22%; height: 2.5px;
+      background: var(--accent); border-radius: 0 0 4px 4px;
+    }
+
+    /* Info Box for Tab 5 */
+    .info-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; margin-bottom: 12px;
+    }
+    .info-card h3 { margin: 0 0 10px; font-size: 14.5px; color: var(--accent); }
+
+    /* Detail Modal */
     .modal-bg {
-      position: fixed; inset: 0; z-index: 80; background: rgba(2, 6, 23, 0.8);
+      position: fixed; inset: 0; z-index: 90; background: rgba(2, 6, 23, 0.82);
       display: none; align-items: flex-end; justify-content: center;
     }
     .modal-bg.open { display: flex; }
@@ -193,7 +203,6 @@
     .kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; }
     .kpi-lbl { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
     .kpi-val { font-size: 14.5px; font-weight: 800; }
-
     .sec-title {
       font-size: 13.5px; font-weight: 800; color: var(--accent); margin: 16px 0 8px;
       display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
@@ -212,89 +221,98 @@
 <body>
   <header>
     <div class="hdr-inner">
-      <div class="top-row">
+      <div class="hdr-top">
         <div class="brand">
           <span>📈 TW-Alpha</span>
-          <span class="badge-v">v9.1 台美全股票＋SEPA</span>
+          <span class="badge-v">v8.1</span>
         </div>
-        <div class="mkt-switch">
-          <button class="mkt-btn active" id="btnMktTW" onclick="switchMarket('TW')">🇹🇼 台股全市場</button>
-          <button class="mkt-btn" id="btnMktUS" onclick="switchMarket('US')">🇺🇸 美股全市場</button>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span id="regimeChip" class="regime-chip bull"><span class="lamp bull"></span>讀取大盤狀態...</span>
+          <span id="updatedAt" style="font-size:11.5px;color:var(--muted);"></span>
         </div>
       </div>
-
-      <!-- 放大版搜尋欄 + SEPA v3.0 快速名單下拉選單 -->
-      <div class="control-row">
-        <div class="search-wrap">
-          <span class="search-ico">🔍</span>
-          <input id="searchInput" type="text" placeholder="搜尋全部台美股：2330 / 台積電 / 0050 / NVDA / 輝達 / VOO / SOXX..." autocomplete="off" />
-          <div class="search-drop" id="searchDrop"></div>
-        </div>
-        <div class="sepa-bar">
-          <select id="sepaAlgoSelect" onchange="onSepaAlgoChange()" title="切換 VCP/SEPA 篩選嚴格度">
-            <option value="v3">🏆 SEPA v3.0 精選</option>
-            <option value="v2">⚡ VCP v2.0 技術優化</option>
-            <option value="v1">📌 VCP v1.0 原版</option>
-          </select>
-          <select id="sepaQuickPick" onchange="onSepaQuickPick()">
-            <option value="">▼ 快速檢視 SEPA 名單（突破 / 蓄勢）...</option>
-          </select>
-        </div>
+      <div class="search-wrap">
+        <span class="search-ico">🔍</span>
+        <input id="searchInput" type="text" placeholder="搜尋全部台股／0050／主動型ETF／美股（如 2330、00981A、NVDA、VOO）..." autocomplete="off" />
+        <div class="search-drop" id="searchDrop"></div>
       </div>
     </div>
   </header>
 
-  <div class="container">
-    <div class="regime-bar" id="regimeBar">
-      <div class="regime-cards" id="regimeCards">資料載入中...</div>
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <span id="regimeAdvice" class="regime-advice bull">讀取大盤狀態...</span>
-        <span id="updatedAt" class="meta-time"></span>
+  <main class="container">
+    <!-- 頂部卡片區（依分頁顯示 0050 相關 ETF、主動型 ETF、美股大盤與核心 ETF） -->
+    <div id="topCardsArea"></div>
+
+    <!-- 主清單區（台股全部 / 0050 / 主動型ETF / 美股 共用；第 5 分頁顯示自選與設定） -->
+    <div id="listViewArea">
+      <div class="filter-panel">
+        <div class="filter-row">
+          <div class="pill-group" id="quickFilterPills"></div>
+        </div>
+        <div class="filter-row">
+          <div class="select-group">
+            <!-- 新增：SEPA 突破下拉式選單 -->
+            <select id="sepaFilterSelect" class="ctrl-sel sepa-sel" onchange="onSepaFilterChange()">
+              <option value="all">🏆 SEPA / VCP：不限（看全部）</option>
+              <option value="sepa_brk">🏆 SEPA v3.0 精選突破</option>
+              <option value="sepa_wch">🎯 SEPA v3.0 蓄勢待發</option>
+              <option value="sepa_both">✨ SEPA v3.0 突破＋蓄勢</option>
+              <option value="v2_brk">⚡ VCP v2.0 技術突破</option>
+              <option value="v1_brk">📌 VCP v1.0 原版突破</option>
+              <option value="stage2">📈 Stage 2 多頭趨勢</option>
+            </select>
+            <select id="sortSelect" class="ctrl-sel" onchange="STATE.page=1; renderTable()">
+              <option value="turnover">依成交額排序</option>
+              <option value="rs">依 RS 強度排序</option>
+              <option value="chg">依漲跌幅排序</option>
+              <option value="volRatio">依量比排序</option>
+              <option value="ma5Streak">依沿5MA天數</option>
+              <option value="yoy">依營收成長 YoY%</option>
+              <option value="code">依代碼排序</option>
+            </select>
+            <select id="pageSizeSelect" class="ctrl-sel" onchange="onPageSizeChange()">
+              <option value="100">每頁 100 檔</option>
+              <option value="300">每頁 300 檔</option>
+              <option value="99999">全部顯示</option>
+            </select>
+          </div>
+          <span id="rowCountInfo" style="color:var(--muted);font-size:12px;"></span>
+        </div>
       </div>
-    </div>
 
-    <!-- 預設首頁為「全部股票」，並保留兩個獨立分頁專看 SEPA 突破與蓄勢 -->
-    <div class="tabs" id="tabBar">
-      <button class="tab-btn active" data-tab="all" onclick="switchTab('all')">📊 全部股票 <span class="tab-cnt" id="cnt-all">0</span></button>
-      <button class="tab-btn sepa-tab" data-tab="breakout" onclick="switchTab('breakout')">🏆 SEPA 突破 <span class="tab-cnt" id="cnt-breakout">0</span></button>
-      <button class="tab-btn sepa-tab" data-tab="watch" onclick="switchTab('watch')">🎯 SEPA 蓄勢 <span class="tab-cnt" id="cnt-watch">0</span></button>
-      <button class="tab-btn" data-tab="ma5" onclick="switchTab('ma5')">🚀 沿5日線上揚 <span class="tab-cnt" id="cnt-ma5">0</span></button>
-      <button class="tab-btn" data-tab="chips" onclick="switchTab('chips')">🏦 籌碼強勢 <span class="tab-cnt" id="cnt-chips">0</span></button>
-      <button class="tab-btn" data-tab="alert" onclick="switchTab('alert')">⚠️ 轉弱/轉空警戒 <span class="tab-cnt" id="cnt-alert">0</span></button>
-      <button class="tab-btn" data-tab="etf" onclick="switchTab('etf')">🛡️ 核心ETF <span class="tab-cnt" id="cnt-etf">0</span></button>
-      <button class="tab-btn" data-tab="fav" onclick="switchTab('fav')">⭐ 跨市場自選 <span class="tab-cnt" id="cnt-fav">0</span></button>
-    </div>
-
-    <div class="subbar">
-      <div class="chips-filter" id="subFilters"></div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-        <span style="color:var(--muted);font-size:12px;" id="rowCountInfo"></span>
-        <select class="sort-sel" id="pageSizeSelect" onchange="onPageSizeChange()">
-          <option value="100">每頁 100 檔</option>
-          <option value="300">每頁 300 檔</option>
-          <option value="99999">全部一次顯示</option>
-        </select>
-        <select class="sort-sel" id="sortSelect" onchange="STATE.page=1; renderTable()">
-          <option value="turnover">依成交額排序</option>
-          <option value="rs">依 RS 強度排序</option>
-          <option value="chg">依漲跌幅排序</option>
-          <option value="volRatio">依量比排序</option>
-          <option value="ma5Streak">依連站5MA天數</option>
-          <option value="code">依代碼排序</option>
-        </select>
+      <div class="table-wrap">
+        <table>
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
       </div>
+      <div class="pager" id="pagerBar"></div>
     </div>
 
-    <div class="table-wrap">
-      <table>
-        <thead id="tableHead"></thead>
-        <tbody id="tableBody"></tbody>
-      </table>
-    </div>
-    <div class="pager" id="pagerBar"></div>
-  </div>
+    <!-- 第 5 分頁：跨市場自選與系統總覽 -->
+    <div id="moreViewArea" style="display:none;"></div>
+  </main>
 
-  <!-- 個股詳情彈窗（台股／美股 100% 相同功能：純均線/量/MACD/KDJ、籌碼面、5年累積營收+虛線推估、5年財報雙圖表） -->
+  <!-- 固定底部五個分頁（維持 v8.0 經典介面） -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-nav="tw" onclick="switchNav('tw')">
+      <span class="nav-ico">📊</span><span>台股全部</span>
+    </button>
+    <button class="nav-item" data-nav="etf0050" onclick="switchNav('etf0050')">
+      <span class="nav-ico">🏛</span><span>0050</span>
+    </button>
+    <button class="nav-item" data-nav="active" onclick="switchNav('active')">
+      <span class="nav-ico">⚡</span><span>主動型ETF</span>
+    </button>
+    <button class="nav-item" data-nav="us" onclick="switchNav('us')">
+      <span class="nav-ico">🇺🇸</span><span>美股</span>
+    </button>
+    <button class="nav-item" data-nav="more" onclick="switchNav('more')">
+      <span class="nav-ico">⭐</span><span>自選/總覽</span>
+    </button>
+  </nav>
+
+  <!-- 個股詳情彈窗（台股與美股均含互動 K 線、籌碼、5 年累積營收＋虛線推估、5 年財報雙圖表與明細表） -->
   <div class="modal-bg" id="modalBg" onclick="if(event.target===this) closeModal()">
     <div class="modal">
       <div class="modal-hd">
@@ -313,7 +331,7 @@
 
       <div class="sec-title">
         <span>📈 互動技術線圖（日 K + MA5/10/20/60 + SEPA 樞紐/停損）</span>
-        <div class="chips-filter">
+        <div class="pill-group">
           <button class="pill-btn active" id="subPure" onclick="setSubInd('pure')">純均線</button>
           <button class="pill-btn" id="subVol" onclick="setSubInd('vol')">成交量</button>
           <button class="pill-btn" id="subMacd" onclick="setSubInd('macd')">MACD</button>
@@ -322,24 +340,24 @@
       </div>
       <div class="chart-box">
         <div id="chartInfo" style="font-size:12px;color:var(--muted);margin-bottom:6px;min-height:18px;">
-          滑動或點擊圖表檢視每日 OHLC 與均線／指標數值
+          滑動或點擊圖表檢視每日 OHLC 與指標數值
         </div>
-        <canvas id="klineCanvas" height="320"></canvas>
+        <canvas id="klineCanvas" height="280"></canvas>
         <div class="legend-row">
           <span><i class="legend-dot" style="background:#facc15"></i>MA5</span>
           <span><i class="legend-dot" style="background:#38bdf8"></i>MA10</span>
-          <span><i class="legend-dot" style="background:#f97316"></i>MA20 (移動停利)</span>
+          <span><i class="legend-dot" style="background:#f97316"></i>MA20(停利線)</span>
           <span><i class="legend-dot" style="background:#a855f7"></i>MA60</span>
           <span><i class="legend-dot" style="background:#fbbf24"></i>樞紐</span>
           <span><i class="legend-dot" style="background:#ef4444"></i>-7%停損</span>
         </div>
       </div>
 
-      <div class="sec-title" id="mChipsTitle">🏦 籌碼與估值面分析</div>
+      <div class="sec-title" id="mChipsTitle">🏦 籌碼與估值面</div>
       <div class="kpi-grid" id="mChipsGrid"></div>
 
       <div class="sec-title">
-        <span>📊 歷年累積營收對比線（含今年全年虛線推估）</span>
+        <span id="mCumRevHeader">📊 近 5 年累積營收對比線（含今年全年虛線推估）</span>
       </div>
       <div class="chart-box" style="margin-bottom:12px;">
         <div style="font-size:12px;color:var(--muted);margin-bottom:6px;" id="cumRevTitle">近 5 年累積營收對比曲線</div>
@@ -348,15 +366,15 @@
       </div>
 
       <div class="sec-title">
-        <span>📑 近 5 年財報視覺化圖表與明細</span>
-        <div class="chips-filter">
+        <span id="mFinHeader">📑 近 5 年財報圖表與完整明細</span>
+        <div class="pill-group">
           <button class="pill-btn active" id="finBtnAnn" onclick="setFinTab('annual')">年度財報 (5年)</button>
-          <button class="pill-btn" id="finBtnQtr" onclick="setFinTab('quarterly')">季度財報</button>
+          <button class="pill-btn" id="finBtnQtr" onclick="setFinTab('quarterly')">季度財報 (12季)</button>
         </div>
       </div>
       <div class="fin-charts-grid">
         <div class="chart-box">
-          <div style="font-size:12px;color:var(--muted);margin-bottom:6px;" id="finRevEpsTitle">營收 (柱) ＋ EPS (折線)</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:6px;" id="finRevEpsTitle">營收 (柱狀) ＋ EPS (折線)</div>
           <canvas id="finRevEpsCanvas" height="185"></canvas>
         </div>
         <div class="chart-box">
@@ -374,22 +392,36 @@
   </div>
 
 <script>
+const DEFAULT_0050_CODES = new Set([
+  '2330','2317','2454','2308','2382','2881','2882','2891','3711','2303',
+  '2412','2886','2884','3231','2885','1216','2892','2880','2357','2345',
+  '3034','3017','2383','6669','2327','2379','2301','2890','5880','2883',
+  '2887','2603','3008','3045','4904','2395','2002','1301','1303','1326',
+  '6505','1101','2207','2912','5871','3661','3653','2360','2368','4938'
+]);
+
+const DEFAULT_ACTIVE_HOLDINGS = {
+  '00981A': ['2330','3653','2345','2308','6223','2327','6669','2368','3665','6274','3017','2383','3443','3661','2454'],
+  '00988A': ['PLTR','PANW','NET','APP','NVDA','AVGO','MSFT','GEV','CEG','COIN','3443','2330'],
+  '00980A': ['2330','2454','2317','2308','2382','3017','2345','3653','2383','6669'],
+  '00982A': ['2330','2454','2308','3017','2383','2368','3661','6223','3665','2345'],
+};
+
 const STATE = {
-  market: 'TW',
-  tab: 'all',          // 預設直接看「全部股票」
-  sepaAlgo: 'v3',      // v3 = SEPA v3.0 精選, v2 = VCP v2.0, v1 = VCP v1.0
-  subFilter: 'all',
-  subInd: 'pure',      // pure / vol / macd / kdj
-  finTab: 'annual',
+  nav: 'tw',            // tw | etf0050 | active | us | more
+  quickFilter: 'all',
+  sepaFilter: 'all',    // all | sepa_brk | sepa_wch | sepa_both | v2_brk | v1_brk | stage2
+  subInd: 'pure',       // pure | vol | macd | kdj
+  finTab: 'annual',     // annual | quarterly
   page: 1,
   pageSize: 100,
   data: { TW: null, US: null },
-  fin: { TW: null, US: null },
-  favs: JSON.parse(localStorage.getItem('tw_alpha_favs_v9') || '["TW:0050","US:VOO","US:SOXX","TW:2330","US:NVDA"]'),
+  fin: { TW: {}, US: {} },
+  favs: JSON.parse(localStorage.getItem('tw_alpha_favs_v8') || '["TW:0050","TW:2330","TW:00981A","US:VOO","US:SOXX","US:NVDA"]'),
   activeItem: null,
 };
 
-function saveFavs() { localStorage.setItem('tw_alpha_favs_v9', JSON.stringify(STATE.favs)); }
+function saveFavs() { localStorage.setItem('tw_alpha_favs_v8', JSON.stringify(STATE.favs)); }
 function favKey(mkt, code) { return `${mkt}:${code}`; }
 function isFav(mkt, code) { return STATE.favs.includes(favKey(mkt, code)); }
 function toggleFav(mkt, code, ev) {
@@ -399,22 +431,13 @@ function toggleFav(mkt, code, ev) {
   if (idx >= 0) STATE.favs.splice(idx, 1);
   else STATE.favs.push(k);
   saveFavs();
-  updateCounts();
-  renderTable();
+  if (STATE.nav === 'more') renderMoreTab();
+  else renderTable();
   if (STATE.activeItem && STATE.activeItem.code === code && STATE.activeItem._mkt === mkt) {
     document.getElementById('mStarBtn').className = 'star-btn ' + (isFav(mkt, code) ? 'on' : '');
   }
 }
 
-/* 取得符合目前所選 SEPA/VCP 演算法版本的狀態 */
-function getVcpStatus(s) {
-  const v = s.vcp || {};
-  if (STATE.sepaAlgo === 'v2') return v.v2 || v.status || 'none';
-  if (STATE.sepaAlgo === 'v1') return v.v1 || v.v2 || v.status || 'none';
-  return v.status || 'none';
-}
-
-/* 相容舊版 JSON 欄位 */
 function normalizeStock(raw, mkt) {
   const s = { ...raw, _mkt: mkt };
   if (s.price == null && s.close != null) s.price = s.close;
@@ -426,7 +449,51 @@ function normalizeStock(raw, mkt) {
   if (s.ma5Streak == null) s.ma5Streak = 0;
   if (s.accumDays == null) s.accumDays = 0;
   if (s.volRatio == null) s.volRatio = s.vcp?.volRatio || 1.0;
+  if (s.in0050 == null) s.in0050 = DEFAULT_0050_CODES.has(String(s.code));
+  if (!s.category) {
+    if (/^00\d{3}A$/.test(String(s.code))) s.category = 'active_etf';
+    else if (s.isEtf) s.category = 'etf';
+    else s.category = 'stock';
+  }
   return s;
+}
+
+function getStocks(mkt) {
+  const d = STATE.data[mkt];
+  if (!d || !d.stocks) return [];
+  return Object.values(d.stocks).map(s => normalizeStock(s, mkt));
+}
+
+function getLatestFinSummary(mkt, code) {
+  const fin = (STATE.fin[mkt] || {})[code];
+  if (!fin) return null;
+  const q0 = (fin.quarterly && fin.quarterly[0]) || null;
+  const a0 = (fin.annual && fin.annual[0]) || null;
+  const ref = q0 || a0;
+  if (!ref) return null;
+  return {
+    period: ref.period,
+    yoy: ref.yoy != null ? ref.yoy : (a0 ? a0.yoy : null),
+    eps: q0 ? q0.eps : (a0 ? a0.eps : null),
+    annEps: a0 ? a0.eps : null,
+    gm: ref.gm != null ? ref.gm : (a0 ? a0.gm : null),
+    nm: ref.nm != null ? ref.nm : (a0 ? a0.nm : null),
+    roe: ref.roe != null ? ref.roe : (a0 ? a0.roe : null),
+    hasFin: true,
+  };
+}
+
+function matchSepaFilter(s, mode) {
+  if (mode === 'all') return true;
+  if (s.isEtf) return false;
+  const v = s.vcp || {};
+  if (mode === 'sepa_brk') return v.status === 'breakout';
+  if (mode === 'sepa_wch') return v.status === 'watch';
+  if (mode === 'sepa_both') return v.status === 'breakout' || v.status === 'watch';
+  if (mode === 'v2_brk') return (v.v2 || v.status) === 'breakout';
+  if (mode === 'v1_brk') return (v.v1 || v.v2 || v.status) === 'breakout';
+  if (mode === 'stage2') return Boolean(v.stage2);
+  return true;
 }
 
 async function fetchJsonSafe(path) {
@@ -448,95 +515,31 @@ async function init() {
   STATE.data.US = us;
   STATE.fin.TW = twFin ? (twFin.financials || twFin) : {};
   STATE.fin.US = usFin ? (usFin.financials || usFin) : {};
-  if (!tw && us) STATE.market = 'US';
-  renderAll();
+  renderView();
   bindSearch();
 }
 
-function getStocks(mkt) {
-  const d = STATE.data[mkt];
-  if (!d || !d.stocks) return [];
-  return Object.values(d.stocks).map(s => normalizeStock(s, mkt));
+function switchNav(nav) {
+  STATE.nav = nav;
+  STATE.quickFilter = 'all';
+  STATE.sepaFilter = 'all';
+  STATE.page = 1;
+  document.getElementById('sepaFilterSelect').value = 'all';
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.nav === nav));
+  renderView();
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
-function switchMarket(mkt) {
-  STATE.market = mkt;
-  STATE.subFilter = 'all';
+function setQuickFilter(val) {
+  STATE.quickFilter = val;
   STATE.page = 1;
-  document.getElementById('btnMktTW').classList.toggle('active', mkt === 'TW');
-  document.getElementById('btnMktUS').classList.toggle('active', mkt === 'US');
-  renderAll();
-}
-
-function switchTab(tab) {
-  STATE.tab = tab;
-  STATE.subFilter = 'all';
-  STATE.page = 1;
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-  renderSubFilters();
+  renderQuickFilters();
   renderTable();
 }
 
-function onSepaAlgoChange() {
-  STATE.sepaAlgo = document.getElementById('sepaAlgoSelect').value;
+function onSepaFilterChange() {
+  STATE.sepaFilter = document.getElementById('sepaFilterSelect').value;
   STATE.page = 1;
-  updateCounts();
-  populateSepaDropdown();
-  renderTable();
-}
-
-function onSepaQuickPick() {
-  const sel = document.getElementById('sepaQuickPick');
-  const val = sel.value;
-  if (!val) return;
-  if (val === '__TAB_BREAKOUT__') { switchTab('breakout'); sel.value = ''; return; }
-  if (val === '__TAB_WATCH__') { switchTab('watch'); sel.value = ''; return; }
-  const [mkt, code] = val.split('|');
-  sel.value = '';
-  if (mkt && code) {
-    if (STATE.market !== mkt) switchMarket(mkt);
-    openDetail(mkt, code);
-  }
-}
-
-function populateSepaDropdown() {
-  const sel = document.getElementById('sepaQuickPick');
-  const list = getStocks(STATE.market);
-  const brk = list.filter(s => !s.isEtf && getVcpStatus(s) === 'breakout').sort((a, b) => b.rs - a.rs);
-  const wch = list.filter(s => !s.isEtf && getVcpStatus(s) === 'watch').sort((a, b) => b.rs - a.rs);
-  const mktLbl = STATE.market === 'TW' ? '台股' : '美股';
-  const algoLbl = STATE.sepaAlgo === 'v3' ? 'SEPA v3.0' : (STATE.sepaAlgo === 'v2' ? 'VCP v2.0' : 'VCP v1.0');
-
-  let html = `<option value="">▼ ${mktLbl} ${algoLbl} 名單：突破 ${brk.length} 檔 / 蓄勢 ${wch.length} 檔</option>`;
-  html += `<option value="__TAB_BREAKOUT__">📋 切到「🏆 SEPA 突破」完整表格（${brk.length} 檔）</option>`;
-  html += `<option value="__TAB_WATCH__">📋 切到「🎯 SEPA 蓄勢」完整表格（${wch.length} 檔）</option>`;
-
-  if (brk.length) {
-    html += `<optgroup label="🏆 突破名單 (${brk.length} 檔) — 點選直看詳情">`;
-    brk.forEach(s => {
-      const sign = s.chgPct > 0 ? '+' : '';
-      html += `<option value="${s._mkt}|${s.code}">🏆 ${s.code} ${s.name} ｜ ${sign}${s.chgPct}% ｜ RS:${s.rs} ｜ 量${s.volRatio}x</option>`;
-    });
-    html += `</optgroup>`;
-  }
-  if (wch.length) {
-    html += `<optgroup label="🎯 蓄勢名單 (${wch.length} 檔) — 點選直看詳情">`;
-    wch.forEach(s => {
-      const ext = s.vcp?.extPct != null ? `${s.vcp.extPct >= 0 ? '+' : ''}${s.vcp.extPct}%` : '';
-      html += `<option value="${s._mkt}|${s.code}">🎯 ${s.code} ${s.name} ｜ 距樞紐 ${ext} ｜ RS:${s.rs}</option>`;
-    });
-    html += `</optgroup>`;
-  }
-  if (!brk.length && !wch.length) {
-    html += `<optgroup label="目前無符合此嚴格度之標的（可切換左側改看 v2.0 / v1.0）"></optgroup>`;
-  }
-  sel.innerHTML = html;
-}
-
-function setSubFilter(val) {
-  STATE.subFilter = val;
-  STATE.page = 1;
-  renderSubFilters();
   renderTable();
 }
 
@@ -546,164 +549,256 @@ function onPageSizeChange() {
   renderTable();
 }
 
-function renderAll() {
-  renderRegime();
-  updateCounts();
-  populateSepaDropdown();
-  renderSubFilters();
+/* 取得目前分頁的基礎標的池（套用 SEPA 下拉與快速篩選前） */
+function getBasePoolForNav() {
+  if (STATE.nav === 'tw') {
+    return getStocks('TW').filter(s => !s.isEtf);
+  }
+  if (STATE.nav === 'etf0050') {
+    return getStocks('TW').filter(s => s.in0050);
+  }
+  if (STATE.nav === 'active') {
+    const twAll = getStocks('TW');
+    const usAll = getStocks('US');
+    const activeEtfs = twAll.filter(s => s.category === 'active_etf' || /^00\d{3}A$/.test(s.code));
+    if (STATE.quickFilter === 'etf_only') return activeEtfs;
+
+    const mapHoldings = STATE.data.TW?.activeCoreHoldings || DEFAULT_ACTIVE_HOLDINGS;
+    const targetEtf = ['00981A', '00988A', '00980A', '00982A'].includes(STATE.quickFilter) ? STATE.quickFilter : null;
+    const codeSet = new Set();
+    if (targetEtf) {
+      (mapHoldings[targetEtf] || []).forEach(c => codeSet.add(c));
+    } else {
+      Object.values(mapHoldings).forEach(arr => arr.forEach(c => codeSet.add(c)));
+    }
+    const members = [...twAll, ...usAll].filter(s => !s.isEtf && codeSet.has(s.code));
+    return STATE.quickFilter === 'all' ? [...activeEtfs, ...members] : members;
+  }
+  if (STATE.nav === 'us') {
+    return getStocks('US').filter(s => !s.isEtf);
+  }
+  return [];
+}
+
+function renderView() {
+  renderHeaderRegime();
+  const isMore = STATE.nav === 'more';
+  document.getElementById('listViewArea').style.display = isMore ? 'none' : 'block';
+  document.getElementById('moreViewArea').style.display = isMore ? 'block' : 'none';
+  if (isMore) {
+    document.getElementById('topCardsArea').innerHTML = '';
+    renderMoreTab();
+    return;
+  }
+  renderTopCards();
+  renderQuickFilters();
+  updateSepaDropdownLabels();
   renderTable();
 }
 
-function renderRegime() {
-  const d = STATE.data[STATE.market];
-  const cardsEl = document.getElementById('regimeCards');
-  const advEl = document.getElementById('regimeAdvice');
+function renderHeaderRegime() {
+  const mkt = STATE.nav === 'us' ? 'US' : 'TW';
+  const d = STATE.data[mkt];
+  const chip = document.getElementById('regimeChip');
   const timeEl = document.getElementById('updatedAt');
-  if (!d || !d.regime) {
-    cardsEl.innerHTML = `<span style="color:var(--muted)">尚未找到 ${STATE.market === 'TW' ? 'tw_all_data.json' : 'us_data.json'}，請先執行 GitHub Actions 或 fetch_daily_data.py</span>`;
-    advEl.textContent = '無資料';
+  if (!d || !d.regime || !d.regime.primary) {
+    chip.className = 'regime-chip';
+    chip.innerHTML = `尚未更新 ${mkt === 'US' ? '美股' : '台股'} 資料`;
     timeEl.textContent = '';
     return;
   }
-  const indices = d.regime.indices || [];
-  cardsEl.innerHTML = indices.map(ix => {
-    const cls = ix.chgPct > 0 ? 'up' : (ix.chgPct < 0 ? 'down' : 'flat');
-    const sign = ix.chgPct > 0 ? '+' : '';
-    const maDiff = (ix.close && ix.ma20) ? ((ix.close / ix.ma20 - 1) * 100).toFixed(1) : '—';
-    return `<div class="idx-pill">
-      <span class="lamp ${ix.bull ? 'bull' : 'bear'}"></span>
-      <b>${ix.label}</b>
-      <span>${ix.close != null ? ix.close.toLocaleString() : '—'}</span>
-      <span class="${cls}">${sign}${ix.chgPct}%</span>
-      <span style="color:var(--muted);font-size:11.5px;">20MA:${ix.ma20 || '—'} (${maDiff >= 0 ? '+' : ''}${maDiff}%)</span>
+  const p = d.regime.primary;
+  const sign = p.chgPct > 0 ? '+' : '';
+  chip.className = 'regime-chip ' + (p.bull ? 'bull' : 'bear');
+  chip.innerHTML = `<span class="lamp ${p.bull ? 'bull' : 'bear'}"></span>${p.label} ${p.close ? p.close.toLocaleString() : ''} (${sign}${p.chgPct}%) · ${p.bull ? '站上20MA 多頭' : '破20MA 警戒'}`;
+  timeEl.textContent = d.updatedAt ? `更新 ${d.updatedAt.slice(5, 16)}` : '';
+}
+
+function renderTopCards() {
+  const area = document.getElementById('topCardsArea');
+  const cardHtml = (s, badgeText) => {
+    const cls = s.chgPct > 0 ? 'up' : (s.chgPct < 0 ? 'down' : 'flat');
+    const sign = s.chgPct > 0 ? '+' : '';
+    const m20 = s.bias20 >= 0 ? `站20MA +${s.bias20}%` : `破20MA ${s.bias20}%`;
+    return `<div class="etf-card" onclick="openDetail('${s._mkt}','${s.code}')">
+      <div class="etf-card-top"><span><b>${s.code}</b></span><span class="tag ${badgeText === '主動' ? 'tag-act' : 'tag-etf'}" style="margin:0">${badgeText}</span></div>
+      <div class="etf-card-name">${s.name}</div>
+      <div class="etf-card-px"><b>${s._mkt === 'US' ? '$' : ''}${s.price}</b><span class="${cls}">${sign}${s.chgPct}%</span></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:3px;">${m20}</div>
     </div>`;
-  }).join('');
+  };
 
-  const pri = d.regime.primary || { bull: true };
-  if (pri.bull) {
-    advEl.className = 'regime-advice bull';
-    advEl.textContent = `🟢 大盤站上 20MA：多頭綠燈（SEPA 衛星可正常進場）`;
+  if (STATE.nav === 'etf0050') {
+    const core = ['0050', '006208', '00631L', '00685L', '0052', '0056'];
+    const tw = getStocks('TW');
+    const picks = core.map(c => tw.find(s => s.code === c)).filter(Boolean);
+    area.innerHTML = picks.length ? `<div class="cards-strip">${picks.map(s => cardHtml(s, '指數')).join('')}</div>` : '';
+  } else if (STATE.nav === 'active') {
+    const activeEtfs = getStocks('TW').filter(s => s.category === 'active_etf' || /^00\d{3}A$/.test(s.code));
+    area.innerHTML = activeEtfs.length
+      ? `<div class="cards-strip">${activeEtfs.map(s => cardHtml(s, '主動')).join('')}</div>`
+      : `<div class="info-card" style="color:var(--muted);font-size:13px;">尚未抓到主動型 ETF 報價，請於 GitHub Actions 執行一次 <code>mode: all</code> 更新資料。</div>`;
+  } else if (STATE.nav === 'us') {
+    const us = getStocks('US');
+    const etfOrder = ['VOO', 'SOXX', 'QQQ', 'SPYM', 'CSPX.L', 'SMH'];
+    const etfs = etfOrder.map(c => us.find(s => s.code === c)).filter(Boolean);
+    const idxs = (STATE.data.US?.regime?.indices || []).map(ix => {
+      const cls = ix.chgPct > 0 ? 'up' : (ix.chgPct < 0 ? 'down' : 'flat');
+      const sign = ix.chgPct > 0 ? '+' : '';
+      return `<div class="etf-card" style="cursor:default;">
+        <div class="etf-card-top"><span><span class="lamp ${ix.bull ? 'bull' : 'bear'}" style="margin-right:5px;"></span>${ix.label}</span><span>${ix.bull ? '站20MA' : '破20MA'}</span></div>
+        <div class="etf-card-px"><b>${ix.close ? ix.close.toLocaleString() : '—'}</b><span class="${cls}">${sign}${ix.chgPct}%</span></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px;">20MA: ${ix.ma20 || '—'}</div>
+      </div>`;
+    });
+    area.innerHTML = (idxs.length || etfs.length)
+      ? `<div class="cards-strip">${idxs.join('')}${etfs.map(s => cardHtml(s, '美ETF')).join('')}</div>` : '';
   } else {
-    advEl.className = 'regime-advice bear';
-    advEl.textContent = `🔴 大盤跌破 20MA：警戒紅燈（暫停追突破、嚴守 20MA）`;
+    area.innerHTML = '';
   }
-  timeEl.textContent = `更新：${d.updatedAt || ''} ｜ 共 ${d.count || Object.keys(d.stocks || {}).length} 檔`;
 }
 
-function filterByTab(list, tab, mkt) {
-  if (tab === 'breakout') return list.filter(s => !s.isEtf && getVcpStatus(s) === 'breakout');
-  if (tab === 'watch') return list.filter(s => !s.isEtf && getVcpStatus(s) === 'watch');
-  if (tab === 'ma5') return list.filter(s => !s.isEtf && s.ma5Streak >= 3);
-  if (tab === 'chips') {
-    if (mkt === 'TW') {
-      return list.filter(s => {
-        const c = s.chips || {};
-        return (c.trustStreak >= 2) || (c.foreignStreak >= 3) || ((c.shortMarginRatio || 0) >= 15);
-      });
-    } else {
-      return list.filter(s => {
-        const c = s.chips || {};
-        return ((c.instPct || 0) >= 70 && s.rs >= 65) || ((c.shortPct || 0) >= 8) || ((c.upsidePct || 0) >= 15 && s.rs >= 60) || (s.accumDays >= 3 && s.rs >= 70);
-      });
-    }
-  }
-  if (tab === 'alert') return list.filter(s => !s.isEtf && (s.trendAlert === 'bear' || s.trendAlert === 'weak'));
-  if (tab === 'etf') return list.filter(s => s.isEtf);
-  if (tab === 'fav') {
-    const allBoth = [...getStocks('TW'), ...getStocks('US')];
-    return allBoth.filter(s => isFav(s._mkt, s.code));
-  }
-  return list;
-}
-
-function updateCounts() {
-  const list = getStocks(STATE.market);
-  ['all', 'breakout', 'watch', 'ma5', 'chips', 'alert', 'etf', 'fav'].forEach(t => {
-    const el = document.getElementById(`cnt-${t}`);
-    if (el) el.textContent = filterByTab(list, t, STATE.market).length;
-  });
-}
-
-function renderSubFilters() {
-  const el = document.getElementById('subFilters');
+function renderQuickFilters() {
+  const el = document.getElementById('quickFilterPills');
   let opts = [];
-  if (STATE.tab === 'all') {
-    opts = STATE.market === 'TW'
-      ? [['all', '全部上市櫃'], ['twse', '上市 TWSE'], ['tpex', '上櫃 TPEx'], ['rs80', '強勢 RS ≥ 80'], ['above20', '站上 20MA']]
-      : [['all', '全部美股'], ['rs80', '強勢 RS ≥ 80'], ['above20', '站上 20MA'], ['tech', '科技/半導體'], ['upside', '分析師看漲 ≥ 15%']];
-  } else if (STATE.tab === 'chips') {
-    opts = STATE.market === 'TW'
-      ? [['all', '全部籌碼強勢'], ['trust', '投信連買 ≥2日'], ['foreign', '外資連買 ≥3日'], ['squeeze', '高券資比 ≥15%']]
-      : [['all', '全部美股籌碼'], ['inst', '機構高持股 ≥70%'], ['short', '高放空軋空 ≥8%'], ['upside', '分析師看漲 ≥15%'], ['accum', '5日吸籌 ≥3天']];
-  } else if (STATE.tab === 'alert') {
-    opts = [['all', '全部警戒'], ['bear', '🔴 轉空 (季線下/爆量黑)'], ['weak', '🟠 剛破/月線下']];
-  } else {
-    el.innerHTML = '';
-    return;
+  if (STATE.nav === 'tw') {
+    opts = [
+      ['all', '全部上市櫃'],
+      ['ma5', '🚀 沿5日線上揚'],
+      ['trust', '🏦 投信連買'],
+      ['foreign', '🌍 外資連買'],
+      ['squeeze', '🔥 高券資比'],
+      ['alert', '⚠️ 破月線警戒'],
+    ];
+  } else if (STATE.nav === 'etf0050') {
+    opts = [
+      ['all', '0050 全部50檔'],
+      ['above20', '站上 20MA'],
+      ['ma5', '🚀 沿5日線上揚'],
+      ['trust', '🏦 投信連買'],
+      ['alert', '⚠️ 破月線警戒'],
+    ];
+  } else if (STATE.nav === 'active') {
+    opts = [
+      ['all', '主動ETF＋核心持股'],
+      ['etf_only', '僅看主動型ETF'],
+      ['00981A', '00981A 統一台股'],
+      ['00988A', '00988A 統一全球'],
+      ['00980A', '00980A 野村優選'],
+      ['00982A', '00982A 群益強棒'],
+    ];
+  } else if (STATE.nav === 'us') {
+    opts = [
+      ['all', '全部美股'],
+      ['fin_grow', '📑 財報高成長 (YoY≥15%)'],
+      ['ma5', '🚀 沿5日線上揚'],
+      ['inst', '🏦 機構持股≥70%'],
+      ['short', '🔥 高放空軋空≥8%'],
+      ['upside', '🎯 分析師看漲≥15%'],
+      ['alert', '⚠️ 破月線警戒'],
+    ];
   }
   el.innerHTML = opts.map(([k, lbl]) =>
-    `<button class="pill-btn ${STATE.subFilter === k ? 'active' : ''}" onclick="setSubFilter('${k}')">${lbl}</button>`
+    `<button class="pill-btn ${STATE.quickFilter === k ? 'active' : ''}" onclick="setQuickFilter('${k}')">${lbl}</button>`
   ).join('');
 }
 
+/* 動態計算並顯示 SEPA 下拉式選單每個條件的即時符合檔數 */
+function updateSepaDropdownLabels() {
+  const sel = document.getElementById('sepaFilterSelect');
+  const pool = getBasePoolForNav().filter(s => !s.isEtf);
+  const cnt = mode => pool.filter(s => matchSepaFilter(s, mode)).length;
+  const items = [
+    ['all', `🏆 SEPA / VCP：不限 (${pool.length} 檔)`],
+    ['sepa_brk', `🏆 SEPA v3.0 精選突破 (${cnt('sepa_brk')} 檔)`],
+    ['sepa_wch', `🎯 SEPA v3.0 蓄勢待發 (${cnt('sepa_wch')} 檔)`],
+    ['sepa_both', `✨ SEPA v3.0 突破＋蓄勢 (${cnt('sepa_both')} 檔)`],
+    ['v2_brk', `⚡ VCP v2.0 技術突破 (${cnt('v2_brk')} 檔)`],
+    ['v1_brk', `📌 VCP v1.0 原版突破 (${cnt('v1_brk')} 檔)`],
+    ['stage2', `📈 Stage 2 多頭趨勢 (${cnt('stage2')} 檔)`],
+  ];
+  const prev = STATE.sepaFilter;
+  sel.innerHTML = items.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+  sel.value = prev;
+}
+
 function renderTable() {
-  const isUS = STATE.market === 'US';
+  const isUS = STATE.nav === 'us';
   const headEl = document.getElementById('tableHead');
   const bodyEl = document.getElementById('tableBody');
   const infoEl = document.getElementById('rowCountInfo');
   const pagerEl = document.getElementById('pagerBar');
 
-  const chipHeader = STATE.tab === 'fav' ? '籌碼 / 估值重點'
-    : (isUS ? '機構% / 放空% / 目標空間 / PE' : '投信 / 外資 / 券資比');
-  const turnUnit = isUS ? '成交額(M$)' : '成交額(億)';
+  if (isUS) {
+    headEl.innerHTML = `<tr>
+      <th>美股代碼 / 名稱</th>
+      <th>狀態 / SEPA</th>
+      <th>最新價($)</th>
+      <th>漲跌%</th>
+      <th>RS</th>
+      <th>距20MA</th>
+      <th>營收 YoY / 季EPS</th>
+      <th>毛利率 / ROE</th>
+      <th>PE / 遠期PE / 目標空間</th>
+      <th>成交額(M$)</th>
+    </tr>`;
+  } else {
+    headEl.innerHTML = `<tr>
+      <th>代碼 / 名稱</th>
+      <th>狀態 / SEPA</th>
+      <th>最新價</th>
+      <th>漲跌%</th>
+      <th>RS</th>
+      <th>量比</th>
+      <th>距20MA</th>
+      <th>SEPA 樞紐 / -7%停損</th>
+      <th>投信 / 外資 / 券資比</th>
+      <th>成交額(億)</th>
+    </tr>`;
+  }
 
-  headEl.innerHTML = `<tr>
-    <th>代碼 / 名稱</th>
-    <th>狀態標籤</th>
-    <th>最新價</th>
-    <th>漲跌%</th>
-    <th>RS</th>
-    <th>量比</th>
-    <th>距20MA</th>
-    <th>SEPA 樞紐 / -7%停損</th>
-    <th>${chipHeader}</th>
-    <th>${turnUnit}</th>
-  </tr>`;
+  let rows = getBasePoolForNav();
 
-  let rows = filterByTab(getStocks(STATE.market), STATE.tab, STATE.market);
-
-  if (STATE.subFilter !== 'all') {
-    if (STATE.tab === 'all') {
-      if (STATE.subFilter === 'twse') rows = rows.filter(s => s.market === 'TWSE');
-      if (STATE.subFilter === 'tpex') rows = rows.filter(s => s.market === 'TPEx');
-      if (STATE.subFilter === 'rs80') rows = rows.filter(s => s.rs >= 80);
-      if (STATE.subFilter === 'above20') rows = rows.filter(s => s.bias20 >= 0);
-      if (STATE.subFilter === 'tech') rows = rows.filter(s => (s.chips?.sector || '').includes('Tech') || (s.chips?.industry || '').includes('Semi'));
-      if (STATE.subFilter === 'upside') rows = rows.filter(s => (s.chips?.upsidePct || 0) >= 15);
-    } else if (STATE.tab === 'chips') {
-      if (STATE.market === 'TW') {
-        if (STATE.subFilter === 'trust') rows = rows.filter(s => (s.chips?.trustStreak || 0) >= 2);
-        if (STATE.subFilter === 'foreign') rows = rows.filter(s => (s.chips?.foreignStreak || 0) >= 3);
-        if (STATE.subFilter === 'squeeze') rows = rows.filter(s => (s.chips?.shortMarginRatio || 0) >= 15);
-      } else {
-        if (STATE.subFilter === 'inst') rows = rows.filter(s => (s.chips?.instPct || 0) >= 70);
-        if (STATE.subFilter === 'short') rows = rows.filter(s => (s.chips?.shortPct || 0) >= 8);
-        if (STATE.subFilter === 'upside') rows = rows.filter(s => (s.chips?.upsidePct || 0) >= 15);
-        if (STATE.subFilter === 'accum') rows = rows.filter(s => s.accumDays >= 3);
-      }
-    } else if (STATE.tab === 'alert') {
-      rows = rows.filter(s => s.trendAlert === STATE.subFilter);
+  // 1. 套用快速篩選
+  const qf = STATE.quickFilter;
+  if (qf !== 'all' && !['etf_only', '00981A', '00988A', '00980A', '00982A'].includes(qf)) {
+    if (qf === 'ma5') rows = rows.filter(s => s.ma5Streak >= 3);
+    if (qf === 'above20') rows = rows.filter(s => s.bias20 >= 0);
+    if (qf === 'trust') rows = rows.filter(s => (s.chips?.trustStreak || 0) >= 2);
+    if (qf === 'foreign') rows = rows.filter(s => (s.chips?.foreignStreak || 0) >= 3);
+    if (qf === 'squeeze') rows = rows.filter(s => (s.chips?.shortMarginRatio || 0) >= 15);
+    if (qf === 'alert') rows = rows.filter(s => s.trendAlert === 'bear' || s.trendAlert === 'weak');
+    if (qf === 'inst') rows = rows.filter(s => (s.chips?.instPct || 0) >= 70);
+    if (qf === 'short') rows = rows.filter(s => (s.chips?.shortPct || 0) >= 8);
+    if (qf === 'upside') rows = rows.filter(s => (s.chips?.upsidePct || 0) >= 15);
+    if (qf === 'fin_grow') {
+      rows = rows.filter(s => {
+        const fs = getLatestFinSummary(s._mkt, s.code);
+        const yoy = fs?.yoy ?? s.chips?.revGrowthPct;
+        return yoy != null && yoy >= 15;
+      });
     }
   }
 
+  // 2. 套用 SEPA 突破下拉式選單
+  if (STATE.sepaFilter !== 'all') {
+    rows = rows.filter(s => matchSepaFilter(s, STATE.sepaFilter));
+  }
+
+  // 3. 排序
   const sortBy = document.getElementById('sortSelect').value;
   rows.sort((a, b) => {
+    if (sortBy === 'rs') return (b.rs || 0) - (a.rs || 0);
     if (sortBy === 'chg') return (b.chgPct || 0) - (a.chgPct || 0);
     if (sortBy === 'volRatio') return (b.volRatio || 0) - (a.volRatio || 0);
-    if (sortBy === 'turnover') return (b.turnover || 0) - (a.turnover || 0);
     if (sortBy === 'ma5Streak') return (b.ma5Streak || 0) - (a.ma5Streak || 0);
     if (sortBy === 'code') return String(a.code).localeCompare(String(b.code));
-    return (b.rs || 0) - (a.rs || 0);
+    if (sortBy === 'yoy') {
+      const ya = getLatestFinSummary(a._mkt, a.code)?.yoy ?? a.chips?.revGrowthPct ?? -999;
+      const yb = getLatestFinSummary(b._mkt, b.code)?.yoy ?? b.chips?.revGrowthPct ?? -999;
+      return yb - ya;
+    }
+    return (b.turnover || 0) - (a.turnover || 0);
   });
 
   const total = rows.length;
@@ -716,7 +811,7 @@ function renderTable() {
   infoEl.textContent = total ? `第 ${startIdx + 1}～${endIdx} 檔 ／ 共 ${total} 檔` : '共 0 檔';
 
   if (!pageRows.length) {
-    bodyEl.innerHTML = `<tr><td colspan="10" class="empty-msg">目前此分類無符合條件的標的${STATE.tab === 'breakout' || STATE.tab === 'watch' ? '（可嘗試在上方 SEPA 下拉選單切換 VCP v2.0 或 v1.0）' : ''}</td></tr>`;
+    bodyEl.innerHTML = `<tr><td colspan="10" class="empty-msg">目前篩選條件下沒有符合的股票（可放寬上方 SEPA 下拉選單或快速條件）</td></tr>`;
     pagerEl.innerHTML = '';
     return;
   }
@@ -725,54 +820,80 @@ function renderTable() {
     const mkt = s._mkt;
     const chgCls = s.chgPct > 0 ? 'up' : (s.chgPct < 0 ? 'down' : 'flat');
     const rsCls = s.rs >= 80 ? 'rs-hi' : (s.rs >= 50 ? 'rs-mid' : 'rs-lo');
-    const stVcp = getVcpStatus(s);
+    const v = s.vcp || {};
     const tags = [];
-    if (STATE.tab === 'fav') tags.push(`<span class="tag tag-etf">${mkt}</span>`);
-    if (s.isEtf) tags.push(`<span class="tag tag-etf">ETF</span>`);
-    if (stVcp === 'breakout') tags.push(`<span class="tag tag-brk">🏆 SEPA突破</span>`);
-    else if (stVcp === 'watch') tags.push(`<span class="tag tag-wch">🎯 SEPA蓄勢</span>`);
-    if (s.ma5Streak >= 3) tags.push(`<span class="tag tag-5ma">沿5MA×${s.ma5Streak}</span>`);
-    if (s.trendAlert === 'bear') tags.push(`<span class="tag tag-bear">🔴 轉空</span>`);
-    else if (s.trendAlert === 'weak') tags.push(`<span class="tag tag-warn">🟠 破月線</span>`);
+    if (STATE.nav === 'active') tags.push(`<span class="tag tag-etf">${mkt}</span>`);
+    if (s.category === 'active_etf') tags.push(`<span class="tag tag-act">主動ETF</span>`);
+    else if (s.isEtf) tags.push(`<span class="tag tag-etf">ETF</span>`);
+    if (v.status === 'breakout') tags.push(`<span class="tag tag-brk">🏆 SEPA突破</span>`);
+    else if (v.status === 'watch') tags.push(`<span class="tag tag-wch">🎯 SEPA蓄勢</span>`);
+    else if (v.v2 === 'breakout') tags.push(`<span class="tag tag-wch">⚡ VCP v2</span>`);
+    if (s.ma5Streak >= 3) tags.push(`<span class="tag tag-5ma">5MA×${s.ma5Streak}</span>`);
+    if (s.trendAlert === 'bear') tags.push(`<span class="tag tag-bear">🔴轉空</span>`);
+    else if (s.trendAlert === 'weak') tags.push(`<span class="tag tag-warn">🟠破月</span>`);
 
-    const pivText = s.vcp?.pivot ? `${s.vcp.pivot} (${s.vcp.extPct >= 0 ? '+' : ''}${s.vcp.extPct}%) / <span style="color:#fca5a5">${s.vcp.stopLoss}</span>` : '—';
-    const c = s.chips || {};
-    let chipCell = '—';
-    if (mkt === 'TW') {
-      const tStr = c.trustStreak ? `投連${c.trustStreak}` : (c.trustNet != null ? `投${c.trustNet > 0 ? '+' : ''}${c.trustNet}` : '');
-      const fStr = c.foreignStreak ? `外連${c.foreignStreak}` : (c.foreignNet != null ? `外${c.foreignNet > 0 ? '+' : ''}${c.foreignNet}` : '');
-      const smStr = c.shortMarginRatio ? `券資${c.shortMarginRatio}%` : '';
-      chipCell = [tStr, fStr, smStr].filter(Boolean).join(' · ') || '—';
+    if (isUS) {
+      const c = s.chips || {};
+      const fs = getLatestFinSummary('US', s.code);
+      const yoy = fs?.yoy ?? c.revGrowthPct;
+      const yoyStr = yoy != null ? `<span class="${yoy >= 0 ? 'up' : 'down'}">${yoy >= 0 ? '+' : ''}${yoy}%</span>` : '—';
+      const epsStr = fs?.eps != null ? `$${fs.eps}` : (fs?.annEps != null ? `年$${fs.annEps}` : '—');
+      const gm = fs?.gm ?? c.grossMarginPct;
+      const roe = fs?.roe ?? c.roePct;
+      const peTxt = (c.pe || c.fwdPe) ? `${c.pe || '—'}/${c.fwdPe || '—'}` : '—';
+      const upTxt = c.upsidePct != null ? `<span class="${c.upsidePct >= 0 ? 'up' : 'down'}">${c.upsidePct >= 0 ? '+' : ''}${c.upsidePct}%</span>` : '';
+      return `<tr onclick="openDetail('US','${s.code}')">
+        <td>
+          <button class="star-btn ${isFav('US', s.code) ? 'on' : ''}" onclick="toggleFav('US','${s.code}',event)">★</button>
+          <b>${s.code}</b> <span style="color:var(--muted);font-size:12.5px;">${s.name}</span>
+        </td>
+        <td>${tags.join('') || '<span style="color:#475569">—</span>'}</td>
+        <td><b>${s.price}</b></td>
+        <td class="${chgCls}">${s.chgPct > 0 ? '+' : ''}${s.chgPct}%</td>
+        <td><span class="rs-badge ${rsCls}">${s.rs}</span></td>
+        <td class="${s.bias20 >= 0 ? 'up' : 'down'}">${s.bias20 >= 0 ? '+' : ''}${s.bias20}%</td>
+        <td style="font-size:12px;">${yoyStr} / <b>${epsStr}</b></td>
+        <td style="font-size:12px;color:#cbd5e1;">${gm != null ? gm + '%' : '—'} / ${roe != null ? roe + '%' : '—'}</td>
+        <td style="font-size:12px;color:#cbd5e1;">${peTxt} ${upTxt}</td>
+        <td style="color:var(--muted);">${s.turnover}</td>
+      </tr>`;
     } else {
-      const iStr = c.instPct != null ? `機${c.instPct}%` : '';
-      const shStr = c.shortPct != null ? `空${c.shortPct}%` : '';
-      const upStr = c.upsidePct != null ? `目${c.upsidePct >= 0 ? '+' : ''}${c.upsidePct}%` : '';
-      const peStr = c.fwdPe ? `PE ${c.fwdPe}` : (c.pe ? `PE ${c.pe}` : '');
-      chipCell = [iStr, shStr, upStr, peStr].filter(Boolean).join(' · ') || `吸籌${s.accumDays}日`;
+      const c = s.chips || {};
+      const pivText = v.pivot ? `${v.pivot} (${v.extPct >= 0 ? '+' : ''}${v.extPct}%) / <span style="color:#fca5a5">${v.stopLoss}</span>` : '—';
+      let chipCell = '—';
+      if (mkt === 'TW') {
+        const tStr = c.trustStreak ? `投連${c.trustStreak}` : (c.trustNet != null ? `投${c.trustNet > 0 ? '+' : ''}${c.trustNet}` : '');
+        const fStr = c.foreignStreak ? `外連${c.foreignStreak}` : (c.foreignNet != null ? `外${c.foreignNet > 0 ? '+' : ''}${c.foreignNet}` : '');
+        const smStr = c.shortMarginRatio ? `券資${c.shortMarginRatio}%` : '';
+        chipCell = [tStr, fStr, smStr].filter(Boolean).join(' · ') || '—';
+      } else {
+        const iStr = c.instPct != null ? `機${c.instPct}%` : '';
+        const upStr = c.upsidePct != null ? `目${c.upsidePct >= 0 ? '+' : ''}${c.upsidePct}%` : '';
+        chipCell = [iStr, upStr].filter(Boolean).join(' · ') || `吸籌${s.accumDays}日`;
+      }
+      return `<tr onclick="openDetail('${mkt}','${s.code}')">
+        <td>
+          <button class="star-btn ${isFav(mkt, s.code) ? 'on' : ''}" onclick="toggleFav('${mkt}','${s.code}',event)">★</button>
+          <b>${s.code}</b> <span style="color:var(--muted);font-size:12.5px;">${s.name}</span>
+        </td>
+        <td>${tags.join('') || '<span style="color:#475569">—</span>'}</td>
+        <td><b>${s.price}</b></td>
+        <td class="${chgCls}">${s.chgPct > 0 ? '+' : ''}${s.chgPct}%</td>
+        <td><span class="rs-badge ${rsCls}">${s.rs}</span></td>
+        <td>${s.volRatio}x</td>
+        <td class="${s.bias20 >= 0 ? 'up' : 'down'}">${s.bias20 >= 0 ? '+' : ''}${s.bias20}%</td>
+        <td style="font-size:12px;">${pivText}</td>
+        <td style="font-size:12px;color:#cbd5e1;">${chipCell}</td>
+        <td style="color:var(--muted);">${s.turnover}</td>
+      </tr>`;
     }
-
-    return `<tr onclick="openDetail('${mkt}','${s.code}')">
-      <td>
-        <button class="star-btn ${isFav(mkt, s.code) ? 'on' : ''}" onclick="toggleFav('${mkt}','${s.code}',event)">★</button>
-        <b>${s.code}</b> <span style="color:var(--muted);font-size:12.5px;">${s.name}</span>
-      </td>
-      <td>${tags.join('') || '<span style="color:#475569">—</span>'}</td>
-      <td><b>${s.price}</b></td>
-      <td class="${chgCls}">${s.chgPct > 0 ? '+' : ''}${s.chgPct}%</td>
-      <td><span class="rs-badge ${rsCls}">${s.rs}</span></td>
-      <td>${s.volRatio}x</td>
-      <td class="${s.bias20 >= 0 ? 'up' : 'down'}">${s.bias20 >= 0 ? '+' : ''}${s.bias20}%</td>
-      <td style="font-size:12px;">${pivText}</td>
-      <td style="font-size:12px;color:#cbd5e1;">${chipCell}</td>
-      <td style="color:var(--muted);">${s.turnover}</td>
-    </tr>`;
   }).join('');
 
   if (totalPages > 1) {
     pagerEl.innerHTML = `
       <button ${STATE.page <= 1 ? 'disabled' : ''} onclick="goPage(1)">⏮ 首頁</button>
       <button ${STATE.page <= 1 ? 'disabled' : ''} onclick="goPage(${STATE.page - 1})">◀ 上一頁</button>
-      <span style="color:var(--muted);font-size:13px;">第 <b>${STATE.page}</b> / ${totalPages} 頁（共 ${total} 檔）</span>
+      <span style="color:var(--muted);font-size:12.5px;">第 <b>${STATE.page}</b> / ${totalPages} 頁（共 ${total} 檔）</span>
       <button ${STATE.page >= totalPages ? 'disabled' : ''} onclick="goPage(${STATE.page + 1})">下一頁 ▶</button>
       <button ${STATE.page >= totalPages ? 'disabled' : ''} onclick="goPage(${totalPages})">末頁 ⏭</button>`;
   } else {
@@ -784,6 +905,62 @@ function goPage(p) {
   STATE.page = p;
   renderTable();
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* 第 5 分頁：跨市場自選與資料庫／SEPA 規則總覽 */
+function renderMoreTab() {
+  const area = document.getElementById('moreViewArea');
+  const pool = [...getStocks('TW'), ...getStocks('US')];
+  const favItems = pool.filter(s => isFav(s._mkt, s.code));
+
+  const twCnt = STATE.data.TW?.count || 0;
+  const usCnt = STATE.data.US?.count || 0;
+  const twFinCnt = Object.keys(STATE.fin.TW || {}).length;
+  const usFinCnt = Object.keys(STATE.fin.US || {}).length;
+
+  area.innerHTML = `
+    <div class="info-card">
+      <h3>⭐ 跨市場自選清單（${favItems.length} 檔 — 點擊直看 K 線與財報）</h3>
+      ${favItems.length ? `<div class="table-wrap"><table>
+        <thead><tr><th>代碼 / 名稱</th><th>市場</th><th>最新價</th><th>漲跌%</th><th>RS</th><th>距20MA</th><th>SEPA 狀態</th></tr></thead>
+        <tbody>
+          ${favItems.map(s => {
+            const cls = s.chgPct > 0 ? 'up' : (s.chgPct < 0 ? 'down' : 'flat');
+            const st = s.vcp?.status === 'breakout' ? '<span class="tag tag-brk">🏆SEPA突破</span>'
+              : (s.vcp?.status === 'watch' ? '<span class="tag tag-wch">🎯蓄勢</span>' : '—');
+            return `<tr onclick="openDetail('${s._mkt}','${s.code}')">
+              <td><button class="star-btn on" onclick="toggleFav('${s._mkt}','${s.code}',event)">★</button><b>${s.code}</b> <span style="color:var(--muted)">${s.name}</span></td>
+              <td><span class="tag tag-etf">${s._mkt}</span></td>
+              <td><b>${s._mkt === 'US' ? '$' : ''}${s.price}</b></td>
+              <td class="${cls}">${s.chgPct > 0 ? '+' : ''}${s.chgPct}%</td>
+              <td>${s.rs}</td>
+              <td class="${s.bias20 >= 0 ? 'up' : 'down'}">${s.bias20 >= 0 ? '+' : ''}${s.bias20}%</td>
+              <td>${st}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table></div>` : `<div class="empty-msg">尚未加入自選股，點各分頁左側 ★ 即可收藏</div>`}
+    </div>
+
+    <div class="info-card">
+      <h3>📡 資料庫狀態（TW-Alpha v8.1）</h3>
+      <div class="kpi-grid" style="margin-bottom:0;">
+        <div class="kpi-card"><div class="kpi-lbl">台股盤後 (tw_all_data)</div><div class="kpi-val">${twCnt} 檔</div><div style="font-size:11px;color:var(--muted)">${STATE.data.TW?.updatedAt || '未載入'}</div></div>
+        <div class="kpi-card"><div class="kpi-lbl">美股盤後 (us_data)</div><div class="kpi-val">${usCnt} 檔</div><div style="font-size:11px;color:var(--muted)">${STATE.data.US?.updatedAt || '未載入'}</div></div>
+        <div class="kpi-card"><div class="kpi-lbl">台股 5 年財報</div><div class="kpi-val">${twFinCnt} 檔</div><div style="font-size:11px;color:var(--muted)">tw_fin_data.json</div></div>
+        <div class="kpi-card"><div class="kpi-lbl">美股 5 年財報</div><div class="kpi-val">${usFinCnt} 檔</div><div style="font-size:11px;color:var(--muted)">us_fin_data.json</div></div>
+      </div>
+    </div>
+
+    <div class="info-card">
+      <h3>🏆 SEPA v3.0 精選紀律速查（3 年實測 +184.68% / PF 1.89）</h3>
+      <ul style="margin:6px 0 0;padding-left:18px;color:#cbd5e1;font-size:13px;line-height:1.7;">
+        <li><b>大盤多空開關</b>：加權指數 / S&P 500 站上 <b>20MA</b> 才進場；跌破 20MA 暫停追突破。</li>
+        <li><b>SEPA v3.0 嚴選濾網</b>：Stage 2 多頭 ＋ 跨市場 <b>RS ≥ 80</b> ＋ 突破量比 <b>≥ 2.0x</b> ＋ 前 4 日右側量縮 <b>≤ 0.95x</b> ＋ 紅 K 收前 40% ＋ 距樞紐 <b>≤ 8%</b>。</li>
+        <li><b>實戰出場規則</b>：不設固定 +20% 停利天花板，採 <b>-7% 硬停損 ＋ 收盤跌破 20MA 移動停利</b> 抱住大波段。</li>
+      </ul>
+    </div>
+  `;
 }
 
 /* 跨市場放大搜尋欄 */
@@ -798,13 +975,13 @@ function bindSearch() {
       s.code.toLowerCase().includes(q) || (s.name || '').toLowerCase().includes(q)
     ).slice(0, 16);
     if (!hits.length) {
-      drop.innerHTML = `<div style="padding:14px;color:var(--muted);text-align:center;">找不到符合「${q}」的台美股</div>`;
+      drop.innerHTML = `<div style="padding:14px;color:var(--muted);text-align:center;">找不到符合「${q}」的標的</div>`;
     } else {
       drop.innerHTML = hits.map(s => {
         const cls = s.chgPct > 0 ? 'up' : (s.chgPct < 0 ? 'down' : 'flat');
         return `<div class="search-item" onclick="selectSearch('${s._mkt}','${s.code}')">
           <div><span class="tag tag-etf">${s._mkt === 'TW' ? '🇹🇼 台股' : '🇺🇸 美股'}</span><b>${s.code}</b> <span style="color:var(--muted)">${s.name}</span></div>
-          <div><b>${s.price}</b> <span class="${cls}">${s.chgPct > 0 ? '+' : ''}${s.chgPct}%</span></div>
+          <div><b>${s._mkt === 'US' ? '$' : ''}${s.price}</b> <span class="${cls}">${s.chgPct > 0 ? '+' : ''}${s.chgPct}%</span></div>
         </div>`;
       }).join('');
     }
@@ -818,7 +995,6 @@ function bindSearch() {
 function selectSearch(mkt, code) {
   document.getElementById('searchDrop').style.display = 'none';
   document.getElementById('searchInput').value = '';
-  if (STATE.market !== mkt) switchMarket(mkt);
   openDetail(mkt, code);
 }
 
@@ -831,8 +1007,8 @@ function openDetail(mkt, code) {
 
   document.getElementById('mTitle').textContent = `${s.code} ${s.name}`;
   document.getElementById('mMarketBadge').textContent = mkt === 'TW'
-    ? `🇹🇼 ${s.market}`
-    : `🇺🇸 ${s.market}${s.chips?.sector ? ' · ' + s.chips.sector : ''}${s.chips?.mktCapB ? ' · $' + s.chips.mktCapB + 'B' : ''}`;
+    ? `🇹🇼 ${s.market}${s.in0050 ? ' · 0050成分股' : ''}`
+    : `🇺🇸 ${s.market}${s.chips?.sector ? ' · ' + s.chips.sector : ''}${s.chips?.mktCapB ? ' · 市值$' + s.chips.mktCapB + 'B' : ''}`;
   document.getElementById('mStarBtn').className = 'star-btn ' + (isFav(mkt, code) ? 'on' : '');
 
   const chgSign = s.chgPct > 0 ? '+' : '';
@@ -843,17 +1019,18 @@ function openDetail(mkt, code) {
     (s.warnings?.length ? ` ｜ <span style="color:#fca5a5;">⚠️ ${s.warnings.join('、')}</span>` : '');
 
   const v = s.vcp || {};
-  const stVcp = getVcpStatus(s);
-  const vcpLabel = stVcp === 'breakout' ? '🏆 SEPA 突破' : (stVcp === 'watch' ? '🎯 SEPA 蓄勢' : (v.stage2 ? 'Stage 2 多頭' : '非 VCP'));
+  const vcpLabel = v.status === 'breakout' ? '🏆 SEPA v3.0 突破'
+    : (v.status === 'watch' ? '🎯 SEPA v3.0 蓄勢'
+      : (v.v2 === 'breakout' ? '⚡ VCP v2.0 突破' : (v.stage2 ? '📈 Stage 2 多頭' : '非 VCP')));
   const kpis = [
-    ['VCP/SEPA 狀態', vcpLabel],
+    ['SEPA / VCP 狀態', vcpLabel],
     ['RS 相對強度', `${s.rs} / 99`],
     ['量比 / 4日量縮', `${s.volRatio}x / ${v.dryUpRatio ?? '—'}x`],
     ['樞紐價 / 距樞紐', v.pivot ? `${v.pivot} (${v.extPct >= 0 ? '+' : ''}${v.extPct}%)` : '—'],
     ['硬停損 (-7%)', v.stopLoss ? `<span style="color:#fca5a5">${v.stopLoss}</span>` : (s.price ? (s.price * 0.93).toFixed(2) : '—')],
     ['20MA 移動停利', s.ma20 ? `${s.ma20} (${s.bias20 >= 0 ? '+' : ''}${s.bias20}%)` : '—'],
     ['收縮序列', v.contractions?.length ? v.contractions.join('→') : '—'],
-    ['沿 5 日線天數', `${s.ma5Streak} 天 (乖離 ${s.bias5 >= 0 ? '+' : ''}${s.bias5}%)`],
+    ['沿 5 日線天數', `${s.ma5Streak} 天 (${s.bias5 >= 0 ? '+' : ''}${s.bias5}%)`],
   ];
   document.getElementById('mKpis').innerHTML = kpis.map(([l, val]) =>
     `<div class="kpi-card"><div class="kpi-lbl">${l}</div><div class="kpi-val">${val}</div></div>`
@@ -862,7 +1039,7 @@ function openDetail(mkt, code) {
   const c = s.chips || {};
   document.getElementById('mChipsTitle').textContent = mkt === 'TW'
     ? '🏦 台股籌碼面（三大法人買賣超 / 連買天數 / 融資融券與券資比）'
-    : '🏦 美股籌碼與基本面估值（機構持股 / 放空比例 / 目標價 / PE / ROE / 三率）';
+    : '🏦 美股籌碼與估值摘要（機構持股 / 放空比例 / 目標價 / PE / ROE）';
   const chipCards = mkt === 'TW' ? [
     ['外資今日買賣超', c.foreignNet != null ? `${c.foreignNet > 0 ? '+' : ''}${c.foreignNet} 張` : '—'],
     ['外資連買天數', c.foreignStreak != null ? `${c.foreignStreak} 天` : '—'],
@@ -870,7 +1047,7 @@ function openDetail(mkt, code) {
     ['投信連買天數', c.trustStreak != null ? `${c.trustStreak} 天` : '—'],
     ['自營商買賣超', c.dealerNet != null ? `${c.dealerNet > 0 ? '+' : ''}${c.dealerNet} 張` : '—'],
     ['融資 / 融券餘額', c.marginBal != null ? `${c.marginBal} / ${c.shortBal}` : '—'],
-    ['券資比 (軋空指標)', c.shortMarginRatio != null ? `${c.shortMarginRatio}%` : '—'],
+    ['券資比', c.shortMarginRatio != null ? `${c.shortMarginRatio}%` : '—'],
     ['5日紅K量能吸籌', `${s.accumDays} / 5 天`],
   ] : [
     ['機構持股比例', c.instPct != null ? `${c.instPct}%` : '—'],
@@ -885,6 +1062,13 @@ function openDetail(mkt, code) {
   document.getElementById('mChipsGrid').innerHTML = chipCards.map(([l, val]) =>
     `<div class="kpi-card"><div class="kpi-lbl">${l}</div><div class="kpi-val">${val}</div></div>`
   ).join('');
+
+  document.getElementById('mCumRevHeader').textContent = mkt === 'US'
+    ? '📊 美股近 5 年累積營收對比線（Q1 → Q4，含今年全年虛線推估）'
+    : '📊 台股近 5 年累積營收對比線（含今年全年虛線推估）';
+  document.getElementById('mFinHeader').textContent = mkt === 'US'
+    ? '📑 美股近 5 年財報視覺化圖表與完整明細（營收／EPS／三率／ROE）'
+    : '📑 台股近 5 年財報視覺化圖表與完整明細';
 
   document.getElementById('modalBg').classList.add('open');
   requestAnimationFrame(() => {
@@ -901,8 +1085,7 @@ function toggleModalFav() {
 function setSubInd(ind) {
   STATE.subInd = ind;
   ['pure', 'vol', 'macd', 'kdj'].forEach(k => {
-    const id = 'sub' + k[0].toUpperCase() + k.slice(1);
-    document.getElementById(id).classList.toggle('active', k === ind);
+    document.getElementById('sub' + k[0].toUpperCase() + k.slice(1)).classList.toggle('active', k === ind);
   });
   if (STATE.activeItem) drawKlineChart(STATE.activeItem);
 }
@@ -913,9 +1096,7 @@ function setFinTab(t) {
   if (STATE.activeItem) renderFinancialSection(STATE.activeItem);
 }
 
-/* ============================================================
-   互動技術線圖：支援 純均線(大圖) / 成交量 / MACD / KDJ
-   ============================================================ */
+/* 互動 K 線圖（純均線 / 成交量 / MACD / KDJ） */
 function calcSMA(arr, p) {
   const out = new Array(arr.length).fill(null);
   let s = 0;
@@ -1105,9 +1286,7 @@ function drawKlineChart(s, hoverIdx = -1) {
   canvas.ontouchmove = onMove;
 }
 
-/* ============================================================
-   5 年累積營收疊圖（含今年全年虛線推估）+ 5 年財報雙視覺化圖表
-   ============================================================ */
+/* 5 年累積營收（含今年虛線推估）+ 5 年財報雙視覺化圖表 */
 function renderFinancialSection(s) {
   const finMap = STATE.fin[s._mkt] || {};
   const fin = finMap[s.code];
@@ -1116,7 +1295,6 @@ function renderFinancialSection(s) {
   const scale = isUS ? 0.1 : 1.0;
 
   const tblWrap = document.getElementById('finTableWrap');
-  const cumCanvas = document.getElementById('cumRevCanvas');
   const legEl = document.getElementById('cumRevLegend');
 
   if (!fin) {
@@ -1126,7 +1304,7 @@ function renderFinancialSection(s) {
       const c = document.getElementById(id);
       if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height);
     });
-    tblWrap.innerHTML = `<div class="empty-msg">尚無此標的之 5 年財報資料（ETF 無財報，或請先於 Actions 執行 <code>mode: all</code> / <code>fin</code> 建檔）</div>`;
+    tblWrap.innerHTML = `<div class="empty-msg">尚無此標的之 5 年財報資料（ETF 無財報，或請先於 Actions 執行 <code>mode: all</code> / <code>us_fin</code> 建立 <code>${isUS ? 'us_fin_data.json' : 'tw_fin_data.json'}</code>）</div>`;
     return;
   }
 
@@ -1136,7 +1314,7 @@ function renderFinancialSection(s) {
   drawCumRevChart(fin.cumRev || {}, scale, isMonthly);
 
   const rows = STATE.finTab === 'annual' ? (fin.annual || []) : (fin.quarterly || []);
-  document.getElementById('finRevEpsTitle').textContent = `營收 (${revUnit}，柱狀) ＋ EPS (折線)`;
+  document.getElementById('finRevEpsTitle').textContent = `營收 (${revUnit}，柱狀) ＋ EPS (${isUS ? 'USD' : 'TWD'}，折線)`;
   drawFinRevEpsChart([...rows].reverse(), scale);
   drawFinMarginChart([...rows].reverse());
 
@@ -1186,17 +1364,14 @@ function drawCumRevChart(cumRev, scale, isMonthly) {
   }
 
   const totalSlots = isMonthly ? 12 : 4;
-  // 計算最新年度的「今年全年虛線推估」
   const latestYr = yrs[yrs.length - 1];
   const latestArr = cumRev[latestYr] || [];
   let lastIdx = -1;
   for (let i = 0; i < latestArr.length; i++) { if (latestArr[i] != null) lastIdx = i; }
 
-  let projPts = null;
-  let projFullVal = null;
+  let projPts = null, projFullVal = null;
   if (lastIdx >= 0 && lastIdx < totalSlots - 1) {
     const curVal = latestArr[lastIdx] * scale;
-    // 若有去年同期且去年全年有值，依去年進度比例推估；否則依線性均速推估
     const prevYr = yrs.length >= 2 ? yrs[yrs.length - 2] : null;
     const prevArr = prevYr ? cumRev[prevYr] : null;
     let ratio = null;
@@ -1205,12 +1380,7 @@ function drawCumRevChart(cumRev, scale, isMonthly) {
     }
     projPts = [];
     for (let i = lastIdx; i < totalSlots; i++) {
-      let est;
-      if (ratio != null && prevArr[i] != null) {
-        est = prevArr[i] * scale * ratio;
-      } else {
-        est = curVal * ((i + 1) / (lastIdx + 1));
-      }
+      const est = (ratio != null && prevArr[i] != null) ? (prevArr[i] * scale * ratio) : (curVal * ((i + 1) / (lastIdx + 1)));
       projPts.push([i, est]);
     }
     projFullVal = projPts[projPts.length - 1][1];
@@ -1264,12 +1434,8 @@ function drawCumRevChart(cumRev, scale, isMonthly) {
     leg.push(`<span><i class="legend-dot" style="background:${col}"></i>${yr}${isLatest ? ' (最新)' : ''}</span>`);
   });
 
-  // 繪製今年剩餘期間的「虛線推估」
   if (projPts && projPts.length >= 2) {
-    ctx.save();
-    ctx.setLineDash([5, 4]);
-    ctx.strokeStyle = '#fca5a5';
-    ctx.lineWidth = 2.2;
+    ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 2.2;
     ctx.beginPath();
     projPts.forEach(([qi, val], k) => {
       const x = xPos(qi), y = yPos(val);
@@ -1277,8 +1443,7 @@ function drawCumRevChart(cumRev, scale, isMonthly) {
     });
     ctx.stroke();
     const [endQi, endV] = projPts[projPts.length - 1];
-    ctx.fillStyle = '#fca5a5';
-    ctx.font = 'bold 10.5px sans-serif';
+    ctx.fillStyle = '#fca5a5'; ctx.font = 'bold 10.5px sans-serif';
     ctx.fillText(`推估 ${endV.toFixed(1)}`, xPos(endQi) - 48, Math.max(14, yPos(endV) - 6));
     ctx.restore();
     leg.push(`<span><i class="legend-dot" style="background:#fca5a5;border:1px dashed #fff"></i>${latestYr} 全年虛線推估 (${projFullVal.toFixed(1)})</span>`);
@@ -1286,7 +1451,6 @@ function drawCumRevChart(cumRev, scale, isMonthly) {
   document.getElementById('cumRevLegend').innerHTML = leg.join('');
 }
 
-/* 財報圖表 1：營收柱狀 + EPS 折線雙軸圖 */
 function drawFinRevEpsChart(rows, scale) {
   const canvas = document.getElementById('finRevEpsCanvas');
   const dpr = window.devicePixelRatio || 1;
@@ -1296,8 +1460,8 @@ function drawFinRevEpsChart(rows, scale) {
   const ctx = canvas.getContext('2d');
   ctx.scale(dpr, dpr);
   ctx.clearRect(0, 0, W, H);
-
   if (!rows.length) return;
+
   const padL = 44, padR = 38, padT = 18, padB = 26;
   const pW = W - padL - padR, pH = H - padT - padB;
   const revs = rows.map(r => r.rev != null ? r.rev * scale : 0);
@@ -1318,44 +1482,34 @@ function drawFinRevEpsChart(rows, scale) {
     const rv = maxRev * (1 - g / 3);
     ctx.fillText(rv.toFixed(rv >= 100 ? 0 : 1), 3, yy + 3);
     const ev = maxEps - epsSpan * (g / 3);
-    ctx.fillStyle = '#fbbf24';
-    ctx.fillText(ev.toFixed(1), W - padR + 4, yy + 3);
+    ctx.fillStyle = '#fbbf24'; ctx.fillText(ev.toFixed(1), W - padR + 4, yy + 3);
     ctx.fillStyle = '#64748b';
   }
 
-  // Bars (Revenue)
   rows.forEach((r, i) => {
     const x = padL + i * step + step / 2;
     const bh = (revs[i] / maxRev) * pH;
     ctx.fillStyle = 'rgba(56, 189, 248, 0.52)';
     ctx.fillRect(x - barW / 2, padT + pH - bh, barW, bh);
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '10px sans-serif';
-    if (rows.length <= 6 || i % 2 === 0 || i === rows.length - 1) {
-      ctx.fillText(r.period, x - 14, H - 7);
-    }
+    ctx.fillStyle = '#94a3b8'; ctx.font = '10px sans-serif';
+    if (rows.length <= 6 || i % 2 === 0 || i === rows.length - 1) ctx.fillText(r.period, x - 14, H - 7);
   });
 
-  // Line (EPS)
   ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.2; ctx.beginPath();
   let started = false;
   rows.forEach((r, i) => {
     if (r.eps == null) return;
-    const x = padL + i * step + step / 2;
-    const y = padT + (maxEps - r.eps) / epsSpan * pH;
+    const x = padL + i * step + step / 2, y = padT + (maxEps - r.eps) / epsSpan * pH;
     if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
   });
   ctx.stroke();
   rows.forEach((r, i) => {
     if (r.eps == null) return;
-    const x = padL + i * step + step / 2;
-    const y = padT + (maxEps - r.eps) / epsSpan * pH;
-    ctx.fillStyle = '#fbbf24';
-    ctx.beginPath(); ctx.arc(x, y, 3.2, 0, Math.PI * 2); ctx.fill();
+    const x = padL + i * step + step / 2, y = padT + (maxEps - r.eps) / epsSpan * pH;
+    ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(x, y, 3.2, 0, Math.PI * 2); ctx.fill();
   });
 }
 
-/* 財報圖表 2：三率走勢圖（毛利率 / 營益率 / 淨利率） */
 function drawFinMarginChart(rows) {
   const canvas = document.getElementById('finMarginCanvas');
   const dpr = window.devicePixelRatio || 1;
@@ -1365,8 +1519,8 @@ function drawFinMarginChart(rows) {
   const ctx = canvas.getContext('2d');
   ctx.scale(dpr, dpr);
   ctx.clearRect(0, 0, W, H);
-
   if (!rows.length) return;
+
   const allM = [];
   rows.forEach(r => { [r.gm, r.om, r.nm].forEach(v => { if (v != null) allM.push(v); }); });
   if (!allM.length) {
@@ -1392,9 +1546,7 @@ function drawFinMarginChart(rows) {
     ctx.fillText(val.toFixed(0) + '%', 3, yy + 3);
   }
   rows.forEach((r, i) => {
-    if (rows.length <= 6 || i % 2 === 0 || i === rows.length - 1) {
-      ctx.fillText(r.period, xPos(i) - 14, H - 7);
-    }
+    if (rows.length <= 6 || i % 2 === 0 || i === rows.length - 1) ctx.fillText(r.period, xPos(i) - 14, H - 7);
   });
 
   [['gm', '#38bdf8'], ['om', '#fbbf24'], ['nm', '#ef4444']].forEach(([key, col]) => {
@@ -1408,8 +1560,7 @@ function drawFinMarginChart(rows) {
     ctx.stroke();
     rows.forEach((r, i) => {
       if (r[key] == null) return;
-      ctx.fillStyle = col;
-      ctx.beginPath(); ctx.arc(xPos(i), yPos(r[key]), 2.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(xPos(i), yPos(r[key]), 2.8, 0, Math.PI * 2); ctx.fill();
     });
   });
 }
