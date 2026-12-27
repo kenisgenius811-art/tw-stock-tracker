@@ -1,17 +1,17 @@
-name: Daily TW & US Stock Data Update (TW-Alpha v8.6)
+name: Daily TW & US Stock Data Update (TW-Alpha v8.7)
 
 on:
   schedule:
     # 台灣時間 週一至週五 15:10 (UTC 07:10) 更新台股盤後
     - cron: '10 7 * * 1-5'
-    # 台灣時間 週二至週六 06:30 (UTC 22:30 前一日) 更新美股盤後
+    # 台灣時間 週二至週六 06:30 (UTC 22:30 前一日) 更新美股盤後＋原油期貨＋加密貨幣快照
     - cron: '30 22 * * 1-5'
     # 台灣時間 每天 20:00 (UTC 12:00) 增量輪巡更新台美股 20 季財報（含 7 天冷卻跳過）
     - cron: '0 12 * * *'
   workflow_dispatch:
     inputs:
       mode:
-        description: '更新模式：all(台美+財報) / fin(只更新台美財報) / tw(台股) / us(美股) / tw_fin / us_fin'
+        description: '更新模式：all(全部) / fin(財報) / tw(台股) / us(美股+石油+幣) / crypto(加密保底) / tw_fin / us_fin'
         required: false
         default: 'all'
         type: choice
@@ -20,6 +20,7 @@ on:
           - fin
           - tw
           - us
+          - crypto
           - tw_fin
           - us_fin
 
@@ -41,7 +42,7 @@ jobs:
       - name: Install dependencies (requests + curl_cffi + yfinance)
         run: pip install requests curl_cffi yfinance
 
-      - name: Fetch TW & US Data + Industry Sectors + 20Q Financials (v8.6)
+      - name: Fetch TW & US + Oil + Crypto + 20Q Financials (v8.7)
         env:
           FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
         run: |
@@ -66,8 +67,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in tw_all_data.json us_data.json tw_fin_data.json us_fin_data.json; do
+          for f in tw_all_data.json us_data.json tw_fin_data.json us_fin_data.json crypto_data.json; do
             [ -f "$f" ] && git add "$f"
           done
-          git diff --staged --quiet || git commit -m "chore: update TW/US data v8.6 (${{ inputs.mode || github.event.schedule }})"
+          git diff --staged --quiet || git commit -m "chore: update TW/US/Oil/Crypto data v8.7 (${{ inputs.mode || github.event.schedule }})"
           git push
