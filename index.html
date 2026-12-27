@@ -451,7 +451,7 @@
   <div class="modal-bg" id="settingsModal" onclick="if(event.target===this) closeSettings()">
     <div class="settings-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <b style="font-size:16px;">⚙️ TW-Alpha v8.3 系統狀態</b>
+        <b style="font-size:16px;">⚙️ TW-Alpha v8.4 系統狀態</b>
         <button class="ms-close" onclick="closeSettings()">×</button>
       </div>
       <div id="settingsBody"></div>
@@ -592,27 +592,73 @@ function getLatestFin(mkt, code) {
   };
 }
 
-async function fetchJsonSafe(path) {
-  try {
-    const r = await fetch(`${path}?t=${Date.now()}`);
-    if (!r.ok) return null;
-    return await r.json();
-  } catch (e) { return null; }
+const RAW_BASE = 'https://raw.githubusercontent.com/kenisgenius811-art/tw-stock-tracker/main/';
+const LOAD_DIAG = { tw: '載入中', us: '載入中', twFin: '背景載入中', usFin: '背景載入中' };
+
+async function fetchJsonWithFallback(filename, diagKey) {
+  const ts = Date.now();
+  const candidates = [
+    { label: 'Pages', url: `./${filename}?t=${ts}` },
+    { label: 'GitHubRaw', url: `${RAW_BASE}${filename}?t=${ts}` },
+  ];
+  let lastErr = '';
+  for (const c of candidates) {
+    try {
+      const r = await fetch(c.url, { cache: 'no-store' });
+      if (!r.ok) {
+        lastErr = `${c.label} HTTP ${r.status}`;
+        continue;
+      }
+      const txt = await r.text();
+      if (!txt || txt.trim().length < 2) {
+        lastErr = `${c.label} 空檔`;
+        continue;
+      }
+      const parsed = JSON.parse(txt);
+      const cnt = parsed?.count ?? Object.keys(parsed?.stocks || parsed?.financials || parsed || {}).length;
+      if (cnt === 0 && c.label === 'Pages') {
+        lastErr = `Pages 回傳 0 筆`;
+        continue;
+      }
+      LOAD_DIAG[diagKey] = `✅ ${c.label} (${cnt} 筆)`;
+      return parsed;
+    } catch (e) {
+      lastErr = `${c.label}: ${e?.message || '讀取失敗'}`;
+    }
+  }
+  LOAD_DIAG[diagKey] = `❌ ${lastErr || '失敗'}`;
+  return null;
 }
 
 async function reloadAllData(silent = false) {
-  const [tw, us, twFin, usFin] = await Promise.all([
-    fetchJsonSafe('tw_all_data.json'),
-    fetchJsonSafe('us_data.json'),
-    fetchJsonSafe('tw_fin_data.json'),
-    fetchJsonSafe('us_fin_data.json'),
+  LOAD_DIAG.tw = '載入中...';
+  LOAD_DIAG.us = '載入中...';
+  LOAD_DIAG.twFin = '排隊載入...';
+  LOAD_DIAG.usFin = '排隊載入...';
+
+  // 第 1 階段：優先抓取台美股盤後清單，抓到立刻顯示畫面（不被大體積財報檔拖慢）
+  const [tw, us] = await Promise.all([
+    fetchJsonWithFallback('tw_all_data.json', 'tw'),
+    fetchJsonWithFallback('us_data.json', 'us'),
   ]);
   STATE.data.TW = tw;
   STATE.data.US = us;
+  renderCurrentView();
+  if (!silent) {
+    showToast((tw || us) ? '已載入最新台美股盤後資料' : '盤後資料載入失敗，請點右上角 ⚙️ 查看原因');
+  }
+
+  // 第 2 階段：背景載入台美股 5 年季報（載完自動更新狀態列與目前畫面）
+  const [twFin, usFin] = await Promise.all([
+    fetchJsonWithFallback('tw_fin_data.json', 'twFin'),
+    fetchJsonWithFallback('us_fin_data.json', 'usFin'),
+  ]);
   STATE.fin.TW = twFin ? (twFin.financials || twFin) : {};
   STATE.fin.US = usFin ? (usFin.financials || usFin) : {};
-  renderCurrentView();
-  if (!silent) showToast('已重新載入最新台美股與財報資料');
+  renderHeaderStatus();
+  if (STATE.detailItem && (STATE.detailTab === 'quarter' || STATE.detailTab === 'revenue')) {
+    renderDetailTabBody();
+  }
 }
 
 function switchNav(tab) {
@@ -878,7 +924,20 @@ function renderListAndBreadth() {
   const box = document.getElementById('mainContent');
 
   if (!rows.length) {
-    box.innerHTML = `<div class="empty-box">目前篩選條件下無符合股票<br><span style="font-size:12px;">可切換上方「🎯 篩選條件」下拉選單檢視其他條件</span></div>`;
+    const needMkt = STATE.nav === 'us' ? 'us' : 'tw';
+    const hasData = STATE.nav === 'us' ? Boolean(STATE.data.US?.stocks && Object.keys(STATE.data.US.stocks).length)
+      : Boolean(STATE.data.TW?.stocks && Object.keys(STATE.data.TW.stocks).length);
+    if (!hasData && STATE.nav !== 'assets') {
+      box.innerHTML = `<div class="empty-box">
+        <div style="font-size:15px;font-weight:800;color:#fca5a5;margin-bottom:6px;">資料尚未載入完成或讀取異常</div>
+        <div style="font-size:12.5px;color:#cbd5e1;margin-bottom:10px;">
+          台股：${LOAD_DIAG.tw}<br>美股：${LOAD_DIAG.us}
+        </div>
+        <button class="btn-refresh" onclick="reloadAllData()">↻ 重新讀取資料</button>
+      </div>`;
+    } else {
+      box.innerHTML = `<div class="empty-box">目前篩選條件下無符合股票<br><span style="font-size:12px;">可切換上方「🎯 篩選條件」下拉選單檢視其他條件</span></div>`;
+    }
     return;
   }
 
@@ -1470,10 +1529,10 @@ function openSettings() {
   const twFinCnt = Object.keys(STATE.fin.TW || {}).length, usFinCnt = Object.keys(STATE.fin.US || {}).length;
   document.getElementById('settingsBody').innerHTML = `
     <div class="kpi-grid" style="grid-template-columns:1fr 1fr;">
-      <div class="kpi-box"><div class="kpi-lbl">台股盤後檔數</div><div class="kpi-val">${twCnt} 檔</div><div style="font-size:11px;color:var(--muted)">${STATE.data.TW?.updatedAt || '未載入'}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">美股盤後檔數</div><div class="kpi-val">${usCnt} 檔</div><div style="font-size:11px;color:var(--muted)">${STATE.data.US?.updatedAt || '未載入'}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">台股 5 年季報</div><div class="kpi-val">${twFinCnt} 檔</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">美股 5 年季報 (SEC)</div><div class="kpi-val" style="color:${usFinCnt > 0 ? '#4ade80' : '#fca5a5'}">${usFinCnt} 檔</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">台股盤後檔數</div><div class="kpi-val">${twCnt} 檔</div><div style="font-size:10.5px;color:var(--muted)">${LOAD_DIAG.tw}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">美股盤後檔數</div><div class="kpi-val">${usCnt} 檔</div><div style="font-size:10.5px;color:var(--muted)">${LOAD_DIAG.us}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">台股 5 年季報</div><div class="kpi-val">${twFinCnt} 檔</div><div style="font-size:10.5px;color:var(--muted)">${LOAD_DIAG.twFin}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">美股 5 年季報 (SEC)</div><div class="kpi-val" style="color:${usFinCnt > 0 ? '#4ade80' : '#fca5a5'}">${usFinCnt} 檔</div><div style="font-size:10.5px;color:var(--muted)">${LOAD_DIAG.usFin}</div></div>
     </div>
     <div style="font-size:12.5px;color:#cbd5e1;line-height:1.65;background:#0a101d;padding:12px;border-radius:10px;border:1px solid #1b2942;">
       <b>🏆 SEPA v3.0 精選條件（下拉選單內建）：</b><br>

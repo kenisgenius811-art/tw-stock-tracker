@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-TW-Alpha v8.3 台美股終端資料引擎 (fetch_daily_data.py)
+TW-Alpha v8.4 台美股終端資料引擎 (fetch_daily_data.py)
 
-v8.3 重大升級：
-  1. 解決 GitHub Actions 美股財報抓取失敗問題（雙引擎架構）：
-     - 主引擎：美國證管會官方 SEC EDGAR XBRL API (data.sec.gov/api/xbrl/companyfacts/)
-       免金鑰、免 Crumb、雲端 IP 永不封鎖，完整取得近 5 年（20 季）營收、毛利率、營益率、淨利率、EPS、ROE
-       並自動由 10-K 年報減去 Q1~Q3（或 9M 累積）精準推算 Q4 單季數據！
-     - 備援引擎：Yahoo Finance（自動優先使用 curl_cffi 瀏覽器 TLS 指紋，補齊 TSM/ASML/ARM 等外國 ADR 及台股財報）。
-  2. 新增「當日股價走勢 (intra)」迷你圖資料：
-     - 台股與美股同步抓取最新交易日 15 分鐘走勢點位（含昨收價基準），壓縮為 ~20 個點位供卡片內直接繪製當日股價走勢圖。
-  3. 保留完整三代 VCP / SEPA v3.0 標記、大盤 20MA 多空燈號、台股三大法人／融資融券與美股機構／放空／估值數據。
+v8.4 關鍵修復與強化：
+  1. 修復多執行緒共用 curl_cffi Session 問題：改用 threading.local()，每條執行緒各自獨立 Session，徹底避免並發抓取失敗。
+  2. 嚴格 JSON 安全檢查：內建 sanitize_json() 過濾任何 NaN/Infinity 並強制 json.dumps(..., allow_nan=False)，保證瀏覽器 100% 可解析。
+  3. 保護既有資料庫：若單次抓取異常（例如成功檔數 < 30），絕不覆蓋原本有效的 JSON 檔。
+  4. 美股 20 季財報雙引擎：美國證管會官方 SEC EDGAR XBRL API 為主（免 Crumb、不封鎖、自動推算 Q4），Yahoo curl_cffi 備援外國 ADR。
+  5. 瘦身與加速：精簡冗餘欄位（移除前端不用的 revRaw），當日 15m 走勢鎖定 0050/ETF/主力熱門股抓取（其餘以 OHLC 合成），大幅降低 4G 載入體積並縮短執行時間。
+  6. 自動輸出摘要至 GitHub Actions Summary（$GITHUB_STEP_SUMMARY），一眼確認四個 JSON 檔的檔數與大小。
 """
 
 import argparse
@@ -29,7 +27,7 @@ import webbrowser
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 from urllib.parse import quote
 
 import requests
@@ -74,7 +72,7 @@ HEADERS = {
 }
 
 SEC_HEADERS = {
-    "User-Agent": "TWAlphaTerminal/8.3 (contact@tw-alpha-research.org)",
+    "User-Agent": "TWAlphaTerminal/8.4 (contact@tw-alpha-research.org)",
     "Accept-Encoding": "gzip, deflate",
     "Accept": "application/json",
 }
@@ -229,8 +227,68 @@ US_EXTRA_TICKERS = [
 ]
 
 
+def sanitize_json(obj: Any) -> Any:
+    """遞迴清除任何 NaN / Infinity，確保輸出嚴格符合 RFC 8259 標準 JSON。"""
+    if isinstance(obj, float):
+        return None if (math.isnan(obj) or math.isinf(obj)) else obj
+    if isinstance(obj, dict):
+        return {k: sanitize_json(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [sanitize_json(v) for v in obj]
+    return obj
+
+
+def safe_write_json(path: Path, payload: dict, count_val: int, min_count: int = 1):
+    """安全寫入嚴格 JSON；若新資料筆數異常過低且舊檔存在，拒絕覆蓋以免洗白網站。"""
+    if count_val < min_count and path.exists() and path.stat().st_size > 1000:
+        print(f"[PROTECT] {path.name} 本次僅抓到 {count_val} 筆（低於安全門檻 {min_count}），保留原檔避免洗白！")
+        return False
+    clean = sanitize_json(payload)
+    text = json.dumps(clean, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    path.write_text(text, encoding="utf-8")
+    print(f"[SAVED] {path.name} ({path.stat().st_size / 1e6:.2f} MB) | {count_val} 檔")
+    return True
+
+
+def append_github_summary():
+    """把四個 JSON 資料庫的實際檔數與檔案大小寫進 GitHub Actions Summary 方便確認。"""
+    sp = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
+    if not sp:
+        return
+    rows = []
+    for p, label in (
+        (OUT_TW_DATA, "台股盤後 (`tw_all_data.json`)"),
+        (OUT_US_DATA, "美股盤後 (`us_data.json`)"),
+        (OUT_TW_FIN, "台股 5 年財報 (`tw_fin_data.json`)"),
+        (OUT_US_FIN, "美股 5 年財報 (`us_fin_data.json`)"),
+    ):
+        if p.exists():
+            try:
+                j = json.loads(p.read_text(encoding="utf-8"))
+                cnt = j.get("count") or len(j.get("stocks") or j.get("financials") or {})
+                sz = f"{p.stat().st_size / 1e6:.2f} MB"
+                upd = j.get("updatedAt") or "—"
+                rows.append(f"| {label} | **{cnt} 檔** | {sz} | {upd} |")
+            except Exception as exc:
+                rows.append(f"| {label} | 讀取失敗 ({exc}) | — | — |")
+        else:
+            rows.append(f"| {label} | 尚未建立 | — | — |")
+
+    md = (
+        "\n### 📊 TW-Alpha v8.4 資料庫更新摘要\n\n"
+        "| 資料庫 | 檔數 | 檔案大小 | 更新時間 |\n"
+        "| :--- | ---: | ---: | :--- |\n"
+        + "\n".join(rows) + "\n"
+    )
+    try:
+        with open(sp, "a", encoding="utf-8") as f:
+            f.write(md)
+    except Exception:
+        pass
+
+
 # ============================================================
-# 官方 SEC EDGAR XBRL 財報解析引擎（美股 20 季財報主力，免 Crumb 永不封鎖）
+# SEC EDGAR XBRL 官方美股財報引擎
 # ============================================================
 class SECClient:
     REV_TAGS = [
@@ -267,14 +325,20 @@ class SECClient:
     ]
 
     def __init__(self):
-        self.session = requests.Session()
-        self.session.headers.update(SEC_HEADERS)
+        self._tls = threading.local()
         self.cik_map: Dict[str, str] = {}
         self._rate_lock = threading.Lock()
         self._last_req = 0.0
 
+    def _sess(self) -> requests.Session:
+        s = getattr(self._tls, "session", None)
+        if s is None:
+            s = requests.Session()
+            s.headers.update(SEC_HEADERS)
+            self._tls.session = s
+        return s
+
     def _throttle(self):
-        # SEC 官方限制每秒 <= 10 次，保守控制在 7.5 次/秒
         with self._rate_lock:
             now = time.monotonic()
             wait = 0.135 - (now - self._last_req)
@@ -287,10 +351,9 @@ class SECClient:
             return len(self.cik_map)
         try:
             self._throttle()
-            r = self.session.get(SEC_TICKERS_URL, timeout=20)
+            r = self._sess().get(SEC_TICKERS_URL, timeout=20)
             if r.status_code == 200:
-                data = r.json()
-                for entry in data.values():
+                for entry in r.json().values():
                     tk = str(entry.get("ticker", "")).upper().strip()
                     cik = str(entry.get("cik_str", "")).strip()
                     if tk and cik:
@@ -300,26 +363,21 @@ class SECClient:
                             self.cik_map[tk.replace("-", ".")] = cik10
                         if "." in tk:
                             self.cik_map[tk.replace(".", "-")] = cik10
-                print(f"[SEC] 載入官方 SEC CIK 對應表成功（共 {len(self.cik_map)} 個美股代碼）")
+                print(f"[SEC] 載入官方 SEC CIK 對應表成功（{len(self.cik_map)} 筆）")
         except Exception as exc:
             print(f"[WARN] SEC CIK 清單載入失敗：{exc}")
         return len(self.cik_map)
 
     @staticmethod
     def parse_companyfacts(facts_json: dict) -> dict:
-        """
-        從 SEC companyfacts JSON 精準提取近 5 年年報 + 近 20 季完整季報（含 Q4 自動推算）與歷年累積營收。
-        """
         us_gaap = (facts_json.get("facts") or {}).get("us-gaap") or {}
         if not us_gaap:
             return {}
 
-        def extract_duration_facts(tags: List[str], unit_keys: Tuple[str, ...]) -> Tuple[Dict[str, Tuple[str, str, float]], Dict[str, Tuple[str, str, float]], Dict[str, Tuple[str, str, float]]]:
-            """回傳 (quarterly_map, ytd9_map, annual_map)，key=end_date, val=(start_date, filed, value)。"""
+        def extract_duration_facts(tags: List[str], unit_keys: Tuple[str, ...]):
             q_map: Dict[str, Tuple[str, str, float]] = {}
             y9_map: Dict[str, Tuple[str, str, float]] = {}
             a_map: Dict[str, Tuple[str, str, float]] = {}
-
             for rank, tag in enumerate(tags):
                 concept = us_gaap.get(tag)
                 if not concept:
@@ -332,24 +390,17 @@ class SECClient:
                         break
                 if not items:
                     continue
-
                 for ent in items:
                     form = str(ent.get("form") or "")
                     if not (form.startswith("10-Q") or form.startswith("10-K") or form.startswith("20-F")):
                         continue
-                    st = ent.get("start")
-                    en = ent.get("end")
-                    val = ent.get("val")
-                    filed = str(ent.get("filed") or "")
+                    st, en, val, filed = ent.get("start"), ent.get("end"), ent.get("val"), str(ent.get("filed") or "")
                     if not st or not en or val is None:
                         continue
                     try:
-                        d_st = datetime.strptime(st, "%Y-%m-%d")
-                        d_en = datetime.strptime(en, "%Y-%m-%d")
-                        days = (d_en - d_st).days
+                        days = (datetime.strptime(en, "%Y-%m-%d") - datetime.strptime(st, "%Y-%m-%d")).days
                     except Exception:
                         continue
-
                     if 70 <= days <= 115:
                         bucket = q_map
                     elif 245 <= days <= 295:
@@ -358,14 +409,9 @@ class SECClient:
                         bucket = a_map
                     else:
                         continue
-
                     prev = bucket.get(en)
-                    # 優先採用較新申報日或較高優先序標籤
-                    if prev is None or (filed > prev[1] and rank == 0) or (prev[0] == "" and filed >= prev[1]):
+                    if prev is None or (filed > prev[1] and rank <= 2):
                         bucket[en] = (st, filed, float(val))
-                    elif filed > prev[1] and rank <= 2:
-                        bucket[en] = (st, filed, float(val))
-                # 如果已取得足夠多的近期數據就不必被冷門備用標籤覆蓋
                 if len(q_map) >= 12 and len(a_map) >= 4:
                     break
             return q_map, y9_map, a_map
@@ -376,11 +422,8 @@ class SECClient:
                 concept = us_gaap.get(tag)
                 if not concept:
                     continue
-                items = (concept.get("units") or {}).get("USD") or []
-                for ent in items:
-                    en = ent.get("end")
-                    val = ent.get("val")
-                    filed = str(ent.get("filed") or "")
+                for ent in ((concept.get("units") or {}).get("USD") or []):
+                    en, val, filed = ent.get("end"), ent.get("val"), str(ent.get("filed") or "")
                     if not en or val is None:
                         continue
                     prev = inst.get(en)
@@ -401,8 +444,7 @@ class SECClient:
         if not rev_a and not rev_q:
             return {}
 
-        def fill_q4(q_map: Dict[str, Tuple[str, str, float]], y9_map: Dict[str, Tuple[str, str, float]], a_map: Dict[str, Tuple[str, str, float]]):
-            """若 10-K 結算日缺少單季 Q4，自動以 Annual - 9M YTD 或 Annual - (Q1+Q2+Q3) 補齊。"""
+        def fill_q4(q_map, y9_map, a_map):
             for a_end, (a_start, a_filed, a_val) in a_map.items():
                 if a_end in q_map:
                     continue
@@ -411,13 +453,11 @@ class SECClient:
                     dt_a_en = datetime.strptime(a_end, "%Y-%m-%d")
                 except Exception:
                     continue
-                # 方法 1：找同財年內（start 接近 a_start）的 9 個月累積 (y9_map)
                 found_9 = None
                 for y9_end, (y9_st, _, y9_val) in y9_map.items():
                     try:
                         if abs((datetime.strptime(y9_st, "%Y-%m-%d") - dt_a_st).days) <= 10:
-                            dt_y9_en = datetime.strptime(y9_end, "%Y-%m-%d")
-                            gap = (dt_a_en - dt_y9_en).days
+                            gap = (dt_a_en - datetime.strptime(y9_end, "%Y-%m-%d")).days
                             if 75 <= gap <= 110:
                                 found_9 = y9_val
                                 break
@@ -426,7 +466,6 @@ class SECClient:
                 if found_9 is not None:
                     q_map[a_end] = ("derived_q4", a_filed, a_val - found_9)
                     continue
-                # 方法 2：找同財年內的 3 個單季 (Q1+Q2+Q3)
                 in_fy = []
                 for q_end, (q_st, _, q_val) in q_map.items():
                     if q_end == a_end or q_st == "derived_q4":
@@ -441,14 +480,11 @@ class SECClient:
                 if len(in_fy) == 3:
                     q_map[a_end] = ("derived_q4", a_filed, a_val - sum(in_fy))
 
-        fill_q4(rev_q, rev_9, rev_a)
-        fill_q4(gp_q, gp_9, gp_a)
-        fill_q4(cogs_q, cogs_9, cogs_a)
-        fill_q4(op_q, op_9, op_a)
-        fill_q4(ni_q, ni_9, ni_a)
-        fill_q4(eps_q, eps_9, eps_a)
+        for qm, y9m, am in ((rev_q, rev_9, rev_a), (gp_q, gp_9, gp_a), (cogs_q, cogs_9, cogs_a),
+                            (op_q, op_9, op_a), (ni_q, ni_9, ni_a), (eps_q, eps_9, eps_a)):
+            fill_q4(qm, y9m, am)
 
-        def build_rows(is_quarterly: bool) -> List[dict]:
+        def build_rows(is_quarterly: bool):
             r_src = rev_q if is_quarterly else rev_a
             g_src = gp_q if is_quarterly else gp_a
             c_src = cogs_q if is_quarterly else cogs_a
@@ -456,10 +492,7 @@ class SECClient:
             n_src = ni_q if is_quarterly else ni_a
             e_src = eps_q if is_quarterly else eps_a
 
-            all_dates = sorted(set(r_src.keys()) | set(n_src.keys()) | set(e_src.keys()))
-            # 僅保留 2019 年後資料（方便計算近 5 年 YoY）
-            all_dates = [d for d in all_dates if d >= "2019-01-01"]
-            # 移除相距不到 25 天的重複鄰近結算日（保留後者）
+            all_dates = sorted(d for d in (set(r_src.keys()) | set(n_src.keys()) | set(e_src.keys())) if d >= "2019-01-01")
             dedup: List[str] = []
             for dt in all_dates:
                 if dedup:
@@ -472,6 +505,7 @@ class SECClient:
                 dedup.append(dt)
 
             rows: List[dict] = []
+            raw_revs: List[Tuple[str, float]] = []
             for idx, dt in enumerate(dedup):
                 rev = r_src[dt][2] if dt in r_src else None
                 gp = g_src[dt][2] if dt in g_src else None
@@ -499,31 +533,27 @@ class SECClient:
 
                 yr = dt[:4]
                 q_num = (int(dt[5:7]) - 1) // 3 + 1
-                period_lbl = f"{yr}Q{q_num}" if is_quarterly else yr
                 rows.append({
-                    "period": period_lbl,
-                    "date": dt,
+                    "period": f"{yr}Q{q_num}" if is_quarterly else yr,
                     "rev": round(rev / 1e8, 2) if rev is not None else None,
-                    "revRaw": round(rev, 0) if rev is not None else None,
                     "yoy": yoy,
                     "eps": round(eps, 2) if eps is not None else None,
                     "gm": gm, "om": om, "nm": nm, "roe": roe,
                 })
-            return rows
+                if is_quarterly and rev is not None:
+                    raw_revs.append((dt, rev))
+            return rows, raw_revs
 
-        annual = build_rows(False)[-5:]
-        quarterly = build_rows(True)[-20:]
+        annual, _ = build_rows(False)
+        quarterly, q_raw_revs = build_rows(True)
+        annual = annual[-5:]
+        quarterly = quarterly[-20:]
         if not quarterly and not annual:
             return {}
 
-        # 建構近 5 年 Q1~Q4 累積營收折線資料
         by_yr_q: Dict[str, Dict[int, float]] = {}
-        for q in quarterly:
-            if q["revRaw"] is None:
-                continue
-            yr = q["date"][:4]
-            q_idx = (int(q["date"][5:7]) - 1) // 3 + 1
-            by_yr_q.setdefault(yr, {})[q_idx] = q["revRaw"]
+        for dt, rev in q_raw_revs[-20:]:
+            by_yr_q.setdefault(dt[:4], {})[(int(dt[5:7]) - 1) // 3 + 1] = rev
 
         cum_rev: Dict[str, List[Optional[float]]] = {}
         for yr in sorted(by_yr_q.keys())[-5:]:
@@ -554,7 +584,7 @@ class SECClient:
         for attempt in range(2):
             try:
                 self._throttle()
-                r = self.session.get(url, timeout=18)
+                r = self._sess().get(url, timeout=18)
                 if r.status_code == 429:
                     time.sleep(1.5)
                     continue
@@ -568,40 +598,63 @@ class SECClient:
 
 
 # ============================================================
-# Yahoo Finance 客戶端（優先 curl_cffi 模擬 Chrome TLS 指紋防 401/429）
+# 執行緒安全 YahooClient（每條執行緒獨立 Session，絕不跨執行緒共用 curl_cffi）
 # ============================================================
 class YahooClient:
     def __init__(self):
-        if HAS_CFFI:
-            self.session = cffi_requests.Session(impersonate="chrome")
-            print("[INFO] 偵測到 curl_cffi，已啟用 Chrome TLS 指紋防封鎖連線")
-        else:
-            self.session = requests.Session()
-            self.session.headers.update(HEADERS)
-        self.crumb: Optional[str] = None
-        self._lock = threading.Lock()
+        self._tls = threading.local()
+        self.std_session = requests.Session()
+        self.std_session.headers.update(HEADERS)
+        self._crumb_lock = threading.Lock()
+        self._global_crumb: Optional[str] = None
+        self._global_cookies: Dict[str, str] = {}
         self._crumb_tried = False
+        if HAS_CFFI:
+            print("[INFO] 偵測到 curl_cffi，已啟用每執行緒獨立 Chrome TLS 指紋連線")
+
+    def _get_thread_session(self):
+        sess = getattr(self._tls, "y_sess", None)
+        if sess is None:
+            if HAS_CFFI:
+                sess = cffi_requests.Session(impersonate="chrome")
+            else:
+                sess = requests.Session()
+                sess.headers.update(HEADERS)
+            if self._global_cookies:
+                try:
+                    for k, v in self._global_cookies.items():
+                        sess.cookies.set(k, v)
+                except Exception:
+                    pass
+            self._tls.y_sess = sess
+        return sess
 
     def ensure_crumb(self) -> Optional[str]:
-        with self._lock:
-            if self.crumb or self._crumb_tried:
-                return self.crumb
+        with self._crumb_lock:
+            if self._global_crumb or self._crumb_tried:
+                return self._global_crumb
             self._crumb_tried = True
+            sess = self._get_thread_session()
             try:
-                self.session.get("https://fc.yahoo.com", timeout=10, allow_redirects=True)
-                r = self.session.get("https://query1.finance.yahoo.com/v1/test/getcrumb", timeout=10)
+                sess.get("https://fc.yahoo.com", timeout=10, allow_redirects=True)
+                r = sess.get("https://query1.finance.yahoo.com/v1/test/getcrumb", timeout=10)
                 if r.status_code == 200 and r.text and "<html" not in r.text.lower():
-                    self.crumb = r.text.strip()
+                    self._global_crumb = r.text.strip()
+                    try:
+                        self._global_cookies = dict(sess.cookies)
+                    except Exception:
+                        self._global_cookies = {}
                     print("[INFO] Yahoo Crumb 驗證成功")
             except Exception as exc:
                 print(f"[WARN] Yahoo Crumb 取得失敗：{exc}")
-            return self.crumb
+            return self._global_crumb
 
     def fetch_chart_2y(self, symbol: str, divide_lots: bool = False) -> List[dict]:
         url = YAHOO_CHART_URL.format(symbol=quote(symbol, safe=""))
+        sess = self._get_thread_session()
         for attempt in range(2):
             try:
-                r = self.session.get(url, params={"range": "2y", "interval": "1d"}, timeout=15)
+                r = sess.get(url, params={"range": "2y", "interval": "1d"}, timeout=15)
                 if r.status_code == 429:
                     time.sleep(1.0)
                     continue
@@ -641,17 +694,14 @@ class YahooClient:
                 break
             except Exception:
                 if attempt == 0:
-                    time.sleep(0.35)
+                    time.sleep(0.3)
         return []
 
-    def fetch_intraday_spark(self, symbol: str, max_pts: int = 24) -> Tuple[Optional[float], List[float]]:
-        """
-        抓取最新交易日的 15 分鐘盤中走勢（回傳 (昨收價 prevClose, [p1, p2, ..., pN])），
-        用於首頁精簡卡片內的「當日股價走勢圖」。
-        """
+    def fetch_intraday_spark(self, symbol: str, max_pts: int = 20) -> Tuple[Optional[float], List[float]]:
         url = YAHOO_CHART_URL.format(symbol=quote(symbol, safe=""))
+        sess = self._get_thread_session()
         try:
-            r = self.session.get(url, params={"range": "1d", "interval": "15m"}, timeout=10)
+            r = sess.get(url, params={"range": "1d", "interval": "15m"}, timeout=10)
             if r.status_code != 200:
                 return None, []
             res = ((r.json().get("chart") or {}).get("result") or [])
@@ -673,26 +723,27 @@ class YahooClient:
         crumb = self.ensure_crumb()
         if not crumb:
             return {}
+        sess = self._get_thread_session()
         url = YAHOO_QS_URL.format(symbol=quote(symbol, safe=""))
         params = {"modules": "defaultKeyStatistics,financialData,summaryDetail,assetProfile", "crumb": crumb}
         try:
-            r = self.session.get(url, params=params, timeout=12)
+            r = sess.get(url, params=params, timeout=12)
             if r.status_code != 200:
                 return {}
             res = ((r.json().get("quoteSummary") or {}).get("result") or [])
             if not res:
                 return {}
             d = res[0]
-            ks = d.get("defaultKeyStatistics") or {}
-            fd = d.get("financialData") or {}
-            sd = d.get("summaryDetail") or {}
-            ap = d.get("assetProfile") or {}
+            ks, fd, sd, ap = (
+                d.get("defaultKeyStatistics") or {}, d.get("financialData") or {},
+                d.get("summaryDetail") or {}, d.get("assetProfile") or {}
+            )
 
             def raw(obj: dict, key: str) -> Optional[float]:
                 v = obj.get(key)
                 if isinstance(v, dict):
                     v = v.get("raw")
-                return float(v) if isinstance(v, (int, float)) and not math.isnan(v) else None
+                return float(v) if isinstance(v, (int, float)) and not math.isnan(v) and not math.isinf(v) else None
 
             inst_pct = raw(ks, "heldPercentInstitutions")
             insider_pct = raw(ks, "heldPercentInsiders")
@@ -700,14 +751,11 @@ class YahooClient:
             short_ratio = raw(ks, "shortRatio")
             shares_short = raw(ks, "sharesShort")
             shares_short_prev = raw(ks, "sharesShortPriorMonth")
-            short_chg_pct = None
-            if shares_short and shares_short_prev and shares_short_prev > 0:
-                short_chg_pct = round((shares_short / shares_short_prev - 1.0) * 100.0, 1)
-
-            cur_px = raw(fd, "currentPrice")
-            tgt_px = raw(fd, "targetMeanPrice")
+            short_chg_pct = round((shares_short / shares_short_prev - 1.0) * 100.0, 1) if (shares_short and shares_short_prev and shares_short_prev > 0) else None
+            cur_px, tgt_px = raw(fd, "currentPrice"), raw(fd, "targetMeanPrice")
             upside_pct = round((tgt_px / cur_px - 1.0) * 100.0, 1) if (cur_px and tgt_px and cur_px > 0) else None
             mkt_cap = raw(sd, "marketCap")
+            fwd_pe = raw(sd, "forwardPE") or raw(ks, "forwardPE")
 
             return {
                 "sector": ap.get("sector") or "",
@@ -722,7 +770,7 @@ class YahooClient:
                 "targetPrice": round(tgt_px, 2) if tgt_px else None,
                 "upsidePct": upside_pct,
                 "pe": round(raw(sd, "trailingPE"), 1) if raw(sd, "trailingPE") else None,
-                "fwdPe": round(raw(sd, "forwardPE") or raw(ks, "forwardPE"), 1) if (raw(sd, "forwardPE") or raw(ks, "forwardPE")) else None,
+                "fwdPe": round(fwd_pe, 1) if fwd_pe else None,
                 "roePct": round(raw(fd, "returnOnEquity") * 100.0, 1) if raw(fd, "returnOnEquity") is not None else None,
                 "grossMarginPct": round(raw(fd, "grossMargins") * 100.0, 1) if raw(fd, "grossMargins") is not None else None,
                 "opMarginPct": round(raw(fd, "operatingMargins") * 100.0, 1) if raw(fd, "operatingMargins") is not None else None,
@@ -733,7 +781,6 @@ class YahooClient:
             return {}
 
     def fetch_5y_financials_yahoo(self, symbol: str) -> dict:
-        """Yahoo Finance 近 5 年財報備援引擎（支援 crumb + 雙主機輪詢 + 429 重試）。"""
         now_ts = int(time.time())
         start_ts = now_ts - int(6.3 * 365.25 * 86400)
         types = [
@@ -747,13 +794,14 @@ class YahooClient:
         if crumb:
             params["crumb"] = crumb
 
+        sess = self._get_thread_session()
         series_list = []
         for base_url in YAHOO_TS_URLS:
             url = base_url.format(symbol=quote(symbol, safe=""))
             try:
-                r = self.session.get(url, params=params, timeout=15)
+                r = sess.get(url, params=params, timeout=15)
                 if r.status_code == 429:
-                    time.sleep(1.0)
+                    time.sleep(0.8)
                     continue
                 if r.status_code == 200:
                     series_list = ((r.json().get("timeseries") or {}).get("result") or [])
@@ -784,17 +832,16 @@ class YahooClient:
                     continue
                 target.setdefault(as_of, {"date": as_of})[field] = float(rv)
 
-        def finalize_rows(raw_map: Dict[str, dict], is_quarterly: bool) -> List[dict]:
+        def finalize_rows(raw_map: Dict[str, dict], is_quarterly: bool):
             dates_sorted = sorted(raw_map.keys())
             out: List[dict] = []
+            raw_revs: List[Tuple[str, float]] = []
             for idx, dt in enumerate(dates_sorted):
                 rec = raw_map[dt]
-                rev = rec.get("TotalRevenue")
-                gp = rec.get("GrossProfit")
-                oi = rec.get("OperatingIncome")
-                ni = rec.get("NetIncome")
-                eps = rec.get("DilutedEPS")
-                eq = rec.get("StockholdersEquity")
+                rev, gp, oi, ni, eps, eq = (
+                    rec.get("TotalRevenue"), rec.get("GrossProfit"), rec.get("OperatingIncome"),
+                    rec.get("NetIncome"), rec.get("DilutedEPS"), rec.get("StockholdersEquity")
+                )
                 if rev is None and eps is None and ni is None:
                     continue
                 yoy = None
@@ -809,29 +856,27 @@ class YahooClient:
                 roe = round((ni * (4 if is_quarterly else 1)) / eq * 100.0, 1) if (ni is not None and eq and eq > 0) else None
                 yr = dt[:4]
                 q_num = (int(dt[5:7]) - 1) // 3 + 1
-                period_lbl = f"{yr}Q{q_num}" if is_quarterly else yr
                 out.append({
-                    "period": period_lbl, "date": dt,
+                    "period": f"{yr}Q{q_num}" if is_quarterly else yr,
                     "rev": round(rev / 1e8, 2) if rev is not None else None,
-                    "revRaw": round(rev, 0) if rev is not None else None,
                     "yoy": yoy,
                     "eps": round(eps, 2) if eps is not None else None,
                     "gm": gm, "om": om, "nm": nm, "roe": roe,
                 })
-            return out
+                if is_quarterly and rev is not None:
+                    raw_revs.append((dt, rev))
+            return out, raw_revs
 
-        annual = finalize_rows(ann_map, False)[-5:]
-        quarterly = finalize_rows(qtr_map, True)[-20:]
+        annual, _ = finalize_rows(ann_map, False)
+        quarterly, q_raw_revs = finalize_rows(qtr_map, True)
+        annual = annual[-5:]
+        quarterly = quarterly[-20:]
         if not annual and not quarterly:
             return {}
 
         by_yr_q: Dict[str, Dict[int, float]] = {}
-        for q in quarterly:
-            if q["revRaw"] is None:
-                continue
-            yr = q["date"][:4]
-            q_idx = (int(q["date"][5:7]) - 1) // 3 + 1
-            by_yr_q.setdefault(yr, {})[q_idx] = q["revRaw"]
+        for dt, rev in q_raw_revs[-20:]:
+            by_yr_q.setdefault(dt[:4], {})[(int(dt[5:7]) - 1) // 3 + 1] = rev
 
         cum_rev: Dict[str, List[Optional[float]]] = {}
         for yr in sorted(by_yr_q.keys())[-5:]:
@@ -855,7 +900,7 @@ class YahooClient:
         }
 
 
-def fetch_tw_mops_monthly_rev_5y(session) -> Dict[str, Dict[str, List[Optional[float]]]]:
+def fetch_tw_mops_monthly_rev_5y() -> Dict[str, Dict[str, List[Optional[float]]]]:
     now = datetime.now(TZ_TW)
     start_yr = now.year - 4
     ym_list: List[Tuple[int, int]] = []
@@ -867,7 +912,7 @@ def fetch_tw_mops_monthly_rev_5y(session) -> Dict[str, Dict[str, List[Optional[f
     test_y, test_m = ym_list[-1]
     test_url = f"https://mops.twse.com.tw/nas/t21/sii/t21sc03_{test_y - 1911}_{test_m}_0.html"
     try:
-        tr = session.get(test_url, timeout=8)
+        tr = requests.get(test_url, headers=HEADERS, timeout=8)
         if tr.status_code != 200 or len(tr.content) < 5000:
             return {}
     except Exception:
@@ -883,7 +928,7 @@ def fetch_tw_mops_monthly_rev_5y(session) -> Dict[str, Dict[str, List[Optional[f
     def fetch_page(mkt_seg: str, y: int, m: int):
         url = f"https://mops.twse.com.tw/nas/t21/{mkt_seg}/t21sc03_{y - 1911}_{m}_0.html"
         try:
-            r = session.get(url, timeout=10)
+            r = requests.get(url, headers=HEADERS, timeout=10)
             if r.status_code != 200:
                 return y, m, []
             html = r.content.decode("cp950", errors="ignore")
@@ -1003,11 +1048,7 @@ def analyze_vcp_multi(ohlc: List[dict], rs_rank: int, params: dict = SEPA_V3_PAR
     lows = [b["low"] for b in ohlc]
     vols = [b["volume"] for b in ohlc]
 
-    ma50 = calc_sma(closes, 50)
-    ma150 = calc_sma(closes, 150)
-    ma200 = calc_sma(closes, 200)
-    vma50 = calc_sma(vols, 50)
-
+    ma50, ma150, ma200, vma50 = calc_sma(closes, 50), calc_sma(closes, 150), calc_sma(closes, 200), calc_sma(vols, 50)
     last_bar = ohlc[-1]
     last_c = last_bar["close"]
     c50, c150, c200 = ma50[-1], ma150[-1], ma200[-1]
@@ -1031,11 +1072,7 @@ def analyze_vcp_multi(ohlc: List[dict], rs_rank: int, params: dict = SEPA_V3_PAR
         if at == "H" and bt == "L" and ap > 0:
             depth = (ap - bp) / ap * 100.0
             if depth >= 2.0:
-                waves.append({
-                    "hIdx": base_start + ai, "hPrice": ap,
-                    "lIdx": base_start + bi, "lPrice": bp,
-                    "depth": round(depth, 1),
-                })
+                waves.append({"hIdx": base_start + ai, "hPrice": ap, "lIdx": base_start + bi, "lPrice": bp, "depth": round(depth, 1)})
 
     best_seq = []
     for s in range(len(waves)):
@@ -1064,9 +1101,7 @@ def analyze_vcp_multi(ohlc: List[dict], rs_rank: int, params: dict = SEPA_V3_PAR
 
     tight = final_depth is not None and final_depth <= params["maxFinal"]
     span_ok = days_span >= params["minDays"]
-    higher_lows = len(valid_seq) >= 2 and all(
-        valid_seq[i]["lPrice"] >= valid_seq[i - 1]["lPrice"] * 0.985 for i in range(1, len(valid_seq))
-    )
+    higher_lows = len(valid_seq) >= 2 and all(valid_seq[i]["lPrice"] >= valid_seq[i - 1]["lPrice"] * 0.985 for i in range(1, len(valid_seq)))
     t1_ok = first_depth is not None and first_depth <= params["maxT1Depth"]
     waves_ok = 2 <= len(valid_seq) <= params["maxWaves"]
     ext_pct = ((last_c / pivot - 1.0) * 100.0) if (pivot and pivot > 0) else 0.0
@@ -1140,15 +1175,9 @@ def compute_ibd_rs_ranks(bars_map: Dict[str, List[dict]]) -> Dict[str, int]:
 
 
 def build_stock_record(
-    code: str,
-    name: str,
-    market_tag: str,
-    bars: List[dict],
-    rs_rank: int,
-    category: str = "stock",
-    chips: Optional[dict] = None,
-    intra_prev: Optional[float] = None,
-    intra_pts: Optional[List[float]] = None,
+    code: str, name: str, market_tag: str, bars: List[dict], rs_rank: int,
+    category: str = "stock", chips: Optional[dict] = None,
+    intra_prev: Optional[float] = None, intra_pts: Optional[List[float]] = None,
     keep_ohlc_bars: int = 120,
 ) -> dict:
     n = len(bars)
@@ -1157,12 +1186,8 @@ def build_stock_record(
     lows = [b["low"] for b in bars]
     vols = [b["volume"] for b in bars]
 
-    ma5 = calc_sma(closes, 5)
-    ma10 = calc_sma(closes, 10)
-    ma20 = calc_sma(closes, 20)
-    ma60 = calc_sma(closes, 60)
-    vma20 = calc_sma(vols, 20)
-    vma50 = calc_sma(vols, 50)
+    ma5, ma10, ma20, ma60 = calc_sma(closes, 5), calc_sma(closes, 10), calc_sma(closes, 20), calc_sma(closes, 60)
+    vma20, vma50 = calc_sma(vols, 20), calc_sma(vols, 50)
 
     last = bars[-1]
     prev_c = bars[-2]["close"] if n >= 2 else last["close"]
@@ -1187,10 +1212,7 @@ def build_stock_record(
 
     warnings: List[str] = []
     if ma20[-1] and last["close"] < ma20[-1]:
-        if n >= 2 and ma20[-2] and bars[-2]["close"] >= ma20[-2]:
-            warnings.append("剛破月線(20MA)")
-        else:
-            warnings.append("月線之下")
+        warnings.append("剛破月線(20MA)" if (n >= 2 and ma20[-2] and bars[-2]["close"] >= ma20[-2]) else "月線之下")
     if ma60[-1] and last["close"] < ma60[-1]:
         warnings.append("季線之下(轉空)")
     if ma20[-1] and ma60[-1] and ma20[-1] < ma60[-1] and last["close"] < ma20[-1]:
@@ -1206,8 +1228,7 @@ def build_stock_record(
     else:
         trend_alert = "ok"
 
-    ema12 = calc_ema(closes, 12)
-    ema26 = calc_ema(closes, 26)
+    ema12, ema26 = calc_ema(closes, 12), calc_ema(closes, 26)
     dif = [a - b for a, b in zip(ema12, ema26)]
     dea = calc_ema(dif, 9)
     macd_hist = round((dif[-1] - dea[-1]) * 2.0, 2) if dif else 0.0
@@ -1215,8 +1236,7 @@ def build_stock_record(
     k_val, d_val = 50.0, 50.0
     for idx in range(max(0, n - 60), n):
         w_lo = max(0, idx - 8)
-        hi9 = max(highs[w_lo:idx + 1])
-        lo9 = min(lows[w_lo:idx + 1])
+        hi9, lo9 = max(highs[w_lo:idx + 1]), min(lows[w_lo:idx + 1])
         rsv = ((closes[idx] - lo9) / (hi9 - lo9) * 100.0) if (hi9 - lo9) > 1e-9 else 50.0
         k_val = (2.0 / 3.0) * k_val + (1.0 / 3.0) * rsv
         d_val = (2.0 / 3.0) * d_val + (1.0 / 3.0) * k_val
@@ -1242,50 +1262,24 @@ def build_stock_record(
     tail = bars[-keep_ohlc_bars:]
     ohlc_compact = [[b["date"], b["open"], b["high"], b["low"], b["close"], b["volume"]] for b in tail]
 
-    # 當日走勢：優先真實盤中 15m 點位；若無則以今日 OHLC 合成 4 點走勢
     intra_ref = intra_prev if intra_prev is not None else prev_c
     if intra_pts and len(intra_pts) >= 3:
         intra_arr = intra_pts
     else:
-        if last["close"] >= last["open"]:
-            intra_arr = [last["open"], last["low"], last["high"], last["close"]]
-        else:
-            intra_arr = [last["open"], last["high"], last["low"], last["close"]]
+        intra_arr = [last["open"], last["low"], last["high"], last["close"]] if last["close"] >= last["open"] else [last["open"], last["high"], last["low"], last["close"]]
 
     return {
-        "code": code,
-        "name": name,
-        "market": market_tag,
-        "category": category,
-        "tag": tag_label,
-        "isEtf": is_etf,
-        "in0050": code in TW_0050_CONSTITUENTS,
-        "activeTags": active_tags,
-        "date": last["date"],
-        "price": last["close"],
-        "prevClose": round(intra_ref, 2),
-        "chgAmt": chg_amt,
-        "chgPct": chg_pct,
-        "vol": int(last["volume"]),
-        "volRatio": vcp["volRatio"],
-        "turnover": turnover,
-        "rs": int(rs_rank),
-        "ma5": round(ma5[-1], 2) if ma5[-1] else None,
-        "ma10": round(ma10[-1], 2) if ma10[-1] else None,
-        "ma20": round(ma20[-1], 2) if ma20[-1] else None,
-        "ma60": round(ma60[-1], 2) if ma60[-1] else None,
-        "ma5Streak": ma5_streak,
-        "bias5": bias5,
-        "bias20": bias20,
-        "accumDays": accum_days,
-        "macdHist": macd_hist,
-        "kdj": [round(k_val, 1), round(d_val, 1), round(j_val, 1)],
-        "trendAlert": trend_alert,
-        "warnings": warnings,
-        "vcp": vcp,
-        "chips": chips or {},
-        "intra": intra_arr,
-        "ohlc": ohlc_compact,
+        "code": code, "name": name, "market": market_tag, "category": category, "tag": tag_label,
+        "isEtf": is_etf, "in0050": code in TW_0050_CONSTITUENTS, "activeTags": active_tags,
+        "date": last["date"], "price": last["close"], "prevClose": round(intra_ref, 2),
+        "chgAmt": chg_amt, "chgPct": chg_pct, "vol": int(last["volume"]),
+        "volRatio": vcp["volRatio"], "turnover": turnover, "rs": int(rs_rank),
+        "ma5": round(ma5[-1], 2) if ma5[-1] else None, "ma10": round(ma10[-1], 2) if ma10[-1] else None,
+        "ma20": round(ma20[-1], 2) if ma20[-1] else None, "ma60": round(ma60[-1], 2) if ma60[-1] else None,
+        "ma5Streak": ma5_streak, "bias5": bias5, "bias20": bias20, "accumDays": accum_days,
+        "macdHist": macd_hist, "kdj": [round(k_val, 1), round(d_val, 1), round(j_val, 1)],
+        "trendAlert": trend_alert, "warnings": warnings, "vcp": vcp,
+        "chips": chips or {}, "intra": intra_arr, "ohlc": ohlc_compact,
     }
 
 
@@ -1294,40 +1288,33 @@ def build_index_regime(client: YahooClient, symbol: str, label: str) -> dict:
     if len(bars) < 25:
         return {"symbol": symbol, "label": label, "bull": True, "close": None, "chgPct": 0.0, "ma20": None, "ma50": None, "date": ""}
     closes = [b["close"] for b in bars]
-    ma20 = calc_sma(closes, 20)[-1]
-    ma50 = calc_sma(closes, 50)[-1]
-    c = closes[-1]
-    prev = closes[-2] if len(closes) >= 2 else c
-    chg = round((c / prev - 1.0) * 100.0, 2) if prev > 0 else 0.0
+    ma20, ma50 = calc_sma(closes, 20)[-1], calc_sma(closes, 50)[-1]
+    c, prev = closes[-1], (closes[-2] if len(closes) >= 2 else closes[-1])
     return {
         "symbol": symbol, "label": label, "date": bars[-1]["date"],
-        "close": round(c, 2), "chgPct": chg,
-        "ma20": round(ma20, 2) if ma20 else None,
-        "ma50": round(ma50, 2) if ma50 else None,
+        "close": round(c, 2), "chgPct": round((c / prev - 1.0) * 100.0, 2) if prev > 0 else 0.0,
+        "ma20": round(ma20, 2) if ma20 else None, "ma50": round(ma50, 2) if ma50 else None,
         "bull": bool(ma20 and c >= ma20),
     }
 
 
-def load_tw_universe(session) -> List[Tuple[str, str, str, str]]:
+def load_tw_universe(session: requests.Session) -> List[Tuple[str, str, str, str]]:
     uni: Dict[str, Tuple[str, str, str]] = {}
     for code, nm in TW_INDEX_ETFS.items():
         uni[code] = (nm, "TWSE", "etf")
     for code, nm in TW_ACTIVE_ETFS.items():
         uni[code] = (nm, "TWSE", "active_etf")
-
     try:
         r = session.get(TWSE_DAY_ALL_URL, timeout=20)
         if r.status_code == 200:
             for row in r.json():
-                c = str(row.get("Code", "")).strip()
-                nm = str(row.get("Name", c)).strip()
+                c, nm = str(row.get("Code", "")).strip(), str(row.get("Name", "")).strip()
                 if re.fullmatch(r"00\d{3}A", c):
-                    uni[c] = (nm, "TWSE", "active_etf")
+                    uni[c] = (nm or c, "TWSE", "active_etf")
                 elif re.fullmatch(r"[1-9]\d{3}", c):
-                    uni[c] = (nm, "TWSE", "stock")
+                    uni[c] = (nm or c, "TWSE", "stock")
     except Exception as exc:
         print(f"[WARN] TWSE 清單抓取失敗：{exc}")
-
     try:
         r = session.get(FINMIND_API, params={"dataset": "TaiwanStockInfo"}, timeout=20)
         if r.status_code == 200:
@@ -1341,11 +1328,10 @@ def load_tw_universe(session) -> List[Tuple[str, str, str, str]]:
                     uni.setdefault(c, (nm, "TPEx" if t == "tpex" else "TWSE", "stock"))
     except Exception as exc:
         print(f"[WARN] FinMind 清單抓取失敗：{exc}")
-
     return [(c, v[0], v[1], v[2]) for c, v in sorted(uni.items())]
 
 
-def fetch_tw_chips(session) -> Dict[str, dict]:
+def fetch_tw_chips(session: requests.Session) -> Dict[str, dict]:
     chips: Dict[str, dict] = {}
     try:
         r = session.get(TWSE_MARGIN_URL, timeout=20)
@@ -1359,15 +1345,12 @@ def fetch_tw_chips(session) -> Dict[str, dict]:
                         return int(float(str(row.get(k, "0")).replace(",", "").strip()))
                     except Exception:
                         return 0
-                m_bal = to_int("融資今日餘額")
-                m_prev = to_int("融資前日餘額")
-                s_bal = to_int("融券今日餘額")
-                s_prev = to_int("融券前日餘額")
-                ratio = round(s_bal / m_bal * 100.0, 1) if m_bal > 0 else 0.0
+                m_bal, m_prev = to_int("融資今日餘額"), to_int("融資前日餘額")
+                s_bal, s_prev = to_int("融券今日餘額"), to_int("融券前日餘額")
                 chips[c] = {
                     "marginBal": m_bal, "marginChg": m_bal - m_prev,
                     "shortBal": s_bal, "shortChg": s_bal - s_prev,
-                    "shortMarginRatio": ratio,
+                    "shortMarginRatio": round(s_bal / m_bal * 100.0, 1) if m_bal > 0 else 0.0,
                 }
     except Exception as exc:
         print(f"[WARN] TWSE 融資融券抓取失敗：{exc}")
@@ -1396,8 +1379,7 @@ def fetch_tw_chips(session) -> Dict[str, dict]:
                     except Exception:
                         return 0
                 f_net, t_net, d_net = p_int(4), p_int(10), p_int(11)
-                tot_net = p_int(18) if len(row) > 18 else (f_net + t_net + d_net)
-                day_map[c] = (f_net, t_net, d_net, tot_net)
+                day_map[c] = (f_net, t_net, d_net, p_int(18) if len(row) > 18 else (f_net + t_net + d_net))
             if day_map:
                 daily_inst.append(day_map)
             time.sleep(0.22)
@@ -1420,18 +1402,13 @@ def fetch_tw_chips(session) -> Dict[str, dict]:
                 else:
                     break
             rec = chips.setdefault(c, {})
-            rec["foreignNet"] = f_net
-            rec["trustNet"] = t_net
-            rec["dealerNet"] = d_net
-            rec["totalInstNet"] = tot_net
-            rec["foreignStreak"] = f_streak
-            rec["trustStreak"] = t_streak
+            rec.update({"foreignNet": f_net, "trustNet": t_net, "dealerNet": d_net, "totalInstNet": tot_net,
+                        "foreignStreak": f_streak, "trustStreak": t_streak})
         print(f"[TW] 成功取得最近 {len(daily_inst)} 日三大法人資料")
-
     return chips
 
 
-def run_tw_daily(client: YahooClient, limit: int = 0, workers: int = 14):
+def run_tw_daily(client: YahooClient, limit: int = 0, workers: int = 12):
     print("[TW] 抓取台股大盤多空燈號與全市場清單...")
     regime = {
         "primary": build_index_regime(client, "^TWII", "台股加權指數"),
@@ -1440,14 +1417,14 @@ def run_tw_daily(client: YahooClient, limit: int = 0, workers: int = 14):
             build_index_regime(client, "0050.TW", "0050 元大台灣50"),
         ],
     }
-    chips_map = fetch_tw_chips(client.session)
-    universe = load_tw_universe(client.session)
+    chips_map = fetch_tw_chips(client.std_session)
+    universe = load_tw_universe(client.std_session)
     if limit > 0:
         universe = universe[:limit]
-    print(f"[TW] 開始抓取 {len(universe)} 檔台股日 K ＋ 當日走勢...")
+    print(f"[TW] 開始抓取 {len(universe)} 檔台股日 K...")
 
     bars_map: Dict[str, List[dict]] = {}
-    intra_map: Dict[str, Tuple[Optional[float], List[float]]] = {}
+    ysym_map: Dict[str, str] = {}
     meta_map: Dict[str, Tuple[str, str, str]] = {}
 
     def worker(item: Tuple[str, str, str, str]):
@@ -1457,22 +1434,39 @@ def run_tw_daily(client: YahooClient, limit: int = 0, workers: int = 14):
             ysym = f"{code}{s}"
             bs = client.fetch_chart_2y(ysym, divide_lots=True)
             if len(bs) >= 15:
-                prev_i, pts_i = client.fetch_intraday_spark(ysym)
-                return code, name, mkt, cat, bs, prev_i, pts_i
-        return code, name, mkt, cat, [], None, []
+                return code, name, mkt, cat, ysym, bs
+        return code, name, mkt, cat, "", []
 
     with ThreadPoolExecutor(max_workers=workers) as ex:
         futs = [ex.submit(worker, it) for it in universe]
         done = 0
         for fut in as_completed(futs):
-            code, name, mkt, cat, bs, prev_i, pts_i = fut.result()
+            code, name, mkt, cat, ysym, bs = fut.result()
             if bs:
                 bars_map[code] = bs
+                ysym_map[code] = ysym
                 meta_map[code] = (name, mkt, cat)
-                intra_map[code] = (prev_i, pts_i)
             done += 1
             if done % 250 == 0 or done == len(universe):
-                print(f"[TW] 進度 {done}/{len(universe)} (成功={len(bars_map)})")
+                print(f"[TW] 日K進度 {done}/{len(universe)} (成功={len(bars_map)})")
+
+    # 針對 0050 成分股 + ETF + 主動ETF + 成交額前 200 熱門股抓真實 15m 當日走勢（其餘以今日 OHLC 合成）
+    turn_rank = sorted(
+        bars_map.keys(),
+        key=lambda c: bars_map[c][-1]["close"] * bars_map[c][-1]["volume"],
+        reverse=True,
+    )
+    hot_tw = set(TW_0050_CONSTITUENTS) | set(TW_INDEX_ETFS.keys()) | set(TW_ACTIVE_ETFS.keys()) | set(turn_rank[:200])
+    for members in ACTIVE_ETF_CORE_HOLDINGS.values():
+        hot_tw |= set(members)
+    hot_list = [c for c in hot_tw if c in ysym_map]
+    print(f"[TW] 抓取 {len(hot_list)} 檔重點／熱門台股當日 15 分鐘走勢...")
+
+    intra_map: Dict[str, Tuple[Optional[float], List[float]]] = {}
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        futs = {ex.submit(client.fetch_intraday_spark, ysym_map[c]): c for c in hot_list}
+        for fut in as_completed(futs):
+            intra_map[futs[fut]] = fut.result()
 
     rs_ranks = compute_ibd_rs_ranks(bars_map)
     stocks_out: Dict[str, dict] = {}
@@ -1480,37 +1474,27 @@ def run_tw_daily(client: YahooClient, limit: int = 0, workers: int = 14):
         name, mkt, cat = meta_map[code]
         prev_i, pts_i = intra_map.get(code, (None, []))
         rec = build_stock_record(
-            code, name, mkt, bs,
-            rs_rank=rs_ranks.get(code, 50),
-            category=cat,
-            chips=chips_map.get(code, {}),
-            intra_prev=prev_i,
-            intra_pts=pts_i,
-            keep_ohlc_bars=120,
+            code, name, mkt, bs, rs_rank=rs_ranks.get(code, 50), category=cat,
+            chips=chips_map.get(code, {}), intra_prev=prev_i, intra_pts=pts_i, keep_ohlc_bars=120,
         )
         if cat == "stock" and rec["vcp"]["v1"] == "none" and not rec["in0050"] and not rec["activeTags"] and rec["ma5Streak"] < 3 and rec["turnover"] < 3.0:
-            rec["ohlc"] = rec["ohlc"][-75:]
+            rec["ohlc"] = rec["ohlc"][-65:]
         stocks_out[code] = rec
 
     payload = {
-        "version": "8.3",
-        "market": "TW",
+        "version": "8.4", "market": "TW",
         "updatedAt": datetime.now(TZ_TW).strftime("%Y-%m-%d %H:%M:%S CST"),
         "tradeDate": regime["primary"].get("date") or datetime.now(TZ_TW).strftime("%Y-%m-%d"),
-        "regime": regime,
-        "activeCoreHoldings": ACTIVE_ETF_CORE_HOLDINGS,
-        "count": len(stocks_out),
-        "stocks": stocks_out,
+        "regime": regime, "activeCoreHoldings": ACTIVE_ETF_CORE_HOLDINGS,
+        "count": len(stocks_out), "stocks": stocks_out,
     }
-    OUT_TW_DATA.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"[TW DONE] 寫入 {OUT_TW_DATA} ({OUT_TW_DATA.stat().st_size / 1e6:.2f} MB) | 共 {len(stocks_out)} 檔")
+    safe_write_json(OUT_TW_DATA, payload, len(stocks_out), min_count=30)
 
 
-def load_us_universe(session) -> List[Tuple[str, str, str, str]]:
+def load_us_universe(session: requests.Session) -> List[Tuple[str, str, str, str]]:
     uni: Dict[str, Tuple[str, str, str]] = {}
     for sym, nm in US_CORE_ETFS.items():
         uni[sym] = (nm, "LSE" if sym.endswith(".L") else "US", "etf")
-
     try:
         r = session.get(SP500_CSV_URL, timeout=20)
         if r.status_code == 200:
@@ -1521,29 +1505,26 @@ def load_us_universe(session) -> List[Tuple[str, str, str, str]]:
                     uni.setdefault(sym, (US_ZH_NAMES.get(sym, nm), "US", "stock"))
     except Exception as exc:
         print(f"[WARN] S&P 500 CSV 抓取失敗：{exc}")
-
     for sym in US_EXTRA_TICKERS:
         uni.setdefault(sym, (US_ZH_NAMES.get(sym, sym), "US", "stock"))
     for sym, nm in US_ZH_NAMES.items():
         uni.setdefault(sym, (nm, "US", "stock"))
-
     return [(s, v[0], v[1], v[2]) for s, v in sorted(uni.items())]
 
 
-def run_us_daily(client: YahooClient, limit: int = 0, workers: int = 12):
-    print("[US] 抓取美股三大指數與個股日 K ＋ 當日走勢 ＋ 籌碼估值...")
+def run_us_daily(client: YahooClient, limit: int = 0, workers: int = 10):
+    print("[US] 抓取美股三大指數與個股日 K ＋ 籌碼估值...")
     sp_reg = build_index_regime(client, "^GSPC", "S&P 500")
     ixic_reg = build_index_regime(client, "^IXIC", "那斯達克")
     sox_reg = build_index_regime(client, "^SOX", "費城半導體")
     regime = {"primary": sp_reg, "indices": [sp_reg, ixic_reg, sox_reg]}
 
     client.ensure_crumb()
-    universe = load_us_universe(client.session)
+    universe = load_us_universe(client.std_session)
     if limit > 0:
         universe = universe[:limit]
 
     bars_map: Dict[str, List[dict]] = {}
-    intra_map: Dict[str, Tuple[Optional[float], List[float]]] = {}
     meta_map: Dict[str, Tuple[str, str, str]] = {}
     chips_map: Dict[str, dict] = {}
 
@@ -1551,25 +1532,34 @@ def run_us_daily(client: YahooClient, limit: int = 0, workers: int = 12):
         sym, name, mkt, cat = item
         bs = client.fetch_chart_2y(sym, divide_lots=False)
         if len(bs) < 20:
-            return sym, name, mkt, cat, [], None, [], {}
-        prev_i, pts_i = client.fetch_intraday_spark(sym)
+            return sym, name, mkt, cat, [], {}
         chip = {} if cat == "etf" else client.fetch_us_quote_summary(sym)
-        return sym, name, mkt, cat, bs, prev_i, pts_i, chip
+        return sym, name, mkt, cat, bs, chip
 
     with ThreadPoolExecutor(max_workers=workers) as ex:
         futs = [ex.submit(worker, it) for it in universe]
         done = 0
         for fut in as_completed(futs):
-            sym, name, mkt, cat, bs, prev_i, pts_i, chip = fut.result()
+            sym, name, mkt, cat, bs, chip = fut.result()
             if bs:
                 bars_map[sym] = bs
                 meta_map[sym] = (name, mkt, cat)
-                intra_map[sym] = (prev_i, pts_i)
                 if chip:
                     chips_map[sym] = chip
             done += 1
             if done % 100 == 0 or done == len(universe):
                 print(f"[US] 進度 {done}/{len(universe)} (成功={len(bars_map)}, 含估值={len(chips_map)})")
+
+    turn_rank = sorted(bars_map.keys(), key=lambda s: bars_map[s][-1]["close"] * bars_map[s][-1]["volume"], reverse=True)
+    hot_us = set(US_CORE_ETFS.keys()) | set(US_ZH_NAMES.keys()) | set(turn_rank[:200])
+    hot_list = [s for s in hot_us if s in bars_map]
+    print(f"[US] 抓取 {len(hot_list)} 檔熱門美股當日 15 分鐘走勢...")
+
+    intra_map: Dict[str, Tuple[Optional[float], List[float]]] = {}
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        futs = {ex.submit(client.fetch_intraday_spark, s): s for s in hot_list}
+        for fut in as_completed(futs):
+            intra_map[futs[fut]] = fut.result()
 
     rs_ranks = compute_ibd_rs_ranks(bars_map)
     stocks_out: Dict[str, dict] = {}
@@ -1577,32 +1567,22 @@ def run_us_daily(client: YahooClient, limit: int = 0, workers: int = 12):
         name, mkt, cat = meta_map[sym]
         prev_i, pts_i = intra_map.get(sym, (None, []))
         stocks_out[sym] = build_stock_record(
-            sym, name, mkt, bs,
-            rs_rank=rs_ranks.get(sym, 50),
-            category=cat,
-            chips=chips_map.get(sym, {}),
-            intra_prev=prev_i,
-            intra_pts=pts_i,
-            keep_ohlc_bars=120,
+            sym, name, mkt, bs, rs_rank=rs_ranks.get(sym, 50), category=cat,
+            chips=chips_map.get(sym, {}), intra_prev=prev_i, intra_pts=pts_i, keep_ohlc_bars=120,
         )
 
     payload = {
-        "version": "8.3",
-        "market": "US",
+        "version": "8.4", "market": "US",
         "updatedAt": datetime.now(TZ_TW).strftime("%Y-%m-%d %H:%M:%S CST"),
         "tradeDate": sp_reg.get("date") or datetime.now(TZ_TW).strftime("%Y-%m-%d"),
-        "regime": regime,
-        "count": len(stocks_out),
-        "stocks": stocks_out,
+        "regime": regime, "count": len(stocks_out), "stocks": stocks_out,
     }
-    OUT_US_DATA.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"[US DONE] 寫入 {OUT_US_DATA} ({OUT_US_DATA.stat().st_size / 1e6:.2f} MB) | 共 {len(stocks_out)} 檔")
+    safe_write_json(OUT_US_DATA, payload, len(stocks_out), min_count=30)
 
 
-def run_financials(client: YahooClient, market: str = "both", limit: int = 0, workers: int = 10):
-    # 1. 台股財報（MOPS 5 年月營收 + Yahoo 20 季財報）
+def run_financials(client: YahooClient, market: str = "both", limit: int = 0, workers: int = 8):
     if market in ("both", "tw") and OUT_TW_DATA.exists():
-        tw_mrev_map = fetch_tw_mops_monthly_rev_5y(client.session)
+        tw_mrev_map = fetch_tw_mops_monthly_rev_5y()
         tw_json = json.loads(OUT_TW_DATA.read_text(encoding="utf-8"))
         tw_items = [
             (code, f"{code}.TWO" if st.get("market") == "TPEx" else f"{code}.TW", float(st.get("turnover") or 0))
@@ -1629,18 +1609,15 @@ def run_financials(client: YahooClient, market: str = "both", limit: int = 0, wo
                 if done % 200 == 0 or done == len(tw_items):
                     print(f"[FIN-TW] 進度 {done}/{len(tw_items)} (成功={len(tw_fin_out)})")
 
-        OUT_TW_FIN.write_text(json.dumps({
-            "version": "8.3", "market": "TW",
+        safe_write_json(OUT_TW_FIN, {
+            "version": "8.4", "market": "TW",
             "updatedAt": datetime.now(TZ_TW).strftime("%Y-%m-%d %H:%M:%S CST"),
             "count": len(tw_fin_out), "financials": tw_fin_out,
-        }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-        print(f"[FIN-TW DONE] 寫入 {OUT_TW_FIN} ({OUT_TW_FIN.stat().st_size / 1e6:.2f} MB) | 共 {len(tw_fin_out)} 檔")
+        }, len(tw_fin_out), min_count=20)
 
-    # 2. 美股財報（官方 SEC EDGAR XBRL 主引擎 + Yahoo 備援外國 ADR）
     if market in ("both", "us") and OUT_US_DATA.exists():
         sec = SECClient()
         sec.load_cik_map()
-
         us_json = json.loads(OUT_US_DATA.read_text(encoding="utf-8"))
         us_items = [
             (sym, float(st.get("turnover") or 0))
@@ -1650,10 +1627,9 @@ def run_financials(client: YahooClient, market: str = "both", limit: int = 0, wo
         if limit > 0:
             us_items = us_items[:limit]
 
-        print(f"[FIN-US] 開始抓取 {len(us_items)} 檔美股近 5 年（20 季）財報（SEC EDGAR 官方主力＋Yahoo 備援）...")
+        print(f"[FIN-US] 開始抓取 {len(us_items)} 檔美股近 5 年財報（SEC EDGAR 官方主力＋Yahoo 備援）...")
         us_fin_out: Dict[str, dict] = {}
-        sec_hits = 0
-        yh_hits = 0
+        sec_hits, yh_hits = 0, 0
 
         def worker_us_fin(sym: str):
             res = sec.fetch_us_financials(sym)
@@ -1679,18 +1655,17 @@ def run_financials(client: YahooClient, market: str = "both", limit: int = 0, wo
                 if done % 100 == 0 or done == len(us_items):
                     print(f"[FIN-US] 進度 {done}/{len(us_items)} (成功={len(us_fin_out)} | SEC={sec_hits} Yahoo={yh_hits})")
 
-        OUT_US_FIN.write_text(json.dumps({
-            "version": "8.3", "market": "US",
+        safe_write_json(OUT_US_FIN, {
+            "version": "8.4", "market": "US",
             "updatedAt": datetime.now(TZ_TW).strftime("%Y-%m-%d %H:%M:%S CST"),
             "count": len(us_fin_out), "financials": us_fin_out,
-        }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-        print(f"[FIN-US DONE] 寫入 {OUT_US_FIN} ({OUT_US_FIN.stat().st_size / 1e6:.2f} MB) | 共 {len(us_fin_out)} 檔 (SEC={sec_hits}, Yahoo={yh_hits})")
+        }, len(us_fin_out), min_count=20)
 
 
 def start_local_server(port: int = 8000):
     with socketserver.TCPServer(("", port), http.server.SimpleHTTPRequestHandler) as httpd:
         url = f"http://localhost:{port}"
-        print(f"\n[SERVE] TW-Alpha v8.3 本機看盤已啟動：{url}（按 Ctrl+C 關閉）\n")
+        print(f"\n[SERVE] TW-Alpha v8.4 本機看盤已啟動：{url}（按 Ctrl+C 關閉）\n")
         try:
             webbrowser.open(url)
         except Exception:
@@ -1702,10 +1677,10 @@ def start_local_server(port: int = 8000):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="TW-Alpha v8.3 台美股終端資料更新引擎")
+    parser = argparse.ArgumentParser(description="TW-Alpha v8.4 台美股終端資料更新引擎")
     parser.add_argument("--mode", choices=["all", "tw", "us", "fin", "tw_fin", "us_fin"], default="all")
     parser.add_argument("--limit", type=int, default=0)
-    parser.add_argument("--workers", type=int, default=14)
+    parser.add_argument("--workers", type=int, default=12)
     parser.add_argument("--serve", action="store_true")
     parser.add_argument("--only-serve", action="store_true")
     parser.add_argument("--port", type=int, default=8000)
@@ -1720,14 +1695,15 @@ def main():
     if args.mode in ("all", "tw"):
         run_tw_daily(client, limit=args.limit, workers=args.workers)
     if args.mode in ("all", "us"):
-        run_us_daily(client, limit=args.limit, workers=min(12, args.workers))
+        run_us_daily(client, limit=args.limit, workers=min(10, args.workers))
     if args.mode in ("all", "fin"):
-        run_financials(client, market="both", limit=args.limit, workers=min(10, args.workers))
+        run_financials(client, market="both", limit=args.limit, workers=min(8, args.workers))
     elif args.mode == "tw_fin":
-        run_financials(client, market="tw", limit=args.limit, workers=min(10, args.workers))
+        run_financials(client, market="tw", limit=args.limit, workers=min(8, args.workers))
     elif args.mode == "us_fin":
-        run_financials(client, market="us", limit=args.limit, workers=min(10, args.workers))
+        run_financials(client, market="us", limit=args.limit, workers=min(8, args.workers))
 
+    append_github_summary()
     print(f"[ALL DONE] 總耗時 {time.time() - t0:.1f} 秒")
     if args.serve:
         start_local_server(args.port)
