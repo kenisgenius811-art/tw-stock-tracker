@@ -30,12 +30,12 @@
       padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 20px);
     }
 
-    /* Top App Header (exact replica of screenshot) */
+    /* Top App Header (safe-area-inset-top fixed for iPhone Dynamic Island) */
     header {
       position: sticky; top: 0; z-index: 40;
-      background: rgba(7, 12, 22, 0.95); backdrop-filter: blur(12px);
+      background: rgba(7, 12, 22, 0.96); backdrop-filter: blur(12px);
       border-bottom: 1px solid #152033;
-      padding: 12px 14px 10px;
+      padding: calc(env(safe-area-inset-top, 0px) + 12px) 14px 10px;
     }
     .hdr-wrap { max-width: 780px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .hdr-left { display: flex; flex-direction: column; gap: 5px; }
@@ -78,23 +78,21 @@
     /* Market Breadth Summary Card */
     .breadth-card {
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 14px; padding: 12px 14px; margin-bottom: 12px;
+      border-radius: 14px; padding: 11px 14px; margin-bottom: 11px;
     }
-    .breadth-grid { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; gap: 4px; margin-bottom: 10px; }
-    .b-lbl { font-size: 11.5px; color: var(--muted); margin-bottom: 3px; }
-    .b-val { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
-    .breadth-bar {
-      height: 6px; border-radius: 99px; overflow: hidden; display: flex; gap: 2px; background: #1e293b;
-    }
+    .breadth-grid { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; gap: 4px; margin-bottom: 9px; }
+    .b-lbl { font-size: 11.5px; color: var(--muted); margin-bottom: 2px; }
+    .b-val { font-size: 17.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .breadth-bar { height: 6px; border-radius: 99px; overflow: hidden; display: flex; gap: 2px; background: #1e293b; }
     .bb-up { background: var(--up); height: 100%; transition: width 0.3s; }
     .bb-flat { background: #64748b; height: 100%; transition: width 0.3s; }
     .bb-down { background: var(--down); height: 100%; transition: width 0.3s; }
 
     /* Search Input */
-    .search-box { position: relative; margin-bottom: 12px; }
+    .search-box { position: relative; margin-bottom: 11px; }
     .search-box input {
       width: 100%; background: var(--surface); border: 1px solid var(--border);
-      color: var(--text); border-radius: 14px; padding: 12px 14px 12px 38px;
+      color: var(--text); border-radius: 14px; padding: 11px 14px 11px 38px;
       font-size: 14.5px; outline: none; transition: border-color 0.15s;
     }
     .search-box input:focus { border-color: var(--blue); }
@@ -110,93 +108,94 @@
     }
     .s-hit:hover { background: #162238; }
 
-    /* Filter & Sort Dual Dropdown Card (exact replica) */
+    /* Filter & Sort Dual Dropdown Card */
     .ctrl-card {
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 14px; padding: 12px 14px; margin-bottom: 12px;
+      border-radius: 14px; padding: 11px 14px; margin-bottom: 11px;
     }
     .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .ctrl-lbl { font-size: 12px; font-weight: 700; color: #cbd5e1; margin-bottom: 6px; display: flex; align-items: center; gap: 5px; }
     .ctrl-card select {
       width: 100%; background: #09101d; border: 1px solid #243550; color: var(--text);
-      padding: 10px 10px; border-radius: 10px; font-size: 13.5px; font-weight: 700; outline: none; cursor: pointer;
+      padding: 9px 10px; border-radius: 10px; font-size: 13.5px; font-weight: 700; outline: none; cursor: pointer;
     }
     .ctrl-card select:focus { border-color: var(--blue); }
-    .ctrl-count { margin-top: 10px; font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+    .ctrl-count { margin-top: 9px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
 
-    /* Mini Horizontal ETF Strip (for Active ETF / US ETF) */
+    /* Mini Horizontal ETF Strip */
     .mini-strip {
-      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; scrollbar-width: none;
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 11px; scrollbar-width: none;
     }
     .mini-strip::-webkit-scrollbar { display: none; }
     .mini-card {
-      flex: 0 0 auto; min-width: 136px; background: var(--surface); border: 1px solid var(--border);
+      flex: 0 0 auto; min-width: 134px; background: var(--surface); border: 1px solid var(--border);
       border-radius: 12px; padding: 9px 11px; cursor: pointer;
     }
     .mini-card:hover { border-color: var(--blue); }
 
-    /* Stock Card List (exact replica of screenshot cards) */
-    .stock-list { display: flex; flex-direction: column; gap: 11px; }
+    /* Clean Minimal Stock Card with Intraday Sparkline */
+    .stock-list { display: flex; flex-direction: column; gap: 9px; }
     .stock-card {
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 15px; padding: 14px 15px; cursor: pointer; transition: border-color 0.14s, background 0.14s;
+      border-radius: 14px; padding: 12px 13px; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      transition: border-color 0.14s, background 0.14s;
     }
     .stock-card:hover { border-color: #334e78; background: #10192c; }
-    .sc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .sc-name-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+
+    .sc-left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .sc-title-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
     .star-btn {
-      background: none; border: none; padding: 0; font-size: 18px; line-height: 1;
-      color: #475569; cursor: pointer;
+      background: none; border: none; padding: 0; font-size: 17px; line-height: 1;
+      color: #475569; cursor: pointer; flex-shrink: 0;
     }
     .star-btn.on { color: #fbbf24; }
-    .trend-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
-    .trend-dot.ok { background: #22c55e; }
-    .trend-dot.weak { background: #f59e0b; }
-    .trend-dot.bear { background: #ef4444; }
-    .sc-code-name { font-size: 16.5px; font-weight: 800; color: #f8fafc; letter-spacing: 0.2px; }
-    .ind-tag {
-      background: #1b2840; color: #94a3b8; font-size: 11.5px; font-weight: 700;
-      padding: 2px 7px; border-radius: 6px;
+    .sc-code { font-size: 15.5px; font-weight: 800; color: #f8fafc; letter-spacing: 0.2px; flex-shrink: 0; }
+    .sc-name {
+      font-size: 14.5px; font-weight: 700; color: #cbd5e1;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .sc-price-col { text-align: right; font-variant-numeric: tabular-nums; }
-    .sc-price { font-size: 19px; font-weight: 800; line-height: 1.15; }
-    .sc-chg { font-size: 13px; font-weight: 700; margin-top: 2px; }
+    .sc-sepa-dot {
+      font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 5px; flex-shrink: 0;
+      background: rgba(239, 68, 68, 0.22); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45);
+    }
+    .sc-sepa-dot.wch {
+      background: rgba(245, 158, 11, 0.18); color: #fde68a; border-color: rgba(245, 158, 11, 0.45);
+    }
+    .sc-sub-line {
+      padding-left: 23px; font-size: 12.5px; color: var(--muted);
+      font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .sc-sub-line b { color: #cbd5e1; font-weight: 700; }
 
-    .sc-mid {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      margin-top: 10px; flex-wrap: wrap;
+    /* Center Intraday Sparkline Box */
+    .sc-spark {
+      width: 96px; height: 42px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(9, 15, 29, 0.65); border: 1px solid #18253c; border-radius: 9px;
+      padding: 3px 4px;
     }
-    .sc-vcp-wrap { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-    .vcp-pill {
-      font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 7px;
-      background: #162033; color: #8b9bb4; border: 1px solid #24334d;
-    }
-    .vcp-pill.brk { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border-color: rgba(239, 68, 68, 0.55); }
-    .vcp-pill.wch { background: rgba(245, 158, 11, 0.18); color: #fde68a; border-color: rgba(245, 158, 11, 0.5); }
-    .vcp-seq { font-size: 12.5px; font-weight: 700; color: #38bdf8; font-variant-numeric: tabular-nums; }
-    .sc-vol { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .sc-spark svg { width: 100%; height: 100%; overflow: visible; display: block; }
 
-    .sc-badges { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
-    .bdg {
-      display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700;
-      padding: 3px 9px; border-radius: 7px;
+    /* Right Price & Change% Column */
+    .sc-right { min-width: 84px; text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+    .sc-price { font-size: 17px; font-weight: 800; line-height: 1.2; }
+    .sc-pct-pill {
+      display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 800;
+      padding: 2px 7px; border-radius: 6px; min-width: 62px; text-align: center;
     }
-    .bdg-5ma { background: rgba(14, 165, 233, 0.16); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); }
-    .bdg-foreign { background: rgba(6, 182, 212, 0.15); color: #67e8f9; border: 1px solid rgba(34, 211, 238, 0.35); }
-    .bdg-trust { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
-    .bdg-warn { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
-    .bdg-fin { background: rgba(168, 85, 247, 0.16); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.38); }
-
-    .sc-foot {
-      margin-top: 10px; padding-top: 9px; border-top: 1px solid #162134;
-      font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px;
-      font-variant-numeric: tabular-nums;
-    }
-    .sc-foot b { color: #e2e8f0; font-weight: 700; }
+    .sc-pct-pill.up { background: rgba(239, 68, 68, 0.18); color: #f87171; }
+    .sc-pct-pill.down { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
+    .sc-pct-pill.flat { background: rgba(100, 116, 139, 0.2); color: #cbd5e1; }
 
     .up { color: var(--up); }
     .down { color: var(--down); }
     .flat { color: #cbd5e1; }
+    .ind-tag { background: #1b2840; color: #94a3b8; font-size: 11.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px; }
+    .vcp-pill { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 7px; background: #162033; color: #8b9bb4; border: 1px solid #24334d; }
+    .vcp-pill.brk { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border-color: rgba(239, 68, 68, 0.55); }
+    .vcp-pill.wch { background: rgba(245, 158, 11, 0.18); color: #fde68a; border-color: rgba(245, 158, 11, 0.5); }
+
     .load-more-btn {
       width: 100%; margin-top: 12px; background: var(--surface2); border: 1px solid var(--border);
       color: var(--blue); padding: 12px; border-radius: 12px; font-size: 13.5px; font-weight: 700; cursor: pointer;
@@ -214,7 +213,7 @@
     .hm-name { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 2px 0; }
     .hm-chg { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
 
-    /* Bottom Navigation Bar (exact 6 tabs from screenshot) */
+    /* Bottom Navigation Bar (6 tabs) */
     nav.bottom-nav {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
       background: rgba(9, 14, 26, 0.98); backdrop-filter: blur(14px);
@@ -231,7 +230,7 @@
     .nav-btn .nico { font-size: 19px; line-height: 1; }
     .nav-btn.active { color: var(--blue); }
 
-    /* Detail Fullscreen Sheet / Modal (exact replica of Left Screenshot IMG_0583) */
+    /* Detail Fullscreen Sheet / Modal */
     .modal-bg {
       position: fixed; inset: 0; z-index: 90; background: rgba(3, 6, 14, 0.86);
       display: none; align-items: flex-end; justify-content: center;
@@ -267,15 +266,11 @@
     .ms-big-chg { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
     .ms-vol-vcp { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
 
-    /* 4 Sub-tabs inside Detail Modal (技術/VCP | 法人/資券 | 季報 | 月營收) */
-    .ms-tabs {
-      display: grid; grid-template-columns: repeat(4, 1fr);
-      border-bottom: 1px solid #182438; padding: 0 8px;
-    }
+    .ms-tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid #182438; padding: 0 8px; }
     .ms-tab {
       background: transparent; border: none; border-bottom: 2.5px solid transparent;
       color: var(--muted); padding: 11px 4px; font-size: 13.5px; font-weight: 700;
-      cursor: pointer; text-align: center; transition: color 0.15s, border-color 0.15s;
+      cursor: pointer; text-align: center;
     }
     .ms-tab.active { color: var(--blue); border-bottom-color: var(--blue); }
     .ms-body { padding: 14px 16px 26px; flex: 1; }
@@ -284,20 +279,12 @@
       font-size: 15px; font-weight: 800; color: #e2e8f0; margin: 2px 0 10px;
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
     }
-    .chart-card {
-      background: #0c1424; border: 1px solid #1b2942; border-radius: 14px;
-      padding: 12px; margin-bottom: 14px;
-    }
+    .chart-card { background: #0c1424; border: 1px solid #1b2942; border-radius: 14px; padding: 12px; margin-bottom: 14px; }
     canvas { width: 100%; display: block; touch-action: pan-y; }
 
-    /* Quarterly Table (exact replica of Left Screenshot IMG_0583) */
-    .q-table-card {
-      background: #0c1424; border: 1px solid #1b2942; border-radius: 14px; overflow: hidden;
-    }
+    .q-table-card { background: #0c1424; border: 1px solid #1b2942; border-radius: 14px; overflow: hidden; }
     .q-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-    .q-table th, .q-table td {
-      padding: 12px 10px; text-align: right; border-bottom: 1px solid #162236; font-size: 14px;
-    }
+    .q-table th, .q-table td { padding: 12px 10px; text-align: right; border-bottom: 1px solid #162236; font-size: 14px; }
     .q-table th { color: var(--muted); font-size: 13px; font-weight: 700; background: #0f192d; }
     .q-table th:first-child, .q-table td:first-child { text-align: left; padding-left: 14px; }
     .q-table th:last-child, .q-table td:last-child { padding-right: 14px; }
@@ -316,17 +303,12 @@
     .kpi-box { background: #0c1424; border: 1px solid #1b2942; border-radius: 12px; padding: 10px 12px; }
     .kpi-lbl { font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
     .kpi-val { font-size: 15.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
-
     .legend-row { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11.5px; color: var(--muted); margin-top: 8px; }
     .lg-dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; margin-right: 4px; }
 
-    /* Settings Modal */
-    .settings-box {
-      width: 92%; max-width: 460px; background: #0e1628; border: 1px solid var(--border);
-      border-radius: 16px; padding: 18px;
-    }
+    .settings-box { width: 92%; max-width: 460px; background: #0e1628; border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
     .toast {
-      position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 120;
+      position: fixed; top: calc(env(safe-area-inset-top, 0px) + 74px); left: 50%; transform: translateX(-50%); z-index: 120;
       background: #1e293b; border: 1px solid var(--blue); color: #f8fafc;
       padding: 8px 16px; border-radius: 99px; font-size: 13px; font-weight: 700;
       display: none; box-shadow: 0 8px 20px rgba(0,0,0,0.6);
@@ -336,7 +318,6 @@
 <body>
   <div id="toast" class="toast"></div>
 
-  <!-- Top Header -->
   <header>
     <div class="hdr-wrap">
       <div class="hdr-left">
@@ -357,13 +338,12 @@
   </header>
 
   <main class="container">
-    <!-- Market Breadth Summary Card -->
     <div class="breadth-card" id="breadthCard">
       <div class="breadth-grid">
         <div><div class="b-lbl">上漲</div><div class="b-val up" id="bUp">0</div></div>
         <div><div class="b-lbl">平盤</div><div class="b-val flat" id="bFlat">0</div></div>
         <div><div class="b-lbl">下跌</div><div class="b-val down" id="bDown">0</div></div>
-        <div><div class="b-lbl" id="bVcpLbl">VCP 突破/蓄勢</div><div class="b-val" style="color:#fbbf24;" id="bVcp">0/0</div></div>
+        <div><div class="b-lbl" id="bVcpLbl">SEPA 突破/蓄勢</div><div class="b-val" style="color:#fbbf24;" id="bVcp">0/0</div></div>
       </div>
       <div class="breadth-bar">
         <div class="bb-up" id="barUp" style="width:33%"></div>
@@ -372,17 +352,14 @@
       </div>
     </div>
 
-    <!-- Search Bar -->
     <div class="search-box" id="searchBoxWrap">
       <span class="s-ico">🔍</span>
       <input id="searchInput" type="text" placeholder="搜尋 0050 代號、名稱或產業（例：2330、台積電、AI）" autocomplete="off" />
       <div class="search-drop" id="searchDrop"></div>
     </div>
 
-    <!-- Optional Horizontal Strip for Active ETFs / US ETFs / Heatmap Switch -->
     <div id="miniStripArea"></div>
 
-    <!-- Dual Dropdown Control Card (篩選條件含 SEPA 選項 + 排序方式) -->
     <div class="ctrl-card" id="ctrlCard">
       <div class="ctrl-grid">
         <div>
@@ -394,8 +371,8 @@
           <select id="sortSelect" onchange="onSortChange()">
             <option value="chg_desc">單日漲跌幅 ↓</option>
             <option value="chg_asc">單日漲跌幅 ↑</option>
+            <option value="turn_desc">成交金額 ↓</option>
             <option value="rs_desc">RS 強度 ↓</option>
-            <option value="turn_desc">成交額 ↓</option>
             <option value="vol_desc">量比 ↓</option>
             <option value="yoy_desc">季營收 YoY ↓</option>
             <option value="code_asc">代碼 ↑</option>
@@ -408,11 +385,9 @@
       </div>
     </div>
 
-    <!-- Main Stock Cards / Heatmap / Assets Container -->
     <div id="mainContent"></div>
   </main>
 
-  <!-- Fixed 6-Tab Bottom Navigation (exact replica of right screenshot) -->
   <nav class="bottom-nav">
     <button class="nav-btn" data-tab="assets" onclick="switchNav('assets')">
       <span class="nico">💼</span><span>我的資產</span>
@@ -434,7 +409,7 @@
     </button>
   </nav>
 
-  <!-- Individual Stock Detail Modal (exact replica of left screenshot) -->
+  <!-- Stock Detail Modal -->
   <div class="modal-bg" id="detailModal" onclick="if(event.target===this) closeDetail()">
     <div class="modal-sheet">
       <div class="ms-head">
@@ -472,11 +447,11 @@
     </div>
   </div>
 
-  <!-- Settings & DB Info Modal -->
+  <!-- Settings Modal -->
   <div class="modal-bg" id="settingsModal" onclick="if(event.target===this) closeSettings()">
     <div class="settings-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <b style="font-size:16px;">⚙️ TW-Alpha v8.2 系統狀態</b>
+        <b style="font-size:16px;">⚙️ TW-Alpha v8.3 系統狀態</b>
         <button class="ms-close" onclick="closeSettings()">×</button>
       </div>
       <div id="settingsBody"></div>
@@ -500,15 +475,15 @@ const DEFAULT_ACTIVE_HOLDINGS = {
 };
 
 const STATE = {
-  nav: 'etf0050',     // assets | etf0050 | twall | active | us | heatmap
+  nav: 'etf0050',
   filter: 'all',
   sort: 'chg_desc',
   query: '',
-  showLimit: 80,
-  hmScope: 'etf0050', // etf0050 | twtop | ustop
+  showLimit: 100,
+  hmScope: 'etf0050',
   detailItem: null,
-  detailTab: 'tech',  // tech | chips | quarter | revenue
-  subInd: 'pure',     // pure | vol | macd | kdj
+  detailTab: 'tech',
+  subInd: 'pure',
   data: { TW: null, US: null },
   fin: { TW: {}, US: {} },
   favs: JSON.parse(localStorage.getItem('tw_alpha_favs_v82') || '["TW:0050","TW:2330","TW:2345","TW:3017","US:VOO","US:SOXX","US:NVDA"]'),
@@ -532,8 +507,7 @@ function toggleFav(mkt, code, ev) {
 
 function showToast(msg) {
   const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.style.display = 'block';
+  el.textContent = msg; el.style.display = 'block';
   clearTimeout(window.__toastTimer);
   window.__toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2200);
 }
@@ -542,6 +516,17 @@ function fmtPrice(p) {
   if (p == null) return '—';
   if (p >= 1000) return p.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   return p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function fmtTurnover(t, mkt) {
+  if (t == null || t <= 0) return '成交額 —';
+  if (mkt === 'TW') {
+    if (t >= 1) return `成交額 <b>${t.toFixed(1)} 億</b>`;
+    return `成交額 <b>${Math.round(t * 10000).toLocaleString()} 萬</b>`;
+  }
+  // US turnover is in Million USD (M$)
+  if (t >= 1000) return `成交額 <b>$${(t / 1000).toFixed(2)}B</b>`;
+  return `成交額 <b>$${t.toFixed(1)}M</b>`;
 }
 
 function fmtVol(v, mkt) {
@@ -556,9 +541,11 @@ function normalizeStock(raw, mkt) {
   const s = { ...raw, _mkt: mkt };
   if (s.price == null && s.close != null) s.price = s.close;
   if (s.chgPct == null && s.changePct != null) s.chgPct = s.changePct;
-  if (s.chgAmt == null && s.price != null && s.chgPct != null) {
-    const prev = s.price / (1 + s.chgPct / 100);
-    s.chgAmt = +(s.price - prev).toFixed(2);
+  if (s.prevClose == null && s.price != null && s.chgPct != null) {
+    s.prevClose = +(s.price / (1 + s.chgPct / 100)).toFixed(2);
+  }
+  if (s.chgAmt == null && s.price != null && s.prevClose != null) {
+    s.chgAmt = +(s.price - s.prevClose).toFixed(2);
   }
   if (s.turnover == null && s.turnoverYi != null) s.turnover = s.turnoverYi;
   if (s.rs == null) s.rs = 50;
@@ -586,9 +573,7 @@ function getStocks(mkt) {
   return Object.values(d.stocks).map(s => normalizeStock(s, mkt));
 }
 
-function getFin(mkt, code) {
-  return (STATE.fin[mkt] || {})[code] || null;
-}
+function getFin(mkt, code) { return (STATE.fin[mkt] || {})[code] || null; }
 
 function getLatestFin(mkt, code) {
   const f = getFin(mkt, code);
@@ -634,7 +619,7 @@ function switchNav(tab) {
   STATE.nav = tab;
   STATE.filter = 'all';
   STATE.query = '';
-  STATE.showLimit = 80;
+  STATE.showLimit = 100;
   document.getElementById('searchInput').value = '';
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   renderCurrentView();
@@ -643,7 +628,7 @@ function switchNav(tab) {
 
 function onFilterChange() {
   STATE.filter = document.getElementById('filterSelect').value;
-  STATE.showLimit = 80;
+  STATE.showLimit = 100;
   renderListAndBreadth();
 }
 
@@ -657,8 +642,7 @@ function getPoolForNav() {
   if (STATE.nav === 'twall') return getStocks('TW').filter(s => !s.isEtf);
   if (STATE.nav === 'us') return getStocks('US').filter(s => !s.isEtf);
   if (STATE.nav === 'assets') {
-    const all = [...getStocks('TW'), ...getStocks('US')];
-    return all.filter(s => isFav(s._mkt, s.code));
+    return [...getStocks('TW'), ...getStocks('US')].filter(s => isFav(s._mkt, s.code));
   }
   if (STATE.nav === 'active') {
     const twAll = getStocks('TW'), usAll = getStocks('US');
@@ -707,7 +691,8 @@ function renderHeaderStatus() {
   pill.innerHTML = `<span class="dot-sm"></span>${isBull ? '盤後日結' : '大盤破月線'}`;
 
   const dStr = activeD?.tradeDate || (activeD?.updatedAt ? activeD.updatedAt.slice(0, 10) : '尚未建檔');
-  const syncLbl = (twD && usD) ? '美股已同步' : (usD ? '美股就緒' : '等待同步');
+  const usFinCnt = Object.keys(STATE.fin.US || {}).length;
+  const syncLbl = usFinCnt > 0 ? `美股財報 ${usFinCnt} 檔` : (usD ? '美股已同步' : '等待同步');
   txt.textContent = `${dStr} · ${syncLbl}`;
 }
 
@@ -729,10 +714,7 @@ function renderCurrentView() {
   inp.placeholder = phMap[STATE.nav] || phMap.etf0050;
 
   renderMiniStrip();
-  if (isHM) {
-    renderHeatmap();
-    return;
-  }
+  if (isHM) { renderHeatmap(); return; }
   populateFilterSelect();
   renderListAndBreadth();
 }
@@ -846,7 +828,6 @@ function populateFilterSelect() {
 
 function renderListAndBreadth() {
   const basePool = getPoolForNav();
-  // Breadth stats for current tab's pool
   const nUp = basePool.filter(s => s.chgPct > 0).length;
   const nDown = basePool.filter(s => s.chgPct < 0).length;
   const nFlat = basePool.length - nUp - nDown;
@@ -856,7 +837,6 @@ function renderListAndBreadth() {
   document.getElementById('bUp').textContent = nUp;
   document.getElementById('bFlat').textContent = nFlat;
   document.getElementById('bDown').textContent = nDown;
-  document.getElementById('bVcpLbl').textContent = 'SEPA 突破/蓄勢';
   document.getElementById('bVcp').textContent = `${nBrk}/${nWch}`;
 
   const totB = Math.max(1, basePool.length);
@@ -864,7 +844,6 @@ function renderListAndBreadth() {
   document.getElementById('barFlat').style.width = (nFlat / totB * 100) + '%';
   document.getElementById('barDown').style.width = (nDown / totB * 100) + '%';
 
-  // Regime hint
   const pri = (STATE.nav === 'us' ? STATE.data.US : STATE.data.TW)?.regime?.primary;
   const rh = document.getElementById('regimeHintText');
   if (pri) {
@@ -881,7 +860,6 @@ function renderListAndBreadth() {
     );
   }
 
-  // Sort
   rows.sort((a, b) => {
     if (STATE.sort === 'chg_asc') return (a.chgPct || 0) - (b.chgPct || 0);
     if (STATE.sort === 'rs_desc') return (b.rs || 0) - (a.rs || 0);
@@ -912,83 +890,67 @@ function renderListAndBreadth() {
   box.innerHTML = html;
 }
 
+/* 產生精簡卡片內的「當日股價走勢 SVG 迷你圖」（含昨收虛線與紅綠漸層） */
+function buildIntradaySparkSVG(s) {
+  let pts = Array.isArray(s.intra) && s.intra.length >= 2 ? s.intra : null;
+  if (!pts && Array.isArray(s.ohlc) && s.ohlc.length) {
+    const b = s.ohlc[s.ohlc.length - 1]; // [date, o, h, l, c, v]
+    pts = b[4] >= b[1] ? [b[1], b[3], b[2], b[4]] : [b[1], b[2], b[3], b[4]];
+  }
+  if (!pts || pts.length < 2) {
+    return `<svg viewBox="0 0 100 40"><line x1="2" y1="20" x2="98" y2="20" stroke="#475569" stroke-dasharray="2 2" stroke-width="1"/></svg>`;
+  }
+  const ref = (s.prevClose != null && s.prevClose > 0) ? s.prevClose : pts[0];
+  const all = [...pts, ref];
+  let hi = Math.max(...all), lo = Math.min(...all);
+  if (hi - lo < 1e-6) { hi += 1; lo -= 1; }
+  const padY = 4, H = 40, W = 100, usableH = H - padY * 2;
+  const yOf = v => padY + (hi - v) / (hi - lo) * usableH;
+
+  const coords = pts.map((v, i) => {
+    const x = 2 + (i / (pts.length - 1)) * (W - 6);
+    return [x, yOf(v)];
+  });
+  const lineD = coords.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  const areaD = `${lineD} L${coords[coords.length - 1][0].toFixed(1)},${(H - 2).toFixed(1)} L${coords[0][0].toFixed(1)},${(H - 2).toFixed(1)} Z`;
+  const refY = yOf(ref).toFixed(1);
+  const [ex, ey] = coords[coords.length - 1];
+
+  const strokeCol = s.chgPct > 0 ? '#ef4444' : (s.chgPct < 0 ? '#22c55e' : '#94a3b8');
+  const fillCol = s.chgPct > 0 ? 'rgba(239,68,68,0.16)' : (s.chgPct < 0 ? 'rgba(34,197,94,0.15)' : 'rgba(148,163,184,0.12)');
+
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <line x1="2" y1="${refY}" x2="${W - 2}" y2="${refY}" stroke="#475569" stroke-opacity="0.65" stroke-dasharray="2.5 2.5" stroke-width="0.9"/>
+    <path d="${areaD}" fill="${fillCol}"/>
+    <path d="${lineD}" fill="none" stroke="${strokeCol}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="2.2" fill="${strokeCol}"/>
+  </svg>`;
+}
+
+/* 極簡乾淨的個股卡片：代碼＋名稱、成交金額、當日走勢圖、股價＆漲跌幅 */
 function renderStockCard(s) {
   const mkt = s._mkt;
   const cls = s.chgPct > 0 ? 'up' : (s.chgPct < 0 ? 'down' : 'flat');
   const sign = s.chgPct > 0 ? '+' : '';
-  const amtSign = s.chgAmt > 0 ? '+' : '';
-  const dotCls = s.trendAlert === 'bear' ? 'bear' : (s.trendAlert === 'weak' ? 'weak' : 'ok');
-
-  const v = s.vcp || {};
-  let vcpPill = `<span class="vcp-pill">無 VCP 型態</span>`;
-  if (v.status === 'breakout') vcpPill = `<span class="vcp-pill brk">🏆 SEPA 突破</span>`;
-  else if (v.status === 'watch') vcpPill = `<span class="vcp-pill wch">🎯 SEPA 蓄勢</span>`;
-  else if (v.v2 === 'breakout') vcpPill = `<span class="vcp-pill wch">⚡ VCP v2 突破</span>`;
-  else if (v.v1 === 'breakout') vcpPill = `<span class="vcp-pill wch">📌 VCP 突破</span>`;
-  const seqHtml = v.contractions?.length ? `<span class="vcp-seq">${v.contractions.join('→')}</span>` : '';
-
-  const c = s.chips || {};
-  const badges = [];
-  if (s.ma5Streak >= 3) badges.push(`<span class="bdg bdg-5ma">🚀 沿5MA ${s.bias5 >= 0 ? '+' : ''}${s.bias5}%</span>`);
-  if (mkt === 'TW') {
-    if (c.foreignStreak >= 2) badges.push(`<span class="bdg bdg-foreign">🌐 外連買${c.foreignStreak}日</span>`);
-    if (c.trustStreak >= 2) badges.push(`<span class="bdg bdg-trust">🏦 投連買${c.trustStreak}日</span>`);
-  } else {
-    const lf = getLatestFin('US', s.code);
-    const yoy = lf?.yoy ?? c.revGrowthPct;
-    if (yoy != null) badges.push(`<span class="bdg bdg-fin">📑 營收YoY ${yoy >= 0 ? '+' : ''}${yoy}%</span>`);
-    if (c.instPct != null && c.instPct >= 65) badges.push(`<span class="bdg bdg-foreign">🏦 機構 ${c.instPct}%</span>`);
-    if (c.upsidePct != null && c.upsidePct >= 10) badges.push(`<span class="bdg bdg-trust">🎯 目標價 +${c.upsidePct}%</span>`);
-  }
-  if (s.rs >= 80) badges.push(`<span class="bdg bdg-trust">RS ${s.rs}</span>`);
-  if (s.trendAlert === 'bear') badges.push(`<span class="bdg bdg-warn">⚠️ 破季線轉空</span>`);
-
-  let footHtml = '';
-  if (mkt === 'TW') {
-    const mChg = c.marginChg != null ? `<span class="${c.marginChg >= 0 ? 'up' : 'down'}">(${c.marginChg >= 0 ? '+' : ''}${c.marginChg})</span>` : '';
-    const sChg = c.shortChg != null ? `<span class="${c.shortChg >= 0 ? 'up' : 'down'}">(${c.shortChg >= 0 ? '+' : ''}${c.shortChg})</span>` : '';
-    if (c.marginBal != null) {
-      footHtml = `<div class="sc-foot">
-        <span>融資 <b>${c.marginBal.toLocaleString()}</b>${mChg}</span>
-        <span>融券 <b>${(c.shortBal || 0).toLocaleString()}</b>${sChg}</span>
-        <span>券資比 <b>${c.shortMarginRatio ?? 0}%</b></span>
-      </div>`;
-    } else if (v.pivot) {
-      footHtml = `<div class="sc-foot"><span>樞紐價 <b>${v.pivot}</b></span><span>-7%停損 <b class="up">${v.stopLoss}</b></span><span>20MA <b>${s.ma20 || '—'}</b></span></div>`;
-    }
-  } else {
-    const lf = getLatestFin('US', s.code);
-    const epsTxt = lf?.eps != null ? `$${lf.eps}` : '—';
-    const gmTxt = (lf?.gm ?? c.grossMarginPct) != null ? `${lf?.gm ?? c.grossMarginPct}%` : '—';
-    const peTxt = c.pe ? `${c.pe}` : (c.fwdPe ? `${c.fwdPe}(遠)` : '—');
-    const shTxt = c.shortPct != null ? `${c.shortPct}%` : '—';
-    footHtml = `<div class="sc-foot">
-      <span>季EPS <b>${epsTxt}</b></span>
-      <span>毛利率 <b>${gmTxt}</b></span>
-      <span>PE <b>${peTxt}</b></span>
-      <span>放空 <b>${shTxt}</b></span>
-    </div>`;
-  }
+  const sepaTag = s.vcp?.status === 'breakout'
+    ? `<span class="sc-sepa-dot">SEPA</span>`
+    : (s.vcp?.status === 'watch' ? `<span class="sc-sepa-dot wch">蓄勢</span>` : '');
 
   return `<div class="stock-card" onclick="openDetail('${mkt}','${s.code}')">
-    <div class="sc-top">
-      <div class="sc-name-row">
+    <div class="sc-left">
+      <div class="sc-title-line">
         <button class="star-btn ${isFav(mkt, s.code) ? 'on' : ''}" onclick="toggleFav('${mkt}','${s.code}',event)">★</button>
-        <span class="trend-dot ${dotCls}"></span>
-        <span class="sc-code-name">${s.code} ${s.name}</span>
-        <span class="ind-tag">${s.tag}</span>
+        <span class="sc-code">${s.code}</span>
+        <span class="sc-name">${s.name}</span>
+        ${sepaTag}
       </div>
-      <div class="sc-price-col">
-        <div class="sc-price ${cls}">${mkt === 'US' ? '$' : ''}${fmtPrice(s.price)}</div>
-        <div class="sc-chg ${cls}">${amtSign}${fmtPrice(s.chgAmt)} (${sign}${s.chgPct}%)</div>
-      </div>
+      <div class="sc-sub-line">${fmtTurnover(s.turnover, mkt)}</div>
     </div>
-    <div class="sc-mid">
-      <div class="sc-vcp-wrap">${vcpPill}${seqHtml}</div>
-      <div class="sc-vol">${fmtVol(s.vol, mkt)}</div>
+    <div class="sc-spark" title="當日股價走勢（虛線為昨收）">${buildIntradaySparkSVG(s)}</div>
+    <div class="sc-right">
+      <div class="sc-price ${cls}">${mkt === 'US' ? '$' : ''}${fmtPrice(s.price)}</div>
+      <div class="sc-pct-pill ${cls}">${sign}${s.chgPct.toFixed(2)}%</div>
     </div>
-    ${badges.length ? `<div class="sc-badges">${badges.join('')}</div>` : ''}
-    ${footHtml}
   </div>`;
 }
 
@@ -1017,28 +979,24 @@ function renderHeatmap() {
     : `<div class="empty-box">尚無熱力圖資料</div>`;
 }
 
-/* Search Bar Binding (filters current list + dropdown for cross-market jump) */
 function bindSearch() {
   const inp = document.getElementById('searchInput');
   const drop = document.getElementById('searchDrop');
   inp.addEventListener('input', () => {
     const q = inp.value.trim();
     STATE.query = q;
-    STATE.showLimit = 80;
+    STATE.showLimit = 100;
     if (STATE.nav !== 'heatmap') renderListAndBreadth();
     if (!q) { drop.style.display = 'none'; return; }
     const ql = q.toLowerCase();
     const hits = [...getStocks('TW'), ...getStocks('US')].filter(s =>
       s.code.toLowerCase().includes(ql) || (s.name || '').toLowerCase().includes(ql) || (s.tag || '').toLowerCase().includes(ql)
     ).slice(0, 12);
-    if (!hits.length) {
-      drop.style.display = 'none';
-      return;
-    }
+    if (!hits.length) { drop.style.display = 'none'; return; }
     drop.innerHTML = hits.map(s => {
       const cls = s.chgPct > 0 ? 'up' : (s.chgPct < 0 ? 'down' : 'flat');
       return `<div class="s-hit" onclick="jumpFromSearch('${s._mkt}','${s.code}')">
-        <div><span class="ind-tag" style="margin-right:6px;">${s._mkt === 'TW' ? '🇹🇼' : '🇺🇸'}</span><b>${s.code} ${s.name}</b> <span style="color:var(--muted);font-size:12px;">${s.tag}</span></div>
+        <div><span class="ind-tag" style="margin-right:6px;">${s._mkt === 'TW' ? '🇹🇼' : '🇺🇸'}</span><b>${s.code} ${s.name}</b></div>
         <div style="font-variant-numeric:tabular-nums;"><b>${s._mkt === 'US' ? '$' : ''}${fmtPrice(s.price)}</b> <span class="${cls}" style="font-weight:700;margin-left:5px;">${s.chgPct > 0 ? '+' : ''}${s.chgPct}%</span></div>
       </div>`;
     }).join('');
@@ -1055,7 +1013,7 @@ function jumpFromSearch(mkt, code) {
 }
 
 /* ============================================================
-   Individual Stock Detail Modal (exact replica of Left Screenshot)
+   Individual Stock Detail Modal (技術/VCP | 法人/資券 | 季報 | 月營收)
    ============================================================ */
 function openDetail(mkt, code) {
   const d = STATE.data[mkt];
@@ -1086,7 +1044,6 @@ function openDetail(mkt, code) {
   else if (v.status === 'watch') { vp.className = 'vcp-pill wch'; vp.textContent = '🎯 SEPA 蓄勢'; }
   else { vp.className = 'vcp-pill'; vp.textContent = '無 VCP 型態'; }
 
-  // Adapt tab labels nicely for US vs TW
   document.getElementById('dTabChips').textContent = mkt === 'TW' ? '🏦 法人 / 資券' : '🏦 機構 / 估值';
   document.getElementById('dTabRev').textContent = mkt === 'TW' ? '📊 月營收' : '📊 營收趨勢';
 
@@ -1095,26 +1052,19 @@ function openDetail(mkt, code) {
 }
 
 function closeDetail() { document.getElementById('detailModal').classList.remove('open'); }
-function toggleDetailFav() {
-  if (!STATE.detailItem) return;
-  toggleFav(STATE.detailItem._mkt, STATE.detailItem.code);
-}
+function toggleDetailFav() { if (STATE.detailItem) toggleFav(STATE.detailItem._mkt, STATE.detailItem.code); }
 function switchDetailTab(t) {
   STATE.detailTab = t;
   document.querySelectorAll('.ms-tab').forEach(b => b.classList.toggle('active', b.dataset.mtab === t));
   renderDetailTabBody();
 }
-function setSubInd(ind) {
-  STATE.subInd = ind;
-  renderDetailTabBody();
-}
+function setSubInd(ind) { STATE.subInd = ind; renderDetailTabBody(); }
 
 function renderDetailTabBody() {
   const s = STATE.detailItem;
   if (!s) return;
   const body = document.getElementById('detailBody');
-  const mkt = s._mkt;
-  const isUS = mkt === 'US';
+  const mkt = s._mkt, isUS = mkt === 'US';
 
   if (STATE.detailTab === 'tech') {
     const v = s.vcp || {};
@@ -1177,9 +1127,7 @@ function renderDetailTabBody() {
     ];
     body.innerHTML = `
       <div class="sec-hdr"><span>${mkt === 'TW' ? '三大法人與融資融券' : '美股機構籌碼、放空與估值'}</span></div>
-      <div class="kpi-grid">
-        ${cards.map(([l, v]) => `<div class="kpi-box"><div class="kpi-lbl">${l}</div><div class="kpi-val">${v}</div></div>`).join('')}
-      </div>`;
+      <div class="kpi-grid">${cards.map(([l, v]) => `<div class="kpi-box"><div class="kpi-lbl">${l}</div><div class="kpi-val">${v}</div></div>`).join('')}</div>`;
     return;
   }
 
@@ -1187,14 +1135,15 @@ function renderDetailTabBody() {
     const fin = getFin(mkt, s.code);
     const qRows = fin?.quarterly || [];
     if (!qRows.length) {
-      body.innerHTML = `<div class="empty-box">尚無此標的之季報資料<br><span style="font-size:12px;">（ETF 無財報，或請於 GitHub Actions 執行一次 <code>mode: all</code> / <code>us_fin</code> 建立財報檔）</span></div>`;
+      body.innerHTML = `<div class="empty-box">尚無此標的之季報資料<br><span style="font-size:12px;">（ETF 無財報，或請於 GitHub Actions 執行一次 <code>mode: all</code> / <code>us_fin</code> 建立 SEC 美股財報檔）</span></div>`;
       return;
     }
     const unitLbl = isUS ? '億$' : '億';
-    const scale = isUS ? 0.1 : 1.0; // rev 存億基底，美股 ÷10 = 億美元 (B)
+    const scale = isUS ? 0.1 : 1.0;
     const epsUnit = isUS ? 'USD' : '元';
+    const srcTag = fin.source ? `<span class="ind-tag">${fin.source} 財報</span>` : '';
     body.innerHTML = `
-      <div class="sec-hdr"><span>近 ${qRows.length} 季 EPS (${epsUnit}) 與毛利率 (%)</span></div>
+      <div class="sec-hdr"><span>近 ${qRows.length} 季 EPS (${epsUnit}) 與毛利率 (%)</span>${srcTag}</div>
       <div class="chart-card">
         <canvas id="epsBarCanvas" height="220"></canvas>
         <div class="legend-row">
@@ -1205,13 +1154,7 @@ function renderDetailTabBody() {
       <div class="q-table-card">
         <table class="q-table">
           <thead>
-            <tr>
-              <th>季度</th>
-              <th>營收(${unitLbl})</th>
-              <th>毛利率</th>
-              <th>營益率</th>
-              <th>EPS</th>
-            </tr>
+            <tr><th>季度</th><th>營收(${unitLbl})</th><th>毛利率</th><th>營益率</th><th>EPS</th></tr>
           </thead>
           <tbody>
             ${qRows.map(r => `<tr>
@@ -1248,13 +1191,7 @@ function renderDetailTabBody() {
       <div class="q-table-card">
         <table class="q-table">
           <thead>
-            <tr>
-              <th>年度</th>
-              <th>年營收(${isUS ? '億$' : '億'})</th>
-              <th>YoY</th>
-              <th>毛利率</th>
-              <th>EPS</th>
-            </tr>
+            <tr><th>年度</th><th>年營收(${isUS ? '億$' : '億'})</th><th>YoY</th><th>毛利率</th><th>EPS</th></tr>
           </thead>
           <tbody>
             ${annRows.length ? annRows.map(r => {
@@ -1274,9 +1211,7 @@ function renderDetailTabBody() {
   }
 }
 
-/* ============================================================
-   Charts: 1. Quarterly EPS Blue Bars + Gross Margin Line (Left Screenshot!)
-   ============================================================ */
+/* Charts: Quarterly EPS Blue Bars + Gross Margin Line */
 function drawEpsQuarterChart(rows) {
   const canvas = document.getElementById('epsBarCanvas');
   if (!canvas || !rows.length) return;
@@ -1285,86 +1220,55 @@ function drawEpsQuarterChart(rows) {
   const H = 220;
   canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.height = H + 'px';
   const ctx = canvas.getContext('2d');
-  ctx.scale(dpr, dpr);
-  ctx.clearRect(0, 0, W, H);
+  ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
 
   const padL = 10, padR = 12, padT = 26, padB = 28;
   const pW = W - padL - padR, pH = H - padT - padB;
-  const n = rows.length;
-  const step = pW / n;
-  const barW = Math.max(6, Math.min(24, step * 0.56));
-
+  const n = rows.length, step = pW / n, barW = Math.max(6, Math.min(24, step * 0.56));
   const epsVals = rows.map(r => r.eps != null ? r.eps : 0);
-  const maxE = Math.max(...epsVals, 0.1) * 1.15;
-  const minE = Math.min(...epsVals, 0);
+  const maxE = Math.max(...epsVals, 0.1) * 1.15, minE = Math.min(...epsVals, 0);
   const spanE = Math.max(0.1, maxE - minE);
-  const yE = v => padT + (maxE - v) / spanE * pH;
-  const y0 = yE(0);
+  const yE = v => padT + (maxE - v) / spanE * pH, y0 = yE(0);
 
-  // Subtle horizontal baseline
   ctx.strokeStyle = '#1b2942'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(W - padR, y0); ctx.stroke();
 
-  // Blue EPS Bars + Value Labels on Top
   rows.forEach((r, i) => {
-    const x = padL + i * step + step / 2;
-    const val = epsVals[i];
-    const yv = yE(val);
+    const x = padL + i * step + step / 2, val = epsVals[i], yv = yE(val);
     ctx.fillStyle = val >= 0 ? '#2ea3d6' : '#ef4444';
     const top = Math.min(y0, yv), h = Math.max(2, Math.abs(y0 - yv));
     ctx.fillRect(x - barW / 2, top, barW, h);
-
-    // Value label above bar (hide alternating labels only if extremely crowded)
     if (r.eps != null && (n <= 12 || i % 2 === 0 || i === n - 1)) {
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = 'bold 10px sans-serif';
-      ctx.textAlign = 'center';
-      const lbl = Math.abs(r.eps) >= 10 ? r.eps.toFixed(1) : r.eps.toFixed(2);
-      ctx.fillText(lbl, x, Math.max(12, top - 5));
+      ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(Math.abs(r.eps) >= 10 ? r.eps.toFixed(1) : r.eps.toFixed(2), x, Math.max(12, top - 5));
     }
-
-    // X-axis Quarter Labels (auto stride so they never overlap!)
     const stride = n > 14 ? 4 : (n > 8 ? 2 : 1);
     if (i % stride === 0 || i === n - 1) {
-      ctx.fillStyle = '#7e8fa9';
-      ctx.font = '10px sans-serif';
-      ctx.textAlign = 'center';
+      ctx.fillStyle = '#7e8fa9'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(r.period, x, H - 8);
     }
   });
 
-  // Overlay Gross Margin (%) Gold Line
   const gmVals = rows.map(r => r.gm).filter(v => v != null);
   if (gmVals.length >= 2) {
-    const maxG = Math.max(...gmVals) * 1.12;
-    const minG = Math.min(...gmVals, 0) * 0.9;
-    const spanG = Math.max(1, maxG - minG);
+    const maxG = Math.max(...gmVals) * 1.12, minG = Math.min(...gmVals, 0) * 0.9, spanG = Math.max(1, maxG - minG);
     const yG = v => padT + 6 + (maxG - v) / spanG * (pH - 12);
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    let started = false;
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)'; ctx.lineWidth = 1.8; ctx.beginPath();
+    let st = false;
     rows.forEach((r, i) => {
       if (r.gm == null) return;
       const x = padL + i * step + step / 2, y = yG(r.gm);
-      if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+      if (!st) { ctx.moveTo(x, y); st = true; } else ctx.lineTo(x, y);
     });
     ctx.stroke();
   }
   ctx.textAlign = 'left';
 }
 
-/* ============================================================
-   Charts: 2. K-Line + MA5/10/20/60 + Pure / Vol / MACD / KDJ
-   ============================================================ */
+/* Charts: K-Line */
 function calcSMA(arr, p) {
-  const out = new Array(arr.length).fill(null);
-  let s = 0;
-  for (let i = 0; i < arr.length; i++) {
-    s += arr[i];
-    if (i >= p) s -= arr[i - p];
-    if (i >= p - 1) out[i] = s / p;
-  }
+  const out = new Array(arr.length).fill(null); let s = 0;
+  for (let i = 0; i < arr.length; i++) { s += arr[i]; if (i >= p) s -= arr[i - p]; if (i >= p - 1) out[i] = s / p; }
   return out;
 }
 function calcEMA(arr, p) {
@@ -1379,46 +1283,35 @@ function drawKlineChart(s, hoverIdx = -1) {
   if (!canvas) return;
   const dpr = window.devicePixelRatio || 1;
   const W = Math.max(260, canvas.parentElement.clientWidth - 24);
-  const isPure = STATE.subInd === 'pure';
-  const H = isPure ? 255 : 310;
+  const isPure = STATE.subInd === 'pure', H = isPure ? 255 : 310;
   canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.height = H + 'px';
   const ctx = canvas.getContext('2d');
-  ctx.scale(dpr, dpr);
-  ctx.clearRect(0, 0, W, H);
+  ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
 
   const ohlc = s.ohlc || [];
-  if (ohlc.length < 5) {
-    ctx.fillStyle = '#8b9bb4'; ctx.font = '13px sans-serif';
-    ctx.fillText('尚無足夠日 K 資料', 14, 36);
-    return;
-  }
+  if (ohlc.length < 5) { ctx.fillStyle = '#8b9bb4'; ctx.font = '13px sans-serif'; ctx.fillText('尚無足夠日 K 資料', 14, 36); return; }
 
   const closes = ohlc.map(b => b[4]), highs = ohlc.map(b => b[2]), lows = ohlc.map(b => b[3]), vols = ohlc.map(b => b[5]);
   const ma5 = calcSMA(closes, 5), ma10 = calcSMA(closes, 10), ma20 = calcSMA(closes, 20), ma60 = calcSMA(closes, 60);
   const ema12 = calcEMA(closes, 12), ema26 = calcEMA(closes, 26);
   const dif = ema12.map((v, i) => v - ema26[i]), dea = calcEMA(dif, 9), hist = dif.map((v, i) => (v - dea[i]) * 2);
 
-  const kArr = [], dArr = [], jArr = [];
-  let kv = 50, dv = 50;
+  const kArr = [], dArr = [], jArr = []; let kv = 50, dv = 50;
   for (let i = 0; i < ohlc.length; i++) {
-    const lo = Math.max(0, i - 8);
-    let h9 = -Infinity, l9 = Infinity;
+    const lo = Math.max(0, i - 8); let h9 = -Infinity, l9 = Infinity;
     for (let m = lo; m <= i; m++) { if (highs[m] > h9) h9 = highs[m]; if (lows[m] < l9) l9 = lows[m]; }
     const rsv = (h9 - l9) > 1e-9 ? ((closes[i] - l9) / (h9 - l9) * 100) : 50;
     kv = kv * 2 / 3 + rsv / 3; dv = dv * 2 / 3 + kv / 3;
     kArr.push(kv); dArr.push(dv); jArr.push(3 * kv - 2 * dv);
   }
 
-  const padL = 6, padR = 52, padT = 10;
-  const mainH = isPure ? (H - padT - 14) : 192;
-  const subT = padT + mainH + 16, subH = 78;
+  const padL = 6, padR = 52, padT = 10, mainH = isPure ? (H - padT - 14) : 192, subT = padT + mainH + 16, subH = 78;
   const plotW = W - padL - padR, n = ohlc.length, step = plotW / n, barW = Math.max(2, step * 0.66);
 
   let maxP = Math.max(...highs), minP = Math.min(...lows);
   if (s.vcp?.pivot) maxP = Math.max(maxP, s.vcp.pivot);
   if (s.vcp?.stopLoss) minP = Math.min(minP, s.vcp.stopLoss);
-  const pSpan = Math.max(1e-6, maxP - minP);
-  maxP += pSpan * 0.05; minP -= pSpan * 0.05;
+  const pSpan = Math.max(1e-6, maxP - minP); maxP += pSpan * 0.05; minP -= pSpan * 0.05;
   const yP = px => padT + (maxP - px) / (maxP - minP) * mainH;
 
   ctx.strokeStyle = '#182438'; ctx.lineWidth = 1; ctx.fillStyle = '#64748b'; ctx.font = '10px sans-serif';
@@ -1431,17 +1324,13 @@ function drawKlineChart(s, hoverIdx = -1) {
 
   if (s.vcp?.pivot) {
     ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(251,191,36,0.75)';
-    const yp = yP(s.vcp.pivot);
-    ctx.beginPath(); ctx.moveTo(padL, yp); ctx.lineTo(W - padR, yp); ctx.stroke();
-    ctx.fillStyle = '#fbbf24'; ctx.fillText(`樞紐 ${s.vcp.pivot}`, padL + 4, yp - 3);
-    ctx.restore();
+    const yp = yP(s.vcp.pivot); ctx.beginPath(); ctx.moveTo(padL, yp); ctx.lineTo(W - padR, yp); ctx.stroke();
+    ctx.fillStyle = '#fbbf24'; ctx.fillText(`樞紐 ${s.vcp.pivot}`, padL + 4, yp - 3); ctx.restore();
   }
   if (s.vcp?.stopLoss) {
     ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(239,68,68,0.72)';
-    const ys = yP(s.vcp.stopLoss);
-    ctx.beginPath(); ctx.moveTo(padL, ys); ctx.lineTo(W - padR, ys); ctx.stroke();
-    ctx.fillStyle = '#fca5a5'; ctx.fillText(`停損 ${s.vcp.stopLoss}`, padL + 4, ys + 11);
-    ctx.restore();
+    const ys = yP(s.vcp.stopLoss); ctx.beginPath(); ctx.moveTo(padL, ys); ctx.lineTo(W - padR, ys); ctx.stroke();
+    ctx.fillStyle = '#fca5a5'; ctx.fillText(`停損 ${s.vcp.stopLoss}`, padL + 4, ys + 11); ctx.restore();
   }
 
   for (let i = 0; i < n; i++) {
@@ -1454,13 +1343,8 @@ function drawKlineChart(s, hoverIdx = -1) {
   }
 
   const drawMA = (arr, col, lw = 1.2) => {
-    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
-    let st = false;
-    for (let i = 0; i < n; i++) {
-      if (arr[i] == null) continue;
-      const x = padL + i * step + step / 2, y = yP(arr[i]);
-      if (!st) { ctx.moveTo(x, y); st = true; } else ctx.lineTo(x, y);
-    }
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); let st = false;
+    for (let i = 0; i < n; i++) { if (arr[i] == null) continue; const x = padL + i * step + step / 2, y = yP(arr[i]); if (!st) { ctx.moveTo(x, y); st = true; } else ctx.lineTo(x, y); }
     ctx.stroke();
   };
   drawMA(ma5, '#facc15', 1.2); drawMA(ma10, '#38bdf8', 1.2); drawMA(ma20, '#f97316', 1.8); drawMA(ma60, '#a855f7', 1.2);
@@ -1484,13 +1368,11 @@ function drawKlineChart(s, hoverIdx = -1) {
         ctx.fillRect(x - barW / 2, Math.min(y0, yh), barW, Math.max(1, Math.abs(yh - y0)));
       }
       const ds = (arr, col) => { ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.beginPath(); arr.forEach((v, i) => { const x = padL + i * step + step / 2; i ? ctx.lineTo(x, yM(v)) : ctx.moveTo(x, yM(v)); }); ctx.stroke(); };
-      ds(dif, '#38bdf8'); ds(dea, '#fbbf24');
-      ctx.fillStyle = '#94a3b8'; ctx.fillText('MACD', W - padR + 5, subT + 10);
+      ds(dif, '#38bdf8'); ds(dea, '#fbbf24'); ctx.fillStyle = '#94a3b8'; ctx.fillText('MACD', W - padR + 5, subT + 10);
     } else {
       const yK = v => subT + (110 - Math.max(-10, Math.min(110, v))) / 120 * subH;
       const ds = (arr, col) => { ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.beginPath(); arr.forEach((v, i) => { const x = padL + i * step + step / 2; i ? ctx.lineTo(x, yK(v)) : ctx.moveTo(x, yK(v)); }); ctx.stroke(); };
-      ds(kArr, '#facc15'); ds(dArr, '#38bdf8'); ds(jArr, '#ec4899');
-      ctx.fillStyle = '#94a3b8'; ctx.fillText('KDJ', W - padR + 5, subT + 10);
+      ds(kArr, '#facc15'); ds(dArr, '#38bdf8'); ds(jArr, '#ec4899'); ctx.fillStyle = '#94a3b8'; ctx.fillText('KDJ', W - padR + 5, subT + 10);
     }
   }
 
@@ -1498,13 +1380,10 @@ function drawKlineChart(s, hoverIdx = -1) {
   if (hoverIdx >= 0 && hoverIdx < n) {
     const hx = padL + idx * step + step / 2;
     ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(148,163,184,0.6)';
-    ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, isPure ? (padT + mainH) : (subT + subH)); ctx.stroke();
-    ctx.restore();
+    ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, isPure ? (padT + mainH) : (subT + subH)); ctx.stroke(); ctx.restore();
   }
-  const b = ohlc[idx];
-  const info = document.getElementById('kInfo');
+  const b = ohlc[idx], info = document.getElementById('kInfo');
   if (info) info.innerHTML = `<b>${b[0]}</b> ｜ 開:${b[1]} 高:${b[2]} 低:${b[3]} 收:<b>${b[4]}</b> ｜ MA20:${ma20[idx] ? ma20[idx].toFixed(2) : '—'}`;
-
   const onMove = ev => {
     const rect = canvas.getBoundingClientRect();
     const cx = (ev.touches ? ev.touches[0].clientX : ev.clientX) - rect.left;
@@ -1514,42 +1393,30 @@ function drawKlineChart(s, hoverIdx = -1) {
   canvas.onmousemove = onMove; canvas.ontouchmove = onMove;
 }
 
-/* ============================================================
-   Charts: 3. 5-Year Cumulative Revenue Lines + Dashed Projection
-   ============================================================ */
+/* Charts: 5-Year Cumulative Revenue + Dashed Projection */
 function drawCumRevChart(cumRev, scale, isMonthly) {
   const canvas = document.getElementById('cumRevCanvas');
   if (!canvas) return;
   const dpr = window.devicePixelRatio || 1;
-  const W = Math.max(260, canvas.parentElement.clientWidth - 24);
-  const H = 215;
+  const W = Math.max(260, canvas.parentElement.clientWidth - 24), H = 215;
   canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.height = H + 'px';
   const ctx = canvas.getContext('2d');
-  ctx.scale(dpr, dpr);
-  ctx.clearRect(0, 0, W, H);
+  ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
 
   const yrs = Object.keys(cumRev).sort();
-  if (!yrs.length) {
-    ctx.fillStyle = '#8b9bb4'; ctx.font = '12.5px sans-serif';
-    ctx.fillText('暫無歷年累積營收曲線資料', 14, 40);
-    return;
-  }
+  if (!yrs.length) { ctx.fillStyle = '#8b9bb4'; ctx.font = '12.5px sans-serif'; ctx.fillText('暫無歷年累積營收曲線資料', 14, 40); return; }
 
-  const totalSlots = isMonthly ? 12 : 4;
-  const latestYr = yrs[yrs.length - 1];
-  const latestArr = cumRev[latestYr] || [];
+  const totalSlots = isMonthly ? 12 : 4, latestYr = yrs[yrs.length - 1], latestArr = cumRev[latestYr] || [];
   let lastIdx = -1;
   for (let i = 0; i < latestArr.length; i++) if (latestArr[i] != null) lastIdx = i;
 
   let projPts = null, projFull = null;
   if (lastIdx >= 0 && lastIdx < totalSlots - 1) {
-    const curV = latestArr[lastIdx] * scale;
-    const prevArr = yrs.length >= 2 ? cumRev[yrs[yrs.length - 2]] : null;
+    const curV = latestArr[lastIdx] * scale, prevArr = yrs.length >= 2 ? cumRev[yrs[yrs.length - 2]] : null;
     const ratio = (prevArr && prevArr[lastIdx] > 0 && prevArr[totalSlots - 1] > 0) ? (curV / (prevArr[lastIdx] * scale)) : null;
     projPts = [];
     for (let i = lastIdx; i < totalSlots; i++) {
-      const est = (ratio != null && prevArr[i] != null) ? (prevArr[i] * scale * ratio) : (curV * ((i + 1) / (lastIdx + 1)));
-      projPts.push([i, est]);
+      projPts.push([i, (ratio != null && prevArr[i] != null) ? (prevArr[i] * scale * ratio) : (curV * ((i + 1) / (lastIdx + 1)))]);
     }
     projFull = projPts[projPts.length - 1][1];
   }
@@ -1559,10 +1426,8 @@ function drawCumRevChart(cumRev, scale, isMonthly) {
   if (projPts) projPts.forEach(([, v]) => allVals.push(v));
   const maxV = Math.max(...allVals, 1) * 1.12;
 
-  const padL = 48, padR = 16, padT = 16, padB = 26;
-  const pW = W - padL - padR, pH = H - padT - padB;
-  const xPos = idx => padL + (idx / (totalSlots - 1)) * pW;
-  const yPos = v => padT + (1 - v / maxV) * pH;
+  const padL = 48, padR = 16, padT = 16, padB = 26, pW = W - padL - padR, pH = H - padT - padB;
+  const xPos = idx => padL + (idx / (totalSlots - 1)) * pW, yPos = v => padT + (1 - v / maxV) * pH;
 
   ctx.strokeStyle = '#182438'; ctx.fillStyle = '#64748b'; ctx.font = '10px sans-serif';
   for (let g = 0; g <= 3; g++) {
@@ -1577,23 +1442,13 @@ function drawCumRevChart(cumRev, scale, isMonthly) {
     ['Q1', 'Q2', 'Q3', 'Q4'].forEach((lbl, i) => ctx.fillText(lbl, xPos(i) - 8, H - 7));
   }
 
-  const palette = ['#475569', '#64748b', '#38bdf8', '#fbbf24', '#ef4444'];
-  const leg = [];
+  const palette = ['#475569', '#64748b', '#38bdf8', '#fbbf24', '#ef4444'], leg = [];
   yrs.forEach((yr, yi) => {
-    const col = palette[Math.min(palette.length - 1, yi + (palette.length - yrs.length))];
-    const isLatest = yi === yrs.length - 1;
-    ctx.strokeStyle = col; ctx.lineWidth = isLatest ? 2.6 : 1.6; ctx.beginPath();
-    let st = false;
-    (cumRev[yr] || []).forEach((rv, qi) => {
-      if (rv == null) return;
-      const x = xPos(qi), y = yPos(rv * scale);
-      if (!st) { ctx.moveTo(x, y); st = true; } else ctx.lineTo(x, y);
-    });
+    const col = palette[Math.min(palette.length - 1, yi + (palette.length - yrs.length))], isLatest = yi === yrs.length - 1;
+    ctx.strokeStyle = col; ctx.lineWidth = isLatest ? 2.6 : 1.6; ctx.beginPath(); let st = false;
+    (cumRev[yr] || []).forEach((rv, qi) => { if (rv == null) return; const x = xPos(qi), y = yPos(rv * scale); if (!st) { ctx.moveTo(x, y); st = true; } else ctx.lineTo(x, y); });
     ctx.stroke();
-    (cumRev[yr] || []).forEach((rv, qi) => {
-      if (rv == null) return;
-      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(xPos(qi), yPos(rv * scale), isLatest ? 3.5 : 2.4, 0, Math.PI * 2); ctx.fill();
-    });
+    (cumRev[yr] || []).forEach((rv, qi) => { if (rv == null) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(xPos(qi), yPos(rv * scale), isLatest ? 3.5 : 2.4, 0, Math.PI * 2); ctx.fill(); });
     leg.push(`<span><i class="lg-dot" style="background:${col}"></i>${yr}${isLatest ? '(最新)' : ''}</span>`);
   });
 
@@ -1603,15 +1458,13 @@ function drawCumRevChart(cumRev, scale, isMonthly) {
     ctx.stroke();
     const [eqi, ev] = projPts[projPts.length - 1];
     ctx.fillStyle = '#fca5a5'; ctx.font = 'bold 10.5px sans-serif';
-    ctx.fillText(`推估 ${ev.toFixed(1)}`, xPos(eqi) - 46, Math.max(14, yPos(ev) - 6));
-    ctx.restore();
+    ctx.fillText(`推估 ${ev.toFixed(1)}`, xPos(eqi) - 46, Math.max(14, yPos(ev) - 6)); ctx.restore();
     leg.push(`<span><i class="lg-dot" style="background:#fca5a5"></i>${latestYr}虛線推估(${projFull.toFixed(1)})</span>`);
   }
   const legEl = document.getElementById('cumRevLegend');
   if (legEl) legEl.innerHTML = leg.join('');
 }
 
-/* Settings Modal */
 function openSettings() {
   const twCnt = STATE.data.TW?.count || 0, usCnt = STATE.data.US?.count || 0;
   const twFinCnt = Object.keys(STATE.fin.TW || {}).length, usFinCnt = Object.keys(STATE.fin.US || {}).length;
@@ -1620,7 +1473,7 @@ function openSettings() {
       <div class="kpi-box"><div class="kpi-lbl">台股盤後檔數</div><div class="kpi-val">${twCnt} 檔</div><div style="font-size:11px;color:var(--muted)">${STATE.data.TW?.updatedAt || '未載入'}</div></div>
       <div class="kpi-box"><div class="kpi-lbl">美股盤後檔數</div><div class="kpi-val">${usCnt} 檔</div><div style="font-size:11px;color:var(--muted)">${STATE.data.US?.updatedAt || '未載入'}</div></div>
       <div class="kpi-box"><div class="kpi-lbl">台股 5 年季報</div><div class="kpi-val">${twFinCnt} 檔</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">美股 5 年季報</div><div class="kpi-val">${usFinCnt} 檔</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">美股 5 年季報 (SEC)</div><div class="kpi-val" style="color:${usFinCnt > 0 ? '#4ade80' : '#fca5a5'}">${usFinCnt} 檔</div></div>
     </div>
     <div style="font-size:12.5px;color:#cbd5e1;line-height:1.65;background:#0a101d;padding:12px;border-radius:10px;border:1px solid #1b2942;">
       <b>🏆 SEPA v3.0 精選條件（下拉選單內建）：</b><br>
