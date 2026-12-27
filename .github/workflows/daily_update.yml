@@ -1,4 +1,4 @@
-name: Daily TW & US Stock Data Update (TW-Alpha v8.4)
+name: Daily TW & US Stock Data Update (TW-Alpha v8.5)
 
 on:
   schedule:
@@ -9,17 +9,17 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: '更新模式：all(台美+財報) / tw(台股) / us(美股) / fin(台美財報) / tw_fin / us_fin'
+        description: '更新模式：all(台美+財報) / fin(只補抓台美財報) / tw_fin / us_fin / tw / us'
         required: false
-        default: 'all'
+        default: 'fin'
         type: choice
         options:
-          - all
-          - tw
-          - us
           - fin
+          - all
           - tw_fin
           - us_fin
+          - tw
+          - us
 
 permissions:
   contents: write
@@ -36,10 +36,12 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install dependencies (requests + curl_cffi)
-        run: pip install requests curl_cffi
+      - name: Install dependencies (requests + curl_cffi + yfinance)
+        run: pip install requests curl_cffi yfinance
 
-      - name: Fetch TW & US Data + SEC Financials (v8.4)
+      - name: Fetch TW & US Data + FinMind/SEC/yfinance Financials (v8.5)
+        env:
+          FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
         run: |
           MODE="${{ inputs.mode }}"
           if [ -z "$MODE" ]; then
@@ -63,5 +65,5 @@ jobs:
           for f in tw_all_data.json us_data.json tw_fin_data.json us_fin_data.json; do
             [ -f "$f" ] && git add "$f"
           done
-          git diff --staged --quiet || git commit -m "chore: update TW/US data v8.4 (${{ inputs.mode || github.event.schedule }})"
+          git diff --staged --quiet || git commit -m "chore: update TW/US data v8.5 (${{ inputs.mode || github.event.schedule }})"
           git push
