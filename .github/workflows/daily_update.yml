@@ -1,4 +1,4 @@
-name: Daily TW & US Stock Data Update (TW-Alpha v9.0)
+name: Daily TW & US Stock Data Update (TW-Alpha v9.1)
 
 on:
   schedule:
@@ -39,7 +39,7 @@ jobs:
       - name: Install dependencies
         run: pip install requests
 
-      - name: Fetch TW & US Market Data (v9.0 Parity)
+      - name: Fetch TW & US Market Data (v9.1 Parity)
         run: |
           MODE="${{ inputs.mode }}"
           if [ -z "$MODE" ]; then
